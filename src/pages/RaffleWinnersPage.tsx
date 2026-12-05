@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useMemo, useState } from 'react';
 import { AiOutlineSearch } from 'react-icons/ai';
 import { FaCarSide } from 'react-icons/fa';
 import '../styles/raffle.css';
@@ -18,31 +18,19 @@ interface RaffleWinner {
 
 const RaffleWinnersPage = () => {
     const [searchQuery, setSearchQuery] = useState('');
-    const [winners, setWinners] = useState<RaffleWinner[]>([]);
-    const [filteredWinners, setFilteredWinners] = useState<RaffleWinner[]>([]);
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 50;
 
-    useEffect(() => {
-        setWinners(raffleData as RaffleWinner[]);
-        setFilteredWinners(raffleData as RaffleWinner[]);
-    }, []);
-
-    useEffect(() => {
-        let filtered = winners;
-
-        if (searchQuery.trim()) {
-            const query = searchQuery.toLowerCase();
-            filtered = filtered.filter(winner =>
-                winner.name.toLowerCase().includes(query) ||
-                winner.raffle_number.toLowerCase().includes(query) ||
-                winner.item.toLowerCase().includes(query)
-            );
-        }
-
-        setFilteredWinners(filtered);
-        setCurrentPage(1);
-    }, [searchQuery, winners]);
+    const filteredWinners = useMemo(() => {
+        const winners = raffleData as RaffleWinner[];
+        const query = searchQuery.trim().toLowerCase();
+        if (!query) return winners;
+        return winners.filter(winner =>
+            winner.name.toLowerCase().includes(query) ||
+            winner.raffle_number.toLowerCase().includes(query) ||
+            winner.item.toLowerCase().includes(query)
+        );
+    }, [searchQuery]);
 
     const handleReset = () => {
         setSearchQuery('');
@@ -103,7 +91,7 @@ const RaffleWinnersPage = () => {
                                     type="text"
                                     placeholder="Search by name, raffle number, or item..."
                                     value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
                                     className="search-input clip-md"
                                 />
                             </div>

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { publicApi } from '../publicApi';
 
-const STORAGE_KEY = 'rwtw_ref';
+import { REFERRAL_KEY as STORAGE_KEY } from '../utils/referral';
 
 /**
  * Invisible component that captures referral codes from the URL.
@@ -36,8 +36,3 @@ const ReferralCapture = () => {
 };
 
 export default ReferralCapture;
-
-/** Helper to read the stored referral code */
-export function getStoredReferralCode(): string | null {
-    return localStorage.getItem(STORAGE_KEY);
-}

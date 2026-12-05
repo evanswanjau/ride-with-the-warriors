@@ -6,7 +6,7 @@ import RaffleReview from '../components/raffle/RaffleReview';
 import ProgressBar from '../components/layout/ProgressBar';
 import { API_BASE_URL } from '../config';
 import { authHeaders } from '../auth/session';
-import { getStoredReferralCode } from '../components/ReferralCapture';
+import { getStoredReferralCode } from '../utils/referral';
 
 
 const RafflePage = () => {
@@ -103,7 +103,7 @@ const RafflePage = () => {
                     amount: data.amount
                 }
             });
-        } catch (err) {
+        } catch {
             setSubmitError('A network error occurred. Please check your connection and try again.');
         } finally {
             setIsSubmitting(false);

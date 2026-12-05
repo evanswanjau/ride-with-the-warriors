@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { AiOutlineSearch } from 'react-icons/ai';
 import '../styles/results.css';
 import '../styles/pages.css';
@@ -154,13 +154,6 @@ const ResultsPage = () => {
         return set;
     }, [teamStandings]);
 
-    // Corporate and Kids have no team results, so force Individual if it's selected there.
-    useEffect(() => {
-        if ((selectedCircuit === 'Corporate' || selectedCircuit === 'Kids') && selectedType === 'Team') {
-            setSelectedType('Individual');
-        }
-    }, [selectedCircuit, selectedType]);
-
     const handleReset = () => {
         setSearchQuery('');
         setSelectedCircuit('All');
@@ -175,6 +168,8 @@ const ResultsPage = () => {
         setSelectedCategory('All');
         // Kids is a single mixed category, so a gender filter would hide everyone.
         if (circuit === 'Kids') setSelectedGender('All');
+        // Corporate and Kids have no team results, so force Individual if it's selected there.
+        if (circuit === 'Corporate' || circuit === 'Kids') setSelectedType('Individual');
         setCurrentPage(1);
     };
 
@@ -247,10 +242,6 @@ const ResultsPage = () => {
         return filtered;
     }, [teamRoster, selectedCircuit, searchQuery]);
 
-    useEffect(() => {
-        setCurrentPage(1);
-    }, [selectedType, selectedCircuit, selectedGender, selectedCategory, teamView, searchQuery]);
-
     const isTeamView = selectedType === 'Team';
     const showTeamStandings = isTeamView && teamView === 'Overall';
     const showTeamRoster = isTeamView && teamView === 'Detailed';
@@ -289,7 +280,7 @@ const ResultsPage = () => {
                                     type="text"
                                     placeholder={isTeamView ? 'Search by team or rider name...' : 'Search by name or bib number...'}
                                     value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
                                     className="search-input clip-md"
                                 />
                             </div>
@@ -344,7 +335,7 @@ const ResultsPage = () => {
                                             <span className="filter-label">Category</span>
                                             <select
                                                 value={selectedCategory}
-                                                onChange={(e) => setSelectedCategory(e.target.value)}
+                                                onChange={(e) => { setSelectedCategory(e.target.value); setCurrentPage(1); }}
                                                 className="filter-select clip-sm"
                                             >
                                                 <option value="All">All Categories</option>
