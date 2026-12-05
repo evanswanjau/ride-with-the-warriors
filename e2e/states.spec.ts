@@ -113,12 +113,14 @@ test('open: Register and Buy Raffle appear, and the forms load for a logged-in r
     await signUp(page, `states-${Date.now()}@test.local`);
     await expect(page).not.toHaveURL(/\/login/);
     await page.goto('/register');
-    await expect(page).toHaveURL(/\/register\/step\/1$/);
+    await expect(page).toHaveURL(/\/register\/circuit$/);
+    // An unknown entry to start from: the rider chooses a circuit instead.
     await page.goto('/register?from=entry-1');
-    await expect(page).toHaveURL(/\/register\/step\/1\?from=entry-1$/);
+    await expect(page).toHaveURL(/\/register\/circuit$/);
     await expect(page.getByText('CHOOSE YOUR CIRCUIT').first()).toBeVisible();
 
     await page.goto('/military/register/step/1');
+    await expect(page).toHaveURL(/\/military\/register\/circuit$/);
     await expect(page.getByText('CHOOSE YOUR CIRCUIT').first()).toBeVisible();
 
     await page.goto('/raffle/step/1');

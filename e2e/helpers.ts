@@ -131,3 +131,36 @@ export async function editSavedRider(request: APIRequestContext, token: string, 
     const res = await request.patch(`${API}/me/rider-profiles/${rider!.id}`, { headers: bearer(token), data: changes });
     expect(res.ok(), await res.text()).toBe(true);
 }
+
+/**
+ * Creates an account through the login page (email or phone) and signs in with the code from
+ * Mailpit, then lands on `start`.
+ */
+export async function signUp(page: Page, identifier: string, inbox: string, name: { firstName: string; lastName: string }, start = '/login') {
+    const since = new Date(Date.now() - 1000);
+    await page.goto(start === '/login' ? start : `/login?next=${encodeURIComponent(start)}`);
+    await page.getByLabel('Email or phone number').fill(identifier);
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByRole('textbox', { name: 'First name' }).fill(name.firstName);
+    await page.getByRole('textbox', { name: 'Last name' }).fill(name.lastName);
+    await page.getByRole('button', { name: 'Send code' }).click();
+    await expect(page.getByRole('heading', { name: 'Enter your code' })).toBeVisible();
+    const { text } = await waitForMessage(inbox, since);
+    await page.getByLabel('6-digit code').fill(codeFrom(text));
+    await page.getByRole('button', { name: /verify|log in|continue/i }).first().click();
+}
+
+/** The first link in a message to `address` that matches `path` (e.g. a team invite). */
+export async function linkFrom(address: string, since: Date, path: RegExp): Promise<string> {
+    const { text } = await waitForMessage(address, since);
+    const m = text.match(new RegExp(`https?://[^\\s"<>]*?${path.source}`));
+    if (!m) throw new Error(`No ${path} link in: ${text.slice(0, 300)}`);
+    return new URL(m[0]).pathname;
+}
+
+/** Sets the 2027 rider cap (null: no cap). */
+export async function setRiderCap(request: APIRequestContext, riderCap: number | null) {
+    const login = await request.post(`${API}/admin/auth/login`, { data: { email: 'admin@ridewithwarriors.com', password: 'Password@123' } });
+    const res = await request.patch(`${API}/admin/events/2027`, { headers: bearer((await login.json()).token), data: { riderCap } });
+    expect(res.ok(), await res.text()).toBe(true);
+}

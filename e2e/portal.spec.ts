@@ -33,7 +33,11 @@ test('rider details: ID is locked, date of birth needs confirming before it save
         firstName: 'Brian', lastName: 'Otieno', email: 'captain@test.local', phoneNumber: '0700000002',
         idNumber: '30000002', dob: '1988-01-20', gender: 'male', tshirtSize: 'L',
     });
+    // The list first shows the cached history; the other project's run may have replaced
+    // Brian's unpaid 2027 entry, so wait for the fresh one before following a link.
+    const fresh = page.waitForResponse(r => r.url().includes('/me/history'));
     await page.goto('/account/riders');
+    await fresh;
     await page.getByRole('link', { name: /Brian Otieno/ }).click();
     await expect(page.getByText(/^RWTW 2027 · Recon/)).toBeVisible();
 
@@ -51,7 +55,7 @@ test('rider details: ID is locked, date of birth needs confirming before it save
     await save.click();
 
     await expect(sheet).toHaveCount(0);
-    await expect(page.getByText('Saved')).toBeVisible();
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible();
     await expect(page.getByText('24 Dec 1993')).toBeVisible();
 });
 
