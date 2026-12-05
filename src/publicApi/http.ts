@@ -22,7 +22,7 @@ export class PublicApiError extends Error {
 }
 
 export interface RequestOptions {
-    method?: 'GET' | 'POST';
+    method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
     body?: unknown;
     headers?: Record<string, string>;
     /** Attach the logged-in rider's session, when there is one. */
