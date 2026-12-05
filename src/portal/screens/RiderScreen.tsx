@@ -1,21 +1,24 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { LuLock } from 'react-icons/lu';
-import { useAuth } from '../../context/AuthContext';
+import { meApi, PublicApiError, type SavedRider } from '../../publicApi';
 import { usePortalData } from '../PortalData';
 import { ridersOf } from './RidersScreen';
 import { entryPath } from '../EntryCard';
 import { isPastYear } from '../event';
 import type { Rider } from '../types';
-import { circuitName, dobInput, fmtDob, fmtKes, fullName, initials, isPaid } from '../format';
-import { Callout, ScreenHeader, Sheet, StatusChip, errorMessage } from '../ui';
+import { circuitName, dobInput, fmtDob, fullName, initials } from '../format';
+import { Callout, ScreenHeader, Sheet, StatusChip } from '../ui';
 
 type Field = 'dob' | 'gender' | 'tshirt' | 'emergency';
 
+/** The details shown and edited: the saved rider's, or for a past year the entry's own. */
+type Details = Pick<Rider, 'firstName' | 'lastName' | 'dob' | 'gender' | 'tshirtSize' | 'emergencyContactName' | 'emergencyPhone'>;
+
 const TSHIRT_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
 
-function EditSheet({ field, rider, onClose, onSaved }: { field: Field; rider: Rider; onClose: () => void; onSaved: (msg: string) => void }) {
-    const { apiFetch } = useAuth();
+/** Edits the saved rider, never an entry: each entry keeps the details it was made with. */
+function EditSheet({ field, rider, profileId, onClose, onSaved }: { field: Field; rider: Details; profileId: string; onClose: () => void; onSaved: (r: SavedRider) => void }) {
     const [dob, setDob] = useState(dobInput(rider.dob));
     const [dobConfirmed, setDobConfirmed] = useState(false);
     const [gender, setGender] = useState(rider.gender ?? '');
@@ -36,14 +39,13 @@ function EditSheet({ field, rider, onClose, onSaved }: { field: Field; rider: Ri
             { emergencyContactName: ecName.trim() || null, emergencyPhone: ecPhone.trim() || null };
         setBusy(true);
         setError('');
-        const res = await apiFetch(`/me/riders/${encodeURIComponent(rider.id)}`, { method: 'PATCH', body: JSON.stringify(body) });
-        setBusy(false);
-        if (!res.ok) {
-            setError(res.status === 404 ? "You can't change this rider's details. Ask the person who registered them." : await errorMessage(res, 'Could not save. Please try again.'));
-            return;
+        try {
+            onSaved((await meApi.editSavedRider(profileId, body as Partial<SavedRider>)).rider);
+        } catch (e) {
+            setError(e instanceof PublicApiError && e.status === 404 ? "You can't change this rider's details. Ask the person who registered them." : e instanceof Error ? e.message : 'Could not save. Please try again.');
+        } finally {
+            setBusy(false);
         }
-        const data = await res.json();
-        onSaved(data.requoted ? `Saved. The entry price is now ${fmtKes(data.totalAmount)}.` : 'Saved');
     };
 
     return (
@@ -59,9 +61,6 @@ function EditSheet({ field, rider, onClose, onSaved }: { field: Field; rider: Ri
                             <label className="rp-label" htmlFor="rp-dob">Date of birth</label>
                             <input id="rp-dob" className="rp-input" type="date" max={new Date().toISOString().slice(0, 10)} value={dob} onChange={e => setDob(e.target.value)} required />
                         </div>
-                        {!isPaid(rider.status) && (
-                            <p className="rp-muted rp-small">This entry isn't paid yet, so its category and price may change.</p>
-                        )}
                         <label className="rp-check">
                             <input type="checkbox" checked={dobConfirmed} onChange={e => setDobConfirmed(e.target.checked)} />
                             <span>I confirm this matches the rider's ID or birth certificate.</span>
@@ -124,12 +123,31 @@ function DetailRow({ label, value, onEdit, locked }: { label: string; value: Rea
     );
 }
 
+/** The account's saved rider behind an entry row, when the account owns it. */
+function useSavedRider(profileId: string | null | undefined, skip: boolean) {
+    const [profile, setProfile] = useState<SavedRider | null>(null);
+    const [checked, setChecked] = useState(false);
+    useEffect(() => {
+        if (!profileId || skip) return;
+        let live = true;
+        meApi.savedRiders()
+            .then(r => { if (live) setProfile(r.riders.find(p => p.id === profileId) ?? null); })
+            .catch(() => undefined)
+            .finally(() => { if (live) setChecked(true); });
+        return () => { live = false; };
+    }, [profileId, skip]);
+    return { profile, setProfile, checked: checked || !profileId || skip };
+}
+
 const RiderScreen = () => {
     const { riderId } = useParams();
-    const { history, loading, reload } = usePortalData();
+    const { history, loading } = usePortalData();
     const [editing, setEditing] = useState<Field | null>(null);
     const [toast, setToast] = useState('');
     const found = history ? ridersOf(history.registrations).find(r => r.rider.id === riderId) : undefined;
+    // A past year's entry keeps the details it was made with.
+    const past = found ? isPastYear(found.entry.eventYear) : true;
+    const { profile, setProfile, checked } = useSavedRider(found?.rider.riderProfileId, past);
 
     if (!found) {
         return (
@@ -148,9 +166,8 @@ const RiderScreen = () => {
     }
 
     const { rider, entry } = found;
-    // A past year's entry keeps the details it was made with.
-    const past = isPastYear(entry.eventYear);
-    const editable = entry.status !== 'CANCELLED' && !past;
+    const shown: Details = profile && !past ? profile : rider;
+    const editable = !past && !!profile;
     const edit = (f: Field) => (editable ? () => setEditing(f) : undefined);
 
     return (
@@ -175,12 +192,12 @@ const RiderScreen = () => {
                     <ul className="rp-card rp-details">
                         <DetailRow label="Name" value={fullName(rider)} />
                         <DetailRow label="ID or passport number" value="On file" locked />
-                        <DetailRow label="Date of birth" value={fmtDob(rider.dob)} onEdit={edit('dob')} />
-                        <DetailRow label="Gender" value={rider.gender ? rider.gender.charAt(0).toUpperCase() + rider.gender.slice(1) : 'Not set'} onEdit={edit('gender')} />
-                        <DetailRow label="T-shirt size" value={rider.tshirtSize ?? 'Not set'} onEdit={edit('tshirt')} />
+                        <DetailRow label="Date of birth" value={fmtDob(shown.dob)} onEdit={edit('dob')} />
+                        <DetailRow label="Gender" value={shown.gender ? shown.gender.charAt(0).toUpperCase() + shown.gender.slice(1) : 'Not set'} onEdit={edit('gender')} />
+                        <DetailRow label="T-shirt size" value={shown.tshirtSize ?? 'Not set'} onEdit={edit('tshirt')} />
                         <DetailRow
                             label="Emergency contact"
-                            value={rider.emergencyContactName || rider.emergencyPhone ? [rider.emergencyContactName, rider.emergencyPhone].filter(Boolean).join(' · ') : 'Not set'}
+                            value={shown.emergencyContactName || shown.emergencyPhone ? [shown.emergencyContactName, shown.emergencyPhone].filter(Boolean).join(' · ') : 'Not set'}
                             onEdit={edit('emergency')}
                         />
                     </ul>
@@ -190,17 +207,20 @@ const RiderScreen = () => {
                     </Callout>
                     {past ? (
                         <p className="rp-muted rp-small">These are the details from the RWTW {entry.eventYear} entry, kept as they were. They can't be changed.</p>
-                    ) : !editable && <p className="rp-muted rp-small">This entry is cancelled, so its details can't be changed.</p>}
+                    ) : editable ? (
+                        <p className="rp-muted rp-small">These are {rider.firstName}'s saved details, used for every new entry. An entry that is already paid keeps the details it was made with.</p>
+                    ) : checked && <p className="rp-muted rp-small">You can't change this rider's details. Ask the person who registered them.</p>}
                 </section>
 
                 <Link to={entryPath(entry)} className="rp-btn rp-btn--ghost rp-btn--block">View entry</Link>
             </div>
-            {editing && (
+            {editing && profile && (
                 <EditSheet
                     field={editing}
-                    rider={rider}
+                    rider={shown}
+                    profileId={profile.id}
                     onClose={() => setEditing(null)}
-                    onSaved={msg => { setEditing(null); setToast(msg); void reload(); }}
+                    onSaved={saved => { setEditing(null); setProfile(saved); setToast('Saved'); }}
                 />
             )}
         </>

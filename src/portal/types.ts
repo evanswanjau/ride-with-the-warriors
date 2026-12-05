@@ -14,6 +14,8 @@ export interface Rider {
     bibNumber: string | null;
     status: string;
     isCaptain: boolean;
+    /** The saved rider ("My riders") this entry row was made from. */
+    riderProfileId?: string | null;
     gender?: string | null;
     dob?: string | null;
     tshirtSize: string | null;

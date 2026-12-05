@@ -10,8 +10,8 @@ import { StatusChip } from './ui';
 export const entryPath = (e: Entry) => `/account/entries/${encodeURIComponent(e.groupId)}?year=${e.eventYear}`;
 
 /**
- * Where "Register for 2027" goes from a past entry. The prefilled flow (Phase 4) can read
- * `from` to copy that entry's riders; until then /register opens as it is.
+ * Where "Register for 2027" goes from a past entry: the registration flow starts the new draft
+ * from it (POST /entries/draft/copy), so its riders come back prefilled.
  */
 // eslint-disable-next-line react-refresh/only-export-components
 export const registerAgainPath = (e: Entry) => `/register?from=${encodeURIComponent(e.groupId)}`;

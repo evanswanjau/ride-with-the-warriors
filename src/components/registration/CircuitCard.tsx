@@ -52,7 +52,12 @@ const CircuitCard = ({
             
 
             <div
+                role="radio"
+                aria-checked={isSelected}
+                aria-label={title}
+                tabIndex={0}
                 onClick={() => onSelect(id)}
+                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(id); } }}
                 onMouseEnter={() => setHovered(true)}
                 onMouseLeave={() => setHovered(false)}
                 className={`cc-root${isSelected ? " cc-selected" : hovered ? " cc-hovered" : ""}`}

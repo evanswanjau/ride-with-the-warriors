@@ -13,8 +13,7 @@ import {
 import fdsaLogo from '../../assets/logos/fdsa-logo.png';
 import Confetti from 'react-confetti';
 import { calculateAge } from '../../utils/registration';
-import { API_BASE_URL } from '../../config';
-import { authHeaders } from '../../auth/session';
+import { registrationsApi } from '../../publicApi';
 
 interface SuccessPageProps {
     registrationId: string;
@@ -41,10 +40,9 @@ const SuccessPage = ({ registrationId, onViewProfile, onDone }: SuccessPageProps
         const handleResize = () => setWindowSize({ width: window.innerWidth, height: window.innerHeight });
         window.addEventListener('resize', handleResize);
 
-        fetch(`${API_BASE_URL}/registrations/${registrationId}`, { headers: authHeaders() })
-            .then(res => res.json())
-            .then(data => { if (data.registration) setRegistration(data.registration); })
-            .catch(console.error);
+        registrationsApi.get(registrationId)
+            .then(data => setRegistration(data.registration as unknown as SuccessRegistration))
+            .catch(() => undefined);
 
         return () => window.removeEventListener('resize', handleResize);
     }, [registrationId]);

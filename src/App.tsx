@@ -1,6 +1,5 @@
-import React, { lazy, Suspense } from 'react';
-import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { RegistrationProvider, useRegistration } from './context/RegistrationContext';
+import { lazy, Suspense } from 'react';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Layout from './components/layout/Layout';
 import HomePage from './pages/HomePage';
 import RequireAuth from './components/auth/RequireAuth';
@@ -21,11 +20,13 @@ const Gallery = lazy(() => import('./pages/Gallery'));
 const Faqs = lazy(() => import('./pages/Faqs'));
 const TermsPage = lazy(() => import('./pages/TermsPage'));
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
-const RegisterPage = lazy(() => import('./pages/RegisterPage'));
+const RegisterFlow = lazy(() => import('./register/RegisterFlow'));
+const JoinPage = lazy(() => import('./register/JoinPage'));
+const PayLinkPage = lazy(() => import('./register/pay/PayLinkPage'));
 const RafflePage = lazy(() => import('./pages/RafflePage'));
 const NotifyPage = lazy(() => import('./pages/NotifyPage'));
 const FeedbackPage = lazy(() => import('./pages/FeedbackPage'));
-const PaymentPage = lazy(() => import('./pages/PaymentPageRoute'));
+const PaymentPage = lazy(() => import('./register/pay/PaymentPage'));
 const SuccessPage = lazy(() => import('./pages/SuccessPageRoute'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 // Rider portal (/account/*)
@@ -47,20 +48,17 @@ const Recap2026Page = lazy(() => import('./pages/Recap2026Page'));
 
 const RouteFallback = () => <div className="min-h-screen" role="status" aria-label="Loading" />;
 
-// Sends /register to its first step, keeping the query (?from=<entry> prefills riders).
+// Sends the raffle flow to its first step, keeping the query.
 const KeepQuery = ({ to }: { to: string }) => {
   const { search } = useLocation();
   return <Navigate to={{ pathname: to, search }} replace />;
 };
 
-// The API needs a logged-in rider for both flows.
-const RegistrationFlow = () => (
+// The API needs a logged-in rider for both flows: RequireAuth sends them to log in with a code first.
+const RegistrationFlow = ({ military = false }: { military?: boolean }) => (
   <EventGate what="registration">
     <RequireAuth>
-      <Routes>
-        <Route path="step/:stepId" element={<RegisterPage />} />
-        <Route path="*" element={<KeepQuery to="step/1" />} />
-      </Routes>
+      <RegisterFlow military={military} />
     </RequireAuth>
   </EventGate>
 );
@@ -76,19 +74,9 @@ const RaffleFlow = () => (
   </EventGate>
 );
 
-const MilitaryRedirect = () => {
-  const { setIsMilitary } = useRegistration();
-  const navigate = useNavigate();
-  React.useEffect(() => {
-    setIsMilitary(true);
-    navigate('/military/register/step/1', { replace: true });
-  }, [setIsMilitary, navigate]);
-  return null;
-};
-
 const App = () => {
   return (
-    <RegistrationProvider>
+    <>
       <ScrollToTop />
       <PageTitle />
       <ReferralCapture />
@@ -96,7 +84,7 @@ const App = () => {
       <Routes>
         {/* Public Pages */}
         <Route path="/" element={<Layout isFullWidth><HomePage /></Layout>} />
-        <Route path="/military" element={<MilitaryRedirect />} />
+        <Route path="/military" element={<Navigate to="/military/register" replace />} />
         <Route path="/about" element={<Layout isFullWidth><AboutUs /></Layout>} />
         <Route path="/circuits" element={<Layout isFullWidth><Circuits /></Layout>} />
         <Route path="/contact" element={<Layout isFullWidth><ContactUs /></Layout>} />
@@ -124,11 +112,14 @@ const App = () => {
         {/* Registration: the form while the server says it is open, otherwise upcoming / closed / finished */}
         <Route path="/register/notify" element={<NotifyPage />} />
         <Route path="/register/*" element={<RegistrationFlow />} />
-        <Route path="/military/register/*" element={<RegistrationFlow />} />
+        <Route path="/military/register/*" element={<RegistrationFlow military />} />
+        <Route path="/join/:token" element={<JoinPage />} />
 
         {/* Payment & Success */}
         <Route path="/payment/:regId" element={<FeatureRoute feature="account"><RequireAuth><PaymentPage /></RequireAuth></FeatureRoute>} />
         <Route path="/success/:regId" element={<FeatureRoute feature="account"><RequireAuth><SuccessPage /></RequireAuth></FeatureRoute>} />
+        {/* Pay-later link from an SMS: no login, the link is the key */}
+        <Route path="/pay/:token" element={<PayLinkPage />} />
 
         {/* Old public profile links now live in the participant's account */}
         <Route path="/search" element={<Navigate to="/account" replace />} />
@@ -148,7 +139,7 @@ const App = () => {
         <Route path="/admin/*" element={<AdminPage />} />
       </Routes>
       </Suspense>
-    </RegistrationProvider>
+    </>
   );
 };
 

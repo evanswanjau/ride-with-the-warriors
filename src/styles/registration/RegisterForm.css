@@ -155,21 +155,6 @@
                 .rd4-radio-label.rd4-radio-checked .rd4-radio-inner { transform: scale(1); }
 
                 /* ── Test data pill ── */
-                .rd4-test-btn {
-                    display: inline-flex; align-items: center; gap: 7px;
-                    padding: 8px 16px;
-                    background: var(--rd4-test-bg);
-                    border: 1px solid var(--rd4-test-bd);
-                    color: var(--rd4-test-txt);
-                    font-family: 'Barlow Condensed', sans-serif;
-                    font-size: 10px; font-weight: 700;
-                    letter-spacing: 0.2em; text-transform: uppercase;
-                    cursor: pointer;
-                    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
-                    transition: background 0.2s, border-color 0.2s;
-                    flex-shrink: 0;
-                }
-                .rd4-test-btn:hover { background: rgba(45,106,45,0.14); border-color: rgba(45,106,45,0.38); }
 
                 /* ── Age badge ── */
                 .rd4-age-badge {
@@ -232,3 +217,44 @@
                     left: 140%;
                     transition: left 0.55s cubic-bezier(0.25,0.46,0.45,0.94);
                 }
+
+/* ── Registration flow (2027): fields, notes and lists in the same look ── */
+.rg-stack { display: flex; flex-direction: column; gap: 16px; }
+.rg-card { display: flex; flex-direction: column; gap: 16px; }
+.rg-field { display: flex; flex-direction: column; gap: 7px; }
+.rg-field-head { display: flex; align-items: center; justify-content: space-between; }
+.rg-label, .rg-card-title {
+    font-family: 'Barlow Condensed', sans-serif; font-size: 11px; font-weight: 700;
+    letter-spacing: 0.18em; text-transform: uppercase; color: var(--rd4-text-3);
+}
+.rg-card-title { font-size: 13px; color: var(--rd4-text-2); margin: 0; }
+.rg-required { color: var(--rd4-input-err); margin-left: 3px; }
+.rg-text { font-family: 'Barlow', sans-serif; font-size: 14px; color: var(--rd4-text-2); margin: 0; }
+.rg-strong { color: var(--rd4-text-1); font-weight: 700; }
+.rg-error { font-family: 'Barlow', sans-serif; font-size: 13px; font-weight: 600; color: var(--rd4-input-err); margin: 0; }
+.rg-missing {
+    border: 1px solid rgba(245, 158, 11, 0.35); background: rgba(245, 158, 11, 0.08);
+    padding: 12px 16px; font-family: 'Barlow', sans-serif; font-size: 14px; color: var(--rd4-text-1);
+}
+.rg-missing-title { font-weight: 700; margin: 0 0 6px; }
+.rg-missing ul { margin: 0; padding-left: 18px; list-style: disc; }
+.rg-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 0; border-bottom: 1px solid var(--rd4-divider);
+}
+.rg-row:last-child { border-bottom: none; }
+.rg-row-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rg-chip {
+    display: inline-flex; padding: 2px 10px; font-family: 'Barlow Condensed', sans-serif; font-size: 12px;
+    font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    background: var(--rd4-age-bg); color: var(--rd4-primary-lt); border: 1px solid var(--rd4-border-2);
+}
+.rg-chip--wait { color: var(--rd4-accent); }
+.rg-check { display: flex; align-items: center; gap: 10px; font-family: 'Barlow', sans-serif; font-size: 15px; color: var(--rd4-text-1); cursor: pointer; }
+.rg-check input { width: 20px; height: 20px; accent-color: var(--rd4-primary-lt); }
+.rg-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.rg-link {
+    background: none; border: none; padding: 0; cursor: pointer; font-family: 'Barlow', sans-serif;
+    font-size: 14px; font-weight: 700; color: var(--rd4-primary-lt); text-decoration: underline;
+}
+.rg-total { display: flex; justify-content: space-between; align-items: baseline; font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 800; color: var(--rd4-text-1); }

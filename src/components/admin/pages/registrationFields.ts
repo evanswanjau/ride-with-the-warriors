@@ -1,5 +1,5 @@
 import type { AdminRaffleTicket, AdminRegistration } from '../../../adminTypes';
-import { CIRCUITS } from '../../../constants';
+import { circuitTitle } from '../circuits';
 import type { DrawerField } from '../ui/DetailDrawer';
 import { cap, formatDate, kes } from '../ui/format';
 
@@ -17,7 +17,7 @@ export function registrationFields(r: AdminRegistration): DrawerField[] {
             { label: 'Unit', val: r.unit || '—' },
         ] : []),
         { label: 'Team', val: r.teamName || '—' },
-        { label: 'Circuit', val: CIRCUITS.find(c => c.id === r.circuitId)?.title || r.circuitId },
+        { label: 'Circuit', val: circuitTitle(r.circuitId) },
         { label: 'Category', val: r.category || '—' },
         { label: 'Type', val: r.type },
         { label: 'Kit Size', val: r.tshirtSize || '—' },
