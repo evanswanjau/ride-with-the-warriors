@@ -11,7 +11,7 @@ import { WaitlistPanel } from './WaitlistPanel';
 /** Step 4: what is being paid for, what is still missing, then pay (or wait, when the ride is full). */
 const ReviewStep = () => {
     const { event } = useCurrentEvent();
-    const { draft, base, save, busy, error, errorCode } = useDraft();
+    const { draft, base, save, busy, error, errorCode, militaryReset } = useDraft();
     const navigate = useNavigate();
     if (!draft) return null;
     const awaiting = isAwaitingApproval(draft);
@@ -71,7 +71,8 @@ const ReviewStep = () => {
                 </Card>
                 {awaiting && (
                     <Card label="Waiting for approval">
-                        <p className="rg-text">The organisers check every military entry. Once they approve it, the entry is free and you can confirm it here. We will let you know by SMS and email. Everything is saved, so you can close this page.</p>
+                        {militaryReset && <p className="rg-text rg-strong">You changed the riders, entry type or circuit after it was approved, so the organisers need to check it again.</p>}
+                        <p className="rg-text">The organisers check every military entry. Once they approve it, the entry is free and you can confirm it here. We will let you know by SMS and email. Everything is saved, so you can close this page. Changing the riders, entry type or circuit after approval sends it back for checking.</p>
                         <Link to="/account" className="rd4-cta-btn" style={{ alignSelf: 'flex-start' }}>My account</Link>
                     </Card>
                 )}

@@ -48,7 +48,7 @@ test('an admin approves a military entry; the rider confirms it with no payment'
 
     const { admin, panel, close } = await adminPage(browser);
     await expect(panel.getByText(/\d+ waiting/)).toBeVisible({ timeout: 20_000 });
-    await panel.getByRole('button', { name: 'Approve Kiprono Soldier' }).click();
+    await panel.getByRole('button', { name: 'Approve Kiprono Soldier' }).first().click();
     await expect(panel.getByText('Kiprono Soldier: military entry approved.')).toBeVisible();
 
     await page.reload();
@@ -66,11 +66,30 @@ test('an admin approves a military entry; the rider confirms it with no payment'
     await close();
 });
 
+test('an approved military entry changed afterwards waits for the organisers again', async ({ page, browser }) => {
+    await militaryEntry(page, 'Chebet', 3);
+    const { panel, close } = await adminPage(browser);
+    await panel.getByRole('button', { name: 'Approve Chebet Soldier' }).first().click({ timeout: 20_000 });
+    await expect(panel.getByText('Chebet Soldier: military entry approved.')).toBeVisible();
+    await close();
+
+    await page.reload();
+    await expect(page.getByText('Military entry approved: no payment.')).toBeVisible();
+    // A different circuit is a different entry: the approval no longer fits it.
+    await page.goto('/military/register/circuit');
+    await chooseCircuit(page, 'BLITZ CIRCUIT', 'Individual Entry');
+    await page.getByRole('button', { name: 'Review', exact: true }).click();
+    const waiting = page.getByRole('region', { name: 'Waiting for approval' });
+    await expect(waiting).toBeVisible();
+    await expect(waiting.getByText(/You changed the riders, entry type or circuit after it was approved/)).toBeVisible();
+    await expect(page.getByRole('button', { name: /Confirm entry|Continue to payment/ })).toBeDisabled();
+});
+
 test('an admin rejects a military entry with a note; the rider sees it and the normal price', async ({ page, browser }) => {
     await militaryEntry(page, 'Barasa', 2);
 
     const { panel, close } = await adminPage(browser);
-    await panel.getByRole('button', { name: 'Reject Barasa Soldier' }).click({ timeout: 20_000 });
+    await panel.getByRole('button', { name: 'Reject Barasa Soldier' }).first().click({ timeout: 20_000 });
     await panel.getByLabel('Reason for Barasa Soldier').fill('Service number not found');
     await panel.getByRole('button', { name: 'Not accepted' }).click();
     await expect(panel.getByText('Barasa Soldier: military entry not accepted.')).toBeVisible();

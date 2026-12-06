@@ -3,7 +3,7 @@
  * change and shows the draft the server sends back, so a refresh (or another phone) picks up
  * exactly where the rider left off.
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { entriesApi, PublicApiError, type Draft } from '../publicApi';
 
 interface DraftState {
@@ -13,8 +13,10 @@ interface DraftState {
     error: string;
     /** Code of the last refusal (e.g. RIDER_CAP_REACHED), so a step can offer the right way out. */
     errorCode: string;
-    /** The military entry (/military/register): free when declared, as in 2026. */
+    /** The military entry (/military/register): free once an admin approves it. */
     military: boolean;
+    /** An approved military entry was changed (riders, type or circuit), so it waits for an admin again. */
+    militaryReset: boolean;
     /** '/register' or '/military/register'. */
     base: string;
     /** Runs a save; shows its draft, or its error. Resolves to the reply, or null when refused. */
@@ -24,6 +26,9 @@ interface DraftState {
 
 const Ctx = createContext<DraftState | null>(null);
 
+/** A draft change refused because an M-Pesa prompt for the entry is out (PAYMENT_IN_PROGRESS). */
+const PROMPT_OUT = 'A payment prompt is already on your phone for this entry. Finish it (or let it expire) before changing the entry.';
+
 const hasDraft = (v: unknown): v is { draft: Draft | null } => !!v && typeof v === 'object' && 'draft' in v;
 
 export function DraftProvider({ military, children }: { military: boolean; children: ReactNode }) {
@@ -32,11 +37,14 @@ export function DraftProvider({ military, children }: { military: boolean; child
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [errorCode, setErrorCode] = useState('');
+    const [militaryReset, setMilitaryReset] = useState(false);
+    /** The draft on screen, to compare with the one a save sends back. */
+    const shown = useRef<Draft | null>(null);
 
     useEffect(() => {
         let live = true;
         entriesApi.draft()
-            .then(r => { if (live) setDraft(r.draft); })
+            .then(r => { if (live) { shown.current = r.draft; setDraft(r.draft); } })
             .catch((e: unknown) => { if (live) setError(e instanceof Error ? e.message : 'Could not load your entry.'); })
             .finally(() => { if (live) setLoading(false); });
         return () => { live = false; };
@@ -48,11 +56,19 @@ export function DraftProvider({ military, children }: { military: boolean; child
         setErrorCode('');
         try {
             const reply = await call();
-            if (hasDraft(reply)) setDraft(reply.draft);
+            if (hasDraft(reply)) {
+                const was = shown.current?.military?.status;
+                const now = reply.draft?.military?.status;
+                if (was === 'APPROVED' && now === 'PENDING') setMilitaryReset(true);
+                else if (now !== 'PENDING') setMilitaryReset(false);
+                shown.current = reply.draft;
+                setDraft(reply.draft);
+            }
             return reply;
         } catch (e) {
-            setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
-            setErrorCode(e instanceof PublicApiError ? e.code : '');
+            const code = e instanceof PublicApiError ? e.code : '';
+            setError(code === 'PAYMENT_IN_PROGRESS' ? PROMPT_OUT : e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+            setErrorCode(code);
             return null;
         } finally {
             setBusy(false);
@@ -60,11 +76,11 @@ export function DraftProvider({ military, children }: { military: boolean; child
     }, []);
 
     const value = useMemo<DraftState>(() => ({
-        draft, loading, busy, error, errorCode, military,
+        draft, loading, busy, error, errorCode, military, militaryReset,
         base: military ? '/military/register' : '/register',
         save,
         clearError: () => { setError(''); setErrorCode(''); },
-    }), [draft, loading, busy, error, errorCode, military, save]);
+    }), [draft, loading, busy, error, errorCode, military, militaryReset, save]);
 
     return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
