@@ -51,11 +51,11 @@ export async function login(page: Page, identifier: string, inbox: string) {
 }
 
 /** Sets what the mock DTB does with the next STK push. */
-export async function dtbNext(mode: 'success' | 'fail' | 'timeout' | 'duplicate' | 'fail_after_success' | 'reject') {
+export async function dtbNext(mode: 'success' | 'fail' | 'timeout' | 'duplicate' | 'fail_after_success' | 'reject', delayMs = 500) {
     const res = await fetch(`${MOCK_DTB}/__control`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode, once: true, delayMs: 500 }),
+        body: JSON.stringify({ mode, once: true, delayMs }),
     });
     expect(res.ok).toBe(true);
 }
@@ -162,5 +162,29 @@ export async function linkFrom(address: string, since: Date, path: RegExp): Prom
 export async function setRiderCap(request: APIRequestContext, riderCap: number | null) {
     const login = await request.post(`${API}/admin/auth/login`, { data: { email: 'admin@ridewithwarriors.com', password: 'Password@123' } });
     const res = await request.patch(`${API}/admin/events/2027`, { headers: bearer((await login.json()).token), data: { riderCap } });
+    expect(res.ok(), await res.text()).toBe(true);
+}
+
+async function adminHeaders(request: APIRequestContext) {
+    const login = await request.post(`${API}/admin/auth/login`, { data: { email: 'admin@ridewithwarriors.com', password: 'Password@123' } });
+    expect(login.ok()).toBe(true);
+    return bearer((await login.json()).token);
+}
+
+/** Riders who hold a 2027 place: paid, confirmed or complimentary (what the rider cap counts). */
+export async function paidRiders2027(request: APIRequestContext): Promise<number> {
+    const headers = await adminHeaders(request);
+    let total = 0;
+    for (const status of ['PAID', 'CONFIRMED', 'COMPLEMENTARY']) {
+        const res = await request.get(`${API}/admin/registrations?year=2027&status=${status}&limit=1`, { headers });
+        expect(res.ok(), await res.text()).toBe(true);
+        total += ((await res.json()) as { pagination: { total: number } }).pagination.total;
+    }
+    return total;
+}
+
+/** An admin cancels the entry of rider row `riderId`. */
+export async function cancelEntry(request: APIRequestContext, riderId: string) {
+    const res = await request.patch(`${API}/admin/registrations/${riderId}`, { headers: await adminHeaders(request), data: { status: 'CANCELLED' } });
     expect(res.ok(), await res.text()).toBe(true);
 }

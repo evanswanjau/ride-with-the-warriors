@@ -37,6 +37,11 @@ describe('publicApi', () => {
         expect(err).toMatchObject({ status: 403, code: 'REGISTRATION_CLOSED', message: 'Registration is closed' });
     });
 
+    it("keeps an error's own details (PLACES_HELD retryAfterSeconds)", async () => {
+        fetchMock.mockResolvedValue(json(409, { error: { code: 'PLACES_HELD', message: 'Held', details: { retryAfterSeconds: 95 } } }));
+        await expect(registrationsApi.pay('r1', '254712345678')).rejects.toMatchObject({ code: 'PLACES_HELD', details: { retryAfterSeconds: 95 } });
+    });
+
     it('reads the older { error: "text" } shape', async () => {
         fetchMock.mockResolvedValue(json(400, { error: 'Email is required' }));
         await expect(publicApi.enquiry({ name: '', email: '', phone: '', subject: '', message: '' })).rejects.toMatchObject({ message: 'Email is required', code: 'HTTP_400' });
