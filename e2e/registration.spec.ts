@@ -172,3 +172,38 @@ test('when the ride is full the rider can join the waitlist instead of paying', 
         await setRiderCap(request, null);
     }
 });
+
+test('a failed swap of the one rider keeps them on the entry, and the screen shows what the server has', async ({ page }) => {
+    const email = `swap-${run}@test.local`;
+    await signUp(page, email, email, { firstName: 'Otieno', lastName: 'Swap' }, '/register');
+    await chooseCircuit(page, 'RECON CIRCUIT', 'Individual Entry');
+    // Two saved riders: Halima (added, then taken off) and Juma (on the entry).
+    for (const [first, n] of [['Halima', 8], ['Juma', 9]] as const) {
+        await page.getByRole('button', { name: '+ Add the rider' }).click();
+        const form = page.getByRole('region', { name: 'Add the rider' });
+        await fillRider(form, { firstName: first, lastName: 'Swap', idNumber: uniq(n), dob: '1990-01-01', gender: 'female', phone: `0713${uniq(n).slice(-6)}` });
+        await form.getByRole('button', { name: 'Add rider' }).click();
+        await expect(page.getByRole('article', { name: `${first} Swap` })).toBeVisible();
+        if (first === 'Halima') await page.getByRole('button', { name: 'Remove Halima Swap' }).click();
+    }
+    await page.reload();
+    const halima = page.getByRole('radio', { name: 'Halima Swap' });
+    await expect(page.getByRole('radio', { name: 'Juma Swap' })).toBeChecked();
+
+    // The new rider can't be added: Juma stays on the entry.
+    await page.route('**/entries/draft/riders', route => route.fulfill({ status: 500, json: { error: { code: 'INTERNAL', message: 'Something broke' } } }));
+    await halima.click();
+    await expect(page.getByText('Something broke')).toBeVisible();
+    await page.unrouteAll();
+    await page.reload();
+    await expect(page.getByRole('radio', { name: 'Juma Swap' })).toBeChecked();
+
+    // Halima is added but Juma can't be taken off: the screens show the entry as the server has it.
+    await page.route('**/entries/draft/riders/*', route => (route.request().method() === 'DELETE'
+        ? route.fulfill({ status: 500, json: { error: { code: 'INTERNAL', message: 'Something broke' } } }) : route.continue()));
+    await halima.click();
+    await expect(page.getByText('Something broke')).toBeVisible();
+    await page.unrouteAll();
+    await page.getByRole('button', { name: 'Review', exact: true }).click();
+    await expect(page.getByText('An individual entry has one rider.')).toBeVisible();
+});

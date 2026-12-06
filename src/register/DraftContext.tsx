@@ -19,7 +19,11 @@ interface DraftState {
     militaryReset: boolean;
     /** '/register' or '/military/register'. */
     base: string;
-    /** Runs a save; shows its draft, or its error. Resolves to the reply, or null when refused. */
+    /**
+     * Runs a save; shows its draft, or its error. Resolves to the reply, or null when refused.
+     * A refused save may have changed part of the entry (a save of several calls), so the draft
+     * is read again and shown as the server has it.
+     */
     save: <T>(call: () => Promise<T>) => Promise<T | null>;
     clearError: () => void;
 }
@@ -69,6 +73,8 @@ export function DraftProvider({ military, children }: { military: boolean; child
             const code = e instanceof PublicApiError ? e.code : '';
             setError(code === 'PAYMENT_IN_PROGRESS' ? PROMPT_OUT : e instanceof Error ? e.message : 'Something went wrong. Please try again.');
             setErrorCode(code);
+            const fresh = await entriesApi.draft().catch(() => null);
+            if (fresh) { shown.current = fresh.draft; setDraft(fresh.draft); }
             return null;
         } finally {
             setBusy(false);

@@ -6,7 +6,8 @@ import { Card } from '../ui';
 
 /**
  * "My riders": tick a saved rider to put them on the entry (their saved details come with
- * them), untick to take them off. `single` swaps the one rider of an individual entry.
+ * them), untick to take them off. `single` swaps the one rider of an individual entry: the new
+ * rider is added first, so a refused add leaves the entry with its rider.
  */
 export function SavedRiders({ single, title = 'Who is riding?', only }: {
     single?: boolean; title?: string; only?: (r: SavedRider) => boolean;
@@ -30,8 +31,8 @@ export function SavedRiders({ single, title = 'Who is riding?', only }: {
         const row = onEntry(p);
         if (row) return entriesApi.removeRider(row.id);
         const current = single ? draft?.riders[0] : undefined;
-        if (current) await entriesApi.removeRider(current.id);
-        return entriesApi.addSavedRider(p.id);
+        const added = await entriesApi.addSavedRider(p.id);
+        return current ? entriesApi.removeRider(current.id) : added;
     });
 
     return (
