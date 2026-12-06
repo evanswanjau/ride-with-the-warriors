@@ -13,6 +13,7 @@ import Layout from '../components/layout/Layout';
 import ProgressBar from '../components/layout/ProgressBar';
 import { entriesApi } from '../publicApi';
 import CircuitStep from './CircuitStep';
+import CivilianSwitch from './CivilianSwitch';
 import { DraftProvider, useDraft } from './DraftContext';
 import ReviewStep from './ReviewStep';
 import RidersStep from './riders/RidersStep';
@@ -68,6 +69,7 @@ function Steps() {
                     onStepClick={n => { if (n <= 1 || draft) navigate(`${base}/${STEPS[n - 1]}`); }}
                 />
             )}
+            {step >= 0 && <CivilianSwitch />}
             <Routes>
                 <Route index element={<Start />} />
                 <Route path="circuit" element={loading ? <Loading /> : <CircuitStep />} />

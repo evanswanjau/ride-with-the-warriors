@@ -7,7 +7,7 @@ import { CIRCUIT_HIGHLIGHTS, type Highlight } from '../data/highlights';
 import { useCurrentEvent } from '../hooks/useCurrentEvent';
 import { entriesApi } from '../publicApi';
 import { useDraft } from './DraftContext';
-import { typesFor } from './fields';
+import { chosenHeader, typesFor } from './fields';
 import { ErrorNote } from './ui';
 
 const imageOf = (id: string): Highlight | undefined => (CIRCUIT_HIGHLIGHTS as Record<string, Highlight | undefined>)[id];
@@ -28,7 +28,7 @@ const CircuitStep = () => {
             navigate(`${base}/type?circuit=${encodeURIComponent(circuit.id)}`);
             return;
         }
-        const ok = await save(() => entriesApi.saveHeader({ circuitId: circuit.id, type: types[0], teamName: draft?.teamName, ...(military ? { isMilitary: true } : {}) }));
+        const ok = await save(() => entriesApi.saveHeader(chosenHeader(circuit.id, types[0], military)));
         if (ok) navigate(`${base}/riders`);
     };
 

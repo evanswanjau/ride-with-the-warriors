@@ -7,7 +7,7 @@ import { useState, type FormEvent } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { entriesApi, type DraftRider, type Gender } from '../../publicApi';
 import { useDraft } from '../DraftContext';
-import { CHILD_TSHIRT_SIZES, fullName, GENDERS, headerOf, RELATIONSHIPS, splitName } from '../fields';
+import { CHILD_TSHIRT_SIZES, fullName, GENDERS, headerChange, RELATIONSHIPS, splitName } from '../fields';
 import { Card, ErrorNote, MissingList, SelectField, TextField } from '../ui';
 import { AddRider, CategoryChip, RiderCard } from './RiderCard';
 import { SavedRiders } from './SavedRiders';
@@ -25,7 +25,7 @@ function GuardianCard() {
     const submit = (e: FormEvent) => {
         e.preventDefault();
         if (!draft) return;
-        void save(() => entriesApi.saveHeader(headerOf(draft, { guardian: { relationship: relationship || null, phone: phone.replace(/\s+/g, '') || null } })));
+        void save(() => entriesApi.saveHeader(headerChange(draft, { guardian: { relationship: relationship || null, phone: phone.replace(/\s+/g, '') || null } })));
     };
 
     return (

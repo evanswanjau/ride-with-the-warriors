@@ -7,7 +7,7 @@ import { useCurrentEvent } from '../hooks/useCurrentEvent';
 import { entriesApi, type EntryType, type EventCircuit } from '../publicApi';
 import { cldUrl, galleryImage, siteImage } from '../utils/cloudinary';
 import { useDraft } from './DraftContext';
-import { typesFor } from './fields';
+import { chosenHeader, typesFor } from './fields';
 import { ErrorNote, StepFooter } from './ui';
 
 const photo = (name: string) => cldUrl(galleryImage(`rwtw/2025/ride-with-the-warriors-2025/${name}`).publicId, 800);
@@ -40,7 +40,7 @@ const TypeStep = () => {
 
     const next = async () => {
         if (!type) return;
-        const ok = await save(() => entriesApi.saveHeader({ circuitId: circuit.id, type, teamName: draft?.teamName, ...(military ? { isMilitary: true } : {}) }));
+        const ok = await save(() => entriesApi.saveHeader(chosenHeader(circuit.id, type, military)));
         if (ok) navigate(`${base}/riders`);
     };
 

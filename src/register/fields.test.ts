@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { EventCircuit } from '../publicApi';
-import { EMPTY_RIDER, fieldsOf, headerOf, isAwaitingApproval, isMpesaPhone, mpesaPhone, splitName, typesFor } from './fields';
+import type { DraftRider, EventCircuit } from '../publicApi';
+import { chosenHeader, CIVILIAN, EMPTY_RIDER, fieldsOf, hasMilitaryDetails, headerChange, isAwaitingApproval, isMilitaryDraft, isMpesaPhone, mpesaPhone, splitName, typesFor } from './fields';
 
 describe('fieldsOf', () => {
     const form = { ...EMPTY_RIDER, firstName: ' Jane ', lastName: 'Doe', phoneNumber: '0712 345 678', idNumber: '1234567', gender: 'female' };
@@ -47,10 +47,29 @@ describe('typesFor', () => {
     });
 });
 
-describe('headerOf', () => {
-    it('keeps the team name when changing something else', () => {
-        expect(headerOf({ circuitId: 'blitz', type: 'team', teamName: 'Rift Riders' }, { hireBike: true }))
-            .toEqual({ circuitId: 'blitz', type: 'team', teamName: 'Rift Riders', hireBike: true });
+describe('headerChange', () => {
+    it('sends only what changes, with the circuit and type', () => {
+        expect(headerChange({ circuitId: 'blitz', type: 'team' }, { hireBike: true }))
+            .toEqual({ circuitId: 'blitz', type: 'team', hireBike: true });
+    });
+});
+
+describe('chosenHeader', () => {
+    it('says whether the entry is military, so /register turns a military claim off', () => {
+        expect(chosenHeader('recon', 'individual', false)).toEqual({ circuitId: 'recon', type: 'individual', isMilitary: false });
+        expect(chosenHeader('recon', 'team', true)).toEqual({ circuitId: 'recon', type: 'team', isMilitary: true });
+    });
+});
+
+describe('isMilitaryDraft', () => {
+    const civilian = { isMilitary: false, rank: null, service: null, serviceNumber: null, unit: null };
+    it('spots a declared military entry or a rider with service details', () => {
+        expect(isMilitaryDraft({ isMilitary: true, riders: [] })).toBe(true);
+        expect(isMilitaryDraft({ isMilitary: false, riders: [{ ...civilian, service: 'KA' }] as DraftRider[] })).toBe(true);
+        expect(isMilitaryDraft({ isMilitary: false, riders: [civilian] as DraftRider[] })).toBe(false);
+    });
+    it('CIVILIAN clears every military detail', () => {
+        expect(hasMilitaryDetails({ ...civilian, isMilitary: true, rank: 'Maj', ...CIVILIAN } as DraftRider)).toBe(false);
     });
 });
 

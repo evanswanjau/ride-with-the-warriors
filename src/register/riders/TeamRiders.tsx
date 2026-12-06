@@ -7,7 +7,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useCurrentEvent } from '../../hooks/useCurrentEvent';
 import { entriesApi, meApi, type InviteMember, type PastEntry, type TeamInvite } from '../../publicApi';
 import { useDraft } from '../DraftContext';
-import { fullName, headerOf } from '../fields';
+import { fullName, headerChange } from '../fields';
 import { Card, TextField } from '../ui';
 import { AddRider, RiderCard } from './RiderCard';
 import { SavedRiders } from './SavedRiders';
@@ -18,7 +18,7 @@ function TeamName() {
     const saved = (draft?.teamName ?? '') === name.trim();
     const submit = (e: FormEvent) => {
         e.preventDefault();
-        if (draft) void save(() => entriesApi.saveHeader(headerOf(draft, { teamName: name.trim() || null })));
+        if (draft) void save(() => entriesApi.saveHeader(headerChange(draft, { teamName: name.trim() || null })));
     };
     return (
         <Card label="Team name">

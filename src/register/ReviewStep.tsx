@@ -3,7 +3,7 @@ import RegistrationStepLayout from '../components/registration/ui/RegistrationSt
 import { useCurrentEvent } from '../hooks/useCurrentEvent';
 import { entriesApi } from '../publicApi';
 import { useDraft } from './DraftContext';
-import { fullName, headerOf, isAwaitingApproval, kes } from './fields';
+import { fullName, headerChange, isAwaitingApproval, kes } from './fields';
 import { CategoryChip } from './riders/RiderCard';
 import { Card, ErrorNote, MissingList, StepFooter } from './ui';
 import { WaitlistPanel } from './WaitlistPanel';
@@ -59,7 +59,7 @@ const ReviewStep = () => {
                     {canHire && (
                         <label className="rg-check">
                             <input type="checkbox" checked={draft.hireBike} disabled={busy}
-                                onChange={e => void save(() => entriesApi.saveHeader(headerOf(draft, { hireBike: e.target.checked })))} />
+                                onChange={e => void save(() => entriesApi.saveHeader(headerChange(draft, { hireBike: e.target.checked })))} />
                             <span>Hire a bike for ride day ({kes(event!.bikeHirePrice)})</span>
                         </label>
                     )}

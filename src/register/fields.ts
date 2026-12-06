@@ -73,9 +73,24 @@ export const fullName = (r: { firstName: string | null; lastName: string | null 
 
 export const kes = (n: number) => `KES ${n.toLocaleString('en-KE')}`;
 
-/** A header change that keeps the rest: the server clears a team name it is not sent. */
-export const headerOf = (d: Pick<Draft, 'circuitId' | 'type' | 'teamName'>, changes: Partial<DraftHeader> = {}): DraftHeader =>
-    ({ circuitId: d.circuitId, type: d.type, teamName: d.teamName, ...changes });
+/**
+ * A header change: only the fields it changes, with the circuit and type the server always
+ * needs. The server keeps any other field left out (null clears it).
+ */
+export const headerChange = (d: Pick<Draft, 'circuitId' | 'type'>, changes: Omit<DraftHeader, 'circuitId' | 'type'>): DraftHeader =>
+    ({ circuitId: d.circuitId, type: d.type, ...changes });
+
+/** The circuit and entry type chosen, and whether it is a military entry: false on /register turns a military claim off. */
+export const chosenHeader = (circuitId: string, type: EntryType, military: boolean): DraftHeader => ({ circuitId, type, isMilitary: military });
+
+/** A rider's military details cleared, for an entry turned into a civilian one. */
+export const CIVILIAN: Partial<RiderFields> = { isMilitary: false, rank: null, service: null, serviceNumber: null, unit: null };
+
+export const hasMilitaryDetails = (r: Pick<DraftRider, 'isMilitary' | 'rank' | 'service' | 'serviceNumber' | 'unit'>) =>
+    r.isMilitary || !!(r.rank || r.service || r.serviceNumber || r.unit);
+
+/** A military entry (declared, or a rider with a rank or service) opened at /register. */
+export const isMilitaryDraft = (d: Pick<Draft, 'isMilitary' | 'riders'>) => d.isMilitary || d.riders.some(hasMilitaryDetails);
 
 /** Entry types a circuit takes in this flow; a military entry is never a family one (as in 2026). */
 export function typesFor(circuit: EventCircuit | undefined, military: boolean): EntryType[] {

@@ -100,3 +100,17 @@ test('an admin rejects a military entry with a note; the rider sees it and the n
     await expect(page.getByText('KES 0')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Continue to payment' })).toBeEnabled();
 });
+
+test('a military entry opened at /register can be turned into a civilian one', async ({ page }) => {
+    await militaryEntry(page, 'Wekesa', 4);
+    await page.goto('/register/review');
+    const military = page.getByRole('region', { name: 'Military entry' });
+    await military.getByRole('button', { name: 'Register as a civilian instead' }).click();
+    await expect(military).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Waiting for approval' })).toHaveCount(0);
+    await expect(page.getByText('KES 0')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Continue to payment' })).toBeEnabled();
+    // The rider's rank and service are gone too: going back to /military/register is a new claim.
+    await page.reload();
+    await expect(page.getByRole('region', { name: 'Military entry' })).toHaveCount(0);
+});
