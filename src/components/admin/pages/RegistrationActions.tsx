@@ -19,6 +19,9 @@ const EDIT_FIELDS: { key: keyof RiderDetailsEdit; label: string; type?: string }
     { key: 'emergencyPhone', label: 'Emergency phone' },
 ];
 
+const ACTION_LABELS: Record<string, string> = { 'military-approve': 'military entry approved', 'military-reject': 'military entry not accepted' };
+const actionLabel = (action: string) => { const a = action.replace(/^registration:/, ''); return ACTION_LABELS[a] ?? a; };
+
 function Field({ label, children }: { label: string; children: ReactNode }) {
     return <label className="ad-m-field"><span className="ad-m-label">{label}</span>{children}</label>;
 }
@@ -120,7 +123,7 @@ export default function RegistrationActions({ reg, onChanged }: { reg: AdminRegi
                 <div className="ad-drawer-field-label">Changes</div>
                 {(history.data?.audit ?? []).length === 0 ? <div className="ad-drawer-field-val">None</div>
                     : history.data!.audit.map(a => (
-                        <div key={a.id} className="ad-feed-sub" style={{ marginBottom: 4 }}>{formatDate(a.createdAt)} · {a.adminEmail} · {a.action.replace(/^registration:/, '')}</div>
+                        <div key={a.id} className="ad-feed-sub" style={{ marginBottom: 4 }}>{formatDate(a.createdAt)} · {a.adminEmail} · {actionLabel(a.action)}</div>
                     ))}
             </div>
         </div>

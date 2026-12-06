@@ -1,57 +1,16 @@
 /**
  * The 2027 registration flow on a phone, against the local stack and the mock DTB: a new rider,
  * a returning 2026 family, a team whose members join from their invites, and a parent with
- * three children, each to a paid entry. Also the military entry, pay-later link and waitlist.
+ * three children, each to a paid entry. Also the pay-later link and the waitlist (military: military.spec.ts).
  * Every step saves to the server draft, so a reload keeps what was entered.
  */
-import { devices, type Locator, type Page } from '@playwright/test';
+import { devices } from '@playwright/test';
 import { test, expect } from './fixtures';
-import { approveMilitaryDraft, dtbNext, ensure2027Event, linkFrom, login, sessionToken, setRiderCap, signUp, smsAddress } from './helpers';
+import { dtbNext, ensure2027Event, linkFrom, login, setRiderCap, signUp, smsAddress } from './helpers';
+import { chooseCircuit, fillRider, reviewAndPay } from './registerFlow';
 
 const run = Date.now().toString().slice(-7);
 const uniq = (n: number) => `${run}${n}`;
-
-type Rider = { firstName: string; lastName: string; idNumber: string; dob: string; gender: 'male' | 'female'; email?: string; phone: string };
-
-/** Fills the full rider form inside `scope` (first and last name only when given). */
-async function fillRider(scope: Locator, r: Rider, opts: { names?: boolean; military?: boolean } = {}) {
-    if (opts.military) {
-        await scope.getByRole('combobox', { name: 'Service', exact: true }).selectOption('KA');
-        await scope.getByRole('combobox', { name: 'Rank' }).selectOption('Cpl');
-    }
-    if (opts.names !== false) {
-        await scope.getByLabel('First name').fill(r.firstName);
-        await scope.getByLabel('Last name').fill(r.lastName);
-    }
-    await scope.getByLabel(opts.military ? 'Service number' : 'ID or passport number').fill(r.idNumber);
-    await scope.getByLabel('Date of birth').fill(r.dob);
-    await scope.getByLabel('Gender').selectOption(r.gender);
-    if (r.email) await scope.getByLabel('Email').fill(r.email);
-    await scope.getByLabel('Phone number').fill(r.phone);
-    await scope.getByLabel('Full cycling kit size').selectOption('M');
-    await scope.getByLabel('Emergency contact name').fill('Next of Kin');
-    await scope.getByLabel('Emergency contact phone').fill('0711000001');
-}
-
-async function chooseCircuit(page: Page, circuit: string, type?: string) {
-    await page.getByRole('radio', { name: circuit }).click();
-    await page.getByRole('button', { name: 'Continue to Registration' }).click();
-    if (type) {
-        await page.getByRole('radio', { name: type }).click();
-        await page.getByRole('button', { name: 'Continue', exact: true }).click();
-    }
-}
-
-/** Review → payment page → mock DTB pays → confirmation. */
-async function reviewAndPay(page: Page) {
-    await page.getByRole('button', { name: 'Review', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Review Registration' })).toBeVisible();
-    await page.getByRole('button', { name: 'Continue to payment' }).click();
-    await expect(page.getByLabel('M-Pesa phone number')).toHaveValue(/^254\d{9}$/);
-    await dtbNext('success');
-    await page.getByRole('button', { name: 'Send M-Pesa Prompt' }).click();
-    await expect(page.getByRole('heading', { name: /You're In!/ })).toBeVisible({ timeout: 30_000 });
-}
 
 test.beforeAll(async ({ request }) => {
     await ensure2027Event(request);
@@ -192,29 +151,6 @@ test('a parent registers three children: four fields each, categories from the s
     }
     await expect(page.getByRole('article', { name: 'Baraka Odhiambo' }).getByText(/Champs|Cubs/)).toBeVisible();
     await reviewAndPay(page);
-});
-
-test('a military entry is free once approved and is confirmed without payment', async ({ page, request }) => {
-    const email = `military-${run}@test.local`;
-    await signUp(page, email, email, { firstName: 'Kiprono', lastName: 'Soldier' }, '/military/register');
-    await expect(page).toHaveURL(/\/military\/register\/circuit$/);
-    await expect(page.getByRole('radio', { name: 'FAMILY FUN RIDE' })).toHaveCount(0);
-    await chooseCircuit(page, 'RECON CIRCUIT', 'Individual Entry');
-    await page.getByRole('button', { name: '+ Add the rider' }).click();
-    const form = page.getByRole('region', { name: 'Add the rider' });
-    await fillRider(form, { firstName: 'Kiprono', lastName: 'Soldier', idNumber: uniq(6), dob: '1990-09-09', gender: 'male', email, phone: `0717${uniq(6).slice(-6)}` }, { military: true });
-    await form.getByRole('button', { name: 'Add rider' }).click();
-    await page.getByRole('button', { name: 'Review', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Review Registration' })).toBeVisible();
-    // Where the server has the military review, the entry waits until an admin approves it.
-    if (await approveMilitaryDraft(request, await sessionToken(page))) {
-        await expect(page.getByRole('region', { name: 'Waiting for approval' })).toBeVisible();
-        await page.reload();
-        await expect(page.getByRole('region', { name: 'Waiting for approval' })).toHaveCount(0);
-    }
-    await expect(page.getByText('KES 0').last()).toBeVisible();
-    await page.getByRole('button', { name: 'Confirm entry' }).click();
-    await expect(page.getByRole('heading', { name: /You're In!/ })).toBeVisible({ timeout: 30_000 });
 });
 
 test('when the ride is full the rider can join the waitlist instead of paying', async ({ page, request }) => {

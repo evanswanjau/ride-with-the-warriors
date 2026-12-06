@@ -27,8 +27,8 @@ export default defineConfig({
     },
     projects: [
         // Registration is tested on a phone only: it uses the same 2026 riders as other specs.
-        { name: 'desktop', use: { ...devices['Desktop Chrome'] }, testIgnore: /registration\.spec\.ts/ },
-        { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: /(smoke|portal|teaser|registration)\.spec\.ts/ },
+        { name: 'desktop', use: { ...devices['Desktop Chrome'] }, testIgnore: /(registration|military)\.spec\.ts/ },
+        { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: /(smoke|portal|teaser|registration|military)\.spec\.ts/ },
     ],
     webServer: [
         {
