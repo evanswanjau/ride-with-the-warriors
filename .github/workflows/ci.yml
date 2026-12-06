@@ -22,9 +22,14 @@ jobs:
       - run: npm ci
       - name: Typecheck and build
         run: npm run build
-      - name: Lint (informational until Phase 3b removes the existing `any` casts)
+      - name: Lint
         run: npm run lint
-        continue-on-error: true
+      - name: Unit tests
+        run: npm test
+      - name: Unused files, exports and dependencies (knip)
+        run: npm run knip
+      - name: Size budget
+        run: npx vite build --mode development && npm run budget
 
   # Full stack E2E needs the server repo. Runs on PRs into develop/main once the
   # SERVER_REPO_TOKEN secret (read access to ride-with-the-warriors-server) is set.

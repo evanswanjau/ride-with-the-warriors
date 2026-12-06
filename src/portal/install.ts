@@ -27,12 +27,12 @@ export function captureInstallPrompt() {
     });
 }
 
-export function isStandalone(): boolean {
+function isStandalone(): boolean {
     if (typeof window === 'undefined') return false;
     return window.matchMedia?.('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
 }
 
-export function isIos(): boolean {
+function isIos(): boolean {
     if (typeof navigator === 'undefined') return false;
     return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 }

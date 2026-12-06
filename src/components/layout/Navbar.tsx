@@ -4,7 +4,6 @@ import { AiOutlineMenu, AiOutlineClose } from 'react-icons/ai';
 import logoRegular from '../../assets/logos/web/logo-sm.webp';
 import logoWhite from '../../assets/logos/web/logo_white.webp';
 import { useAuth } from '../../context/AuthContext';
-import { isOn } from '../../config/features';
 import { primaryCta, raffleCta } from '../../config/cta';
 import { useCurrentEvent } from '../../hooks/useCurrentEvent';
 import '../../styles/navbar.css';
@@ -43,7 +42,6 @@ const Navbar = () => {
     const recapRef = useRef<HTMLDivElement>(null);
     const recapBtnRef = useRef<HTMLButtonElement>(null);
     const openedByHover = useRef(false);
-    const accountOn = isOn('account');
     const current = useCurrentEvent();
     const cta = primaryCta(current);
     const raffle = raffleCta(current);
@@ -229,11 +227,9 @@ const Navbar = () => {
 
                         <div className="nav-divider" />
 
-                        {accountOn && (
-                            <Link to={account ? '/account' : '/login'} className="nav-text-link">
+                        <Link to={account ? '/account' : '/login'} className="nav-text-link">
                                 {account ? 'My Account' : 'Log in'}
                             </Link>
-                        )}
                         <Link to="/feedback" className="nav-text-link">Feedback</Link>
                         {raffle && <Link to={raffle.to} className="nav-cta amber">{raffle.label}</Link>}
                         <Link to={cta.to} className="nav-cta green">{cta.label}</Link>
@@ -319,15 +315,13 @@ const Navbar = () => {
 
                 {/* CTAs */}
                 <div className="nav-mobile-ctas">
-                    {accountOn && (
-                        <Link
+                    <Link
                             to={account ? '/account' : '/login'}
                             className="nav-mobile-text-link"
                             onClick={() => setIsMenuOpen(false)}
                         >
                             {account ? 'My Account' : 'Log in'}
                         </Link>
-                    )}
                     <Link to="/feedback" className="nav-mobile-text-link" onClick={() => setIsMenuOpen(false)}>
                         Feedback
                     </Link>

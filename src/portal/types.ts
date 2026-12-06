@@ -1,6 +1,6 @@
 /** Shapes returned by GET /me/history (server/src/routes/me.ts). */
 
-export interface BikeHire {
+interface BikeHire {
     id: string;
     status: string;
     amount: number;
@@ -41,7 +41,7 @@ export interface Entry {
     riders: Rider[];
 }
 
-export interface RaffleTicket {
+interface RaffleTicket {
     id: string;
     ticketNumber: string | null;
     status: string;
@@ -49,7 +49,7 @@ export interface RaffleTicket {
     createdAt: string;
 }
 
-export interface Donation {
+interface Donation {
     id: string;
     amount: number;
     status: string;

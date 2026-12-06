@@ -97,8 +97,8 @@ const App = () => {
         <Route path="/raffle-winners" element={<Layout isFullWidth><RaffleWinnersPage /></Layout>} />
 
         {/* Participant accounts */}
-        <Route path="/login" element={<FeatureRoute feature="account"><Layout isFullWidth><LoginPage /></Layout></FeatureRoute>} />
-        <Route path="/account" element={<FeatureRoute feature="account"><RequireAuth><PortalLayout /></RequireAuth></FeatureRoute>}>
+        <Route path="/login" element={<Layout isFullWidth><LoginPage /></Layout>} />
+        <Route path="/account" element={<RequireAuth><PortalLayout /></RequireAuth>}>
           <Route index element={<HomeScreen />} />
           <Route path="entries" element={<EntriesScreen />} />
           <Route path="entries/:groupId" element={<EntryScreen />} />
@@ -116,8 +116,8 @@ const App = () => {
         <Route path="/join/:token" element={<JoinPage />} />
 
         {/* Payment & Success */}
-        <Route path="/payment/:regId" element={<FeatureRoute feature="account"><RequireAuth><PaymentPage /></RequireAuth></FeatureRoute>} />
-        <Route path="/success/:regId" element={<FeatureRoute feature="account"><RequireAuth><SuccessPage /></RequireAuth></FeatureRoute>} />
+        <Route path="/payment/:regId" element={<RequireAuth><PaymentPage /></RequireAuth>} />
+        <Route path="/success/:regId" element={<RequireAuth><SuccessPage /></RequireAuth>} />
         {/* Pay-later link from an SMS: no login, the link is the key */}
         <Route path="/pay/:token" element={<PayLinkPage />} />
 
@@ -127,8 +127,8 @@ const App = () => {
 
         {/* Raffle: the ticket form while the server says it is open; payments for existing tickets stay reachable */}
         <Route path="/raffle/step/*" element={<RaffleFlow />} />
-        <Route path="/raffle/payment/:id" element={<FeatureRoute feature="account"><RequireAuth><RafflePaymentPageRoute /></RequireAuth></FeatureRoute>} />
-        <Route path="/raffle/success/:id" element={<FeatureRoute feature="account"><RequireAuth><RaffleSuccessPage /></RequireAuth></FeatureRoute>} />
+        <Route path="/raffle/payment/:id" element={<RequireAuth><RafflePaymentPageRoute /></RequireAuth>} />
+        <Route path="/raffle/success/:id" element={<RequireAuth><RaffleSuccessPage /></RequireAuth>} />
         <Route path="/raffle/profile/*" element={<Navigate to="/account" replace />} />
 
         {/* Legal */}

@@ -39,7 +39,7 @@ export interface DraftRider extends Required<Omit<RiderFields, 'gender'>> {
     bibNumber: string | null;
 }
 
-export type MissingCode =
+type MissingCode =
     | 'NO_RIDERS' | 'TOO_MANY_RIDERS' | 'MISSING_FIELD' | 'MISSING_TEAM_NAME' | 'TEAM_RULES'
     | 'TOO_YOUNG' | 'AGE_NOT_IN_FAMILY_RANGE' | 'ALREADY_REGISTERED' | 'CIRCUIT' | 'NOT_PRICED'
     | 'MISSING_GUARDIAN_PHONE' | 'MISSING_RELATIONSHIP' | 'INVITE_PENDING' | 'MILITARY_PENDING';
@@ -66,7 +66,7 @@ export interface TeamInvite {
     joined: boolean;
 }
 
-export interface Guardian {
+interface Guardian {
     name: string;
     relationship: string | null;
     phone: string | null;
@@ -176,7 +176,7 @@ export interface PastEntry {
     status: string;
 }
 
-export interface MilitaryReview {
+interface MilitaryReview {
     status: 'PENDING' | 'APPROVED' | 'REJECTED';
     /** The organisers' note when they rejected it. */
     note: string | null;

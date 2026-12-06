@@ -10,7 +10,7 @@ import { ErrorNote, SelectField, TextField } from '../ui';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-export function RiderInputs({ values, set, military }: { values: Values; set: (k: keyof Values, v: string) => void; military: boolean }) {
+function RiderInputs({ values, set, military }: { values: Values; set: (k: keyof Values, v: string) => void; military: boolean }) {
     return (
         <div className="rd4-grid">
             {military && (

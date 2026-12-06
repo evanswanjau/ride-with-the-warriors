@@ -1,14 +1,13 @@
 /**
  * Switches for features that are built but not ready for the public.
  * Each is OFF unless its env var is exactly 'true'. Set them in Vercel / .env files.
- * Registration and the raffle have no switch: they follow the event's state from the server.
- *   VITE_ACCOUNT_ENABLED        /login and /account
+ * Registration and the raffle have no switch: they follow the event's state from the server,
+ * and the account (/login, /account) is always on because registering needs it.
  *   VITE_DONATE_ENABLED         /donate
  */
-export type Feature = 'account' | 'donate';
+export type Feature = 'donate';
 
 const VARS: Record<Feature, string> = {
-    account: 'VITE_ACCOUNT_ENABLED',
     donate: 'VITE_DONATE_ENABLED',
 };
 

@@ -1,6 +1,6 @@
 import type { Entry, Rider } from './types';
 
-export const PAID = ['PAID', 'CONFIRMED', 'COMPLEMENTARY'];
+const PAID = ['PAID', 'CONFIRMED', 'COMPLEMENTARY'];
 export const isPaid = (status: string) => PAID.includes(status);
 
 export const fmtKes = (n: number) => `KES ${n.toLocaleString('en-KE')}`;

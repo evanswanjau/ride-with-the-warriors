@@ -4,7 +4,7 @@ import { Sheet } from './ui';
 import { dismissInstall, useInstall, wasDismissed } from './install';
 
 /** Steps for browsers with no install prompt (iOS Safari, Firefox). */
-export function InstallSteps({ onClose }: { onClose: () => void }) {
+function InstallSteps({ onClose }: { onClose: () => void }) {
     const { ios } = useInstall();
     return (
         <Sheet title="Install RWTW" onClose={onClose}>

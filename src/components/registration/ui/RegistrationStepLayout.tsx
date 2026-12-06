@@ -2,13 +2,13 @@ import '../../../styles/registration/RegistrationStepLayout.css';
 import type { ReactNode } from 'react';
 
 /* ── Shared Constants for Inputs ───────────────────────────────────────── */
-export const REG_TITLE_CLASSES =
+const REG_TITLE_CLASSES =
     'rs-title';
 
-export const REG_SUBTITLE_CLASSES =
+const REG_SUBTITLE_CLASSES =
     'rs-subtitle';
 
-export const REG_FOOTER_CLASSES =
+const REG_FOOTER_CLASSES =
     'rs-footer';
 
 export const REG_LABEL_CLASSES =
@@ -16,9 +16,6 @@ export const REG_LABEL_CLASSES =
 
 export const REG_INPUT_CLASSES =
     'rs-input';
-
-export const REG_SELECT_CLASSES =
-    'rs-input rs-select';
 
 interface RegistrationStepLayoutProps {
     stepLabel?: string;

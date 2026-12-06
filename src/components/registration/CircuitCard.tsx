@@ -21,7 +21,7 @@ const CheckIcon = () => (
     </svg>
 );
 
-export interface CircuitCardProps {
+interface CircuitCardProps {
     id: string;
     title: string;
     distance: string;

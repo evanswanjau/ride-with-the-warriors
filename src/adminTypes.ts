@@ -1,5 +1,4 @@
 // Shapes of admin API responses, limited to the fields the admin UI reads.
-import type { PricingCategory } from './types';
 
 export interface AdminRegistration {
     id: string;
@@ -86,14 +85,14 @@ export interface Pagination {
     [key: string]: unknown;
 }
 
-export interface LabelCount {
+interface LabelCount {
     label: string;
     count?: number;
     pct?: number;
     color?: string;
 }
 
-export interface CircuitStat {
+interface CircuitStat {
     id?: string;
     name?: string;
     title?: string;
@@ -103,7 +102,7 @@ export interface CircuitStat {
     [key: string]: unknown;
 }
 
-export interface ActivityItem {
+interface ActivityItem {
     type?: string;
     status?: string;
     title: string;
@@ -154,7 +153,6 @@ export interface ReferralsStats {
     totalReferrals?: number;
 }
 
-export type { PricingCategory };
 
 export interface AdminBikeHire {
     id: string;
@@ -204,7 +202,7 @@ export interface BulkSendPayload {
     year?: number;
 }
 
-export interface CommsStats { success?: number; failed?: number; [key: string]: unknown }
+interface CommsStats { success?: number; failed?: number; [key: string]: unknown }
 
 export interface CommsPreview {
     recipientsCount?: number;

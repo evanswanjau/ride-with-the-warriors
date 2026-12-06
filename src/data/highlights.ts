@@ -31,7 +31,7 @@ const CROP_SIZE: Record<string, [number, number]> = { [CROP_TILE]: [0.84, 0.96],
 const WIDTHS = [600, 1200, 1920];
 
 /** Cloudinary delivery URL: crop first, then size and auto-format. */
-export const cloudinaryHighlightUrl = (publicId: string, width: number, crop = CROP_TILE) =>
+const cloudinaryHighlightUrl = (publicId: string, width: number, crop = CROP_TILE) =>
     `https://res.cloudinary.com/${hosted.cloudName}/image/upload/${crop}/f_auto,q_auto,c_limit,w_${width}/${publicId}`;
 
 const photo2026 = (n: number, alt: string, crop = CROP_TILE): Highlight => {

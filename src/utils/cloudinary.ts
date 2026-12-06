@@ -5,12 +5,12 @@
 import hosted from '../assets/gallery-hosted.json';
 import site from '../assets/site-images.json';
 
-export const CLOUD_NAME = hosted.cloudName;
+const CLOUD_NAME = hosted.cloudName;
 
 export const cldUrl = (publicId: string, width: number, cloud = CLOUD_NAME) =>
     `https://res.cloudinary.com/${cloud}/image/upload/f_auto,q_auto,c_limit,w_${width}/${publicId}`;
 
-export const cldSrcSet = (publicId: string, widths: number[]) =>
+const cldSrcSet = (publicId: string, widths: number[]) =>
     widths.map(w => `${cldUrl(publicId, w)} ${w}w`).join(', ');
 
 export interface HostedImage { publicId: string; width: number; height: number }
