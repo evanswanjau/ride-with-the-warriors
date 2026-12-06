@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { entryPath, hasNextYear, nextAction, registerAgainPath } from './EntryCard';
+import { entryPath, hasNextYear, nextAction, registerAgainPath, type OpenDraft } from './EntryCard';
 import { NEXT_EVENT, isPastYear } from './event';
 import { yearFromParam } from './format';
 import type { Entry, Rider } from './types';
@@ -67,5 +67,27 @@ describe('years in links', () => {
         expect(hasNextYear([NEXT_EVENT.year, PAST])).toBe(true);
         expect(hasNextYear([PAST])).toBe(false);
         expect(hasNextYear(undefined)).toBe(false);
+    });
+});
+
+describe('an open draft is settled on its review step, not the payment page', () => {
+    const unpaid = entry({ status: 'UNPAID', registrationGroupId: 'd-1', totalAmount: 0 });
+    const draft = (over: Partial<OpenDraft> = {}): OpenDraft => ({ id: 'd-1', ready: true, isMilitary: true, pricing: { currency: 'KES', totalAmount: 0, lineItems: [] }, ...over });
+
+    it('an approved military entry (nothing to pay) is confirmed there', () => {
+        expect(nextAction(unpaid, false, draft())).toMatchObject({ label: 'Confirm entry', to: '/military/register/review', primary: true });
+    });
+
+    it('a team entry with open invites is finished there', () => {
+        const team = entry({ status: 'UNPAID', registrationGroupId: 'd-1', type: 'team', totalAmount: 14000 });
+        const open = draft({ ready: false, isMilitary: false, pricing: { currency: 'KES', totalAmount: 14000, lineItems: [] } });
+        expect(nextAction(team, false, open)).toMatchObject({ label: 'Finish your entry', to: '/register/review' });
+    });
+
+    it('a ready entry with a price is paid as before', () => {
+        const priced = entry({ status: 'UNPAID', registrationGroupId: 'd-1' });
+        expect(nextAction(priced, false, draft({ isMilitary: false, pricing: { currency: 'KES', totalAmount: 3500, lineItems: [] } })).to).toBe('/payment/r1');
+        expect(nextAction(priced, false, null).to).toBe('/payment/r1');
+        expect(nextAction(entry({ status: 'UNPAID', registrationGroupId: 'other' }), false, draft()).to).toBe('/payment/r1');
     });
 });

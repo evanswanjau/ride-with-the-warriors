@@ -51,7 +51,13 @@ test('an admin approves a military entry; the rider confirms it with no payment'
     await panel.getByRole('button', { name: 'Approve Kiprono Soldier' }).first().click();
     await expect(panel.getByText('Kiprono Soldier: military entry approved.')).toBeVisible();
 
-    await page.reload();
+    // The account sends the free entry to its review step, not to a payment page that would refuse it.
+    await page.goto('/account');
+    const card = page.getByRole('article').filter({ hasText: 'Kiprono' }).first();
+    await expect(card.getByRole('link', { name: 'Confirm entry' })).toBeVisible();
+    await expect(card.getByRole('link', { name: /Pay KES/ })).toHaveCount(0);
+    await card.getByRole('link', { name: 'Confirm entry' }).click();
+    await expect(page).toHaveURL(/\/military\/register\/review$/);
     await expect(page.getByRole('region', { name: 'Waiting for approval' })).toHaveCount(0);
     await expect(page.getByText('Military entry approved: no payment.')).toBeVisible();
     await page.getByRole('button', { name: 'Confirm entry' }).click();

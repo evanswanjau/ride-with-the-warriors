@@ -36,6 +36,8 @@ export interface Entry {
     teamName: string | null;
     status: string;
     paymentRegistrationId: string | null;
+    /** The entry's id; matches the open draft's id while it is being registered. */
+    registrationGroupId?: string | null;
     totalAmount: number | null;
     createdAt: string;
     riders: Rider[];

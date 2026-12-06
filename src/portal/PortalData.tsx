@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { entriesApi } from '../publicApi';
+import type { OpenDraft } from './EntryCard';
 import { yearFromParam } from './format';
 import type { History } from './types';
 
@@ -13,6 +15,8 @@ import type { History } from './types';
 
 interface PortalDataState {
     history: History | null;
+    /** The account's open draft, if any: a free or unfinished one is settled on its review step. */
+    draft: OpenDraft | null;
     year: number | null;
     loading: boolean;
     error: string;
@@ -65,7 +69,13 @@ export function PortalDataProvider({ children }: { children: ReactNode }) {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [offline, setOffline] = useState(false);
+    const [draft, setDraft] = useState<OpenDraft | null>(null);
     const request = useRef(0);
+
+    const loadDraft = useCallback(async () => {
+        if (!account) return;
+        setDraft(await entriesApi.draft().then(r => r.draft).catch(() => null));
+    }, [account]);
 
     const load = useCallback(async (y: number | null) => {
         if (!account) return;
@@ -99,17 +109,18 @@ export function PortalDataProvider({ children }: { children: ReactNode }) {
 
     useEffect(() => {
         void load(firstYear);
-    }, [load, firstYear]);
+        void loadDraft();
+    }, [load, loadDraft, firstYear]);
 
     const setYear = useCallback((y: number) => {
         setLoading(true);
         void load(y);
     }, [load]);
-    const reload = useCallback(() => load(year), [load, year]);
+    const reload = useCallback(async () => { await Promise.all([load(year), loadDraft()]); }, [load, loadDraft, year]);
 
     const value = useMemo(
-        () => ({ history, year, loading, error, offline, setYear, reload }),
-        [history, year, loading, error, offline, setYear, reload],
+        () => ({ history, draft, year, loading, error, offline, setYear, reload }),
+        [history, draft, year, loading, error, offline, setYear, reload],
     );
     return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

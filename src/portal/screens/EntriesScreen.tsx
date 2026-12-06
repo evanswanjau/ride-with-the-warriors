@@ -5,7 +5,7 @@ import { Callout, ScreenHeader } from '../ui';
 import { fmtKes, isPaid } from '../format';
 
 const EntriesScreen = () => {
-    const { history, year, setYear, loading, error } = usePortalData();
+    const { history, draft, year, setYear, loading, error } = usePortalData();
     const entries = history?.registrations ?? [];
     const riders = entries.reduce((n, e) => n + e.riders.length, 0);
     const paid = entries.filter(e => isPaid(e.status) && e.totalAmount != null).reduce((n, e) => n + (e.totalAmount ?? 0), 0);
@@ -32,7 +32,7 @@ const EntriesScreen = () => {
                     </div>
                 )}
                 <div className="rp-grid">
-                    {entries.map(e => <EntryCard key={e.groupId} entry={e} registeredNext={hasNextYear(history?.years)} />)}
+                    {entries.map(e => <EntryCard key={e.groupId} entry={e} registeredNext={hasNextYear(history?.years)} draft={draft} />)}
                 </div>
             </div>
         </>

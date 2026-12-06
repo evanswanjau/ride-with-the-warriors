@@ -39,7 +39,7 @@ function Countdown() {
 
 const HomeScreen = () => {
     const { account } = useAuth();
-    const { history, loading, error } = usePortalData();
+    const { history, draft, loading, error } = usePortalData();
     const entries = history?.registrations.filter(e => e.status !== 'CANCELLED') ?? [];
     const unpaid = entries.filter(e => e.status === 'UNPAID' && e.role === 'owner').length;
 
@@ -68,7 +68,7 @@ const HomeScreen = () => {
                                 <Link to="/register" className="rp-btn rp-btn--primary">Register for a ride</Link>
                             </div>
                         )}
-                        {entries.map(e => <EntryCard key={e.groupId} entry={e} registeredNext={hasNextYear(history?.years)} />)}
+                        {entries.map(e => <EntryCard key={e.groupId} entry={e} registeredNext={hasNextYear(history?.years)} draft={draft} />)}
                     </section>
 
                     <div className="rp-stack">

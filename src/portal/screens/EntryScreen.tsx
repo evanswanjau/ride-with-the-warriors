@@ -7,7 +7,7 @@ import { usePortalData } from '../PortalData';
 import type { Entry, Rider } from '../types';
 import { checkInPayload, circuitName, entrySubtitle, entryTitle, fmtDate, fmtKes, fullName, isPaid } from '../format';
 import { downloadConfirmation } from '../confirmation';
-import { hasNextYear, registerAgainPath } from '../EntryCard';
+import { hasNextYear, registerAgainPath, reviewAction } from '../EntryCard';
 import { NEXT_EVENT, isPastYear } from '../event';
 import { Callout, ScreenHeader, StatusChip, errorMessage } from '../ui';
 
@@ -144,7 +144,7 @@ function BikeRow({ entry, rider, onChange }: { entry: Entry; rider: Rider; onCha
 
 const EntryScreen = () => {
     const { groupId } = useParams();
-    const { history, loading, reload } = usePortalData();
+    const { history, draft, loading, reload } = usePortalData();
     const entry = history?.registrations.find(e => e.groupId === groupId);
 
     if (!history || !entry) {
@@ -166,6 +166,7 @@ const EntryScreen = () => {
     const past = isPastYear(entry.eventYear);
     const payable = entry.status === 'UNPAID' && !past;
     const owner = entry.role === 'owner';
+    const review = reviewAction(entry, draft);
 
     return (
         <>
@@ -199,7 +200,14 @@ const EntryScreen = () => {
                         <section className="rp-stack" aria-labelledby="rp-payment">
                             <h2 id="rp-payment" className="rp-h2">Payment</h2>
                             <div className="rp-card rp-stack">
-                                {payable && owner && entry.paymentRegistrationId ? (
+                                {review ? (
+                                    <>
+                                        <Callout kind="warn">
+                                            {review.label === 'Confirm entry' ? 'Nothing to pay: confirm the entry to get your bibs.' : 'This entry is not finished yet: see what it still needs.'}
+                                        </Callout>
+                                        <Link to={review.to} className="rp-btn rp-btn--primary rp-btn--block">{review.label}</Link>
+                                    </>
+                                ) : payable && owner && entry.paymentRegistrationId ? (
                                     <>
                                         <Callout kind="warn">
                                             Not paid yet{entry.totalAmount != null ? `: ${fmtKes(entry.totalAmount)}` : ''}. Pay by M-Pesa to keep your places and get your bibs.

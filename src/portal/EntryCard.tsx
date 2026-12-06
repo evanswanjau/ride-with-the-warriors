@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { LuCreditCard, LuBike, LuQrCode, LuChevronRight, LuPlus } from 'react-icons/lu';
+import type { Draft } from '../publicApi';
 import type { Entry } from './types';
 import { entrySubtitle, entryTitle, fmtKes, initials, isPaid } from './format';
 import { NEXT_EVENT, isPastYear } from './event';
@@ -16,14 +17,33 @@ export const entryPath = (e: Entry) => `/account/entries/${encodeURIComponent(e.
 // eslint-disable-next-line react-refresh/only-export-components
 export const registerAgainPath = (e: Entry) => `/register?from=${encodeURIComponent(e.groupId)}`;
 
+/** What the account page needs of the open draft (GET /entries/draft). */
+export type OpenDraft = Pick<Draft, 'id' | 'ready' | 'isMilitary' | 'pricing'>;
+
+/**
+ * An unpaid entry that is the open draft and has nothing to pay (an approved military entry) or
+ * is not ready (open invites, missing details, waiting for approval): it is settled on its review
+ * step, not on the payment page, which would refuse it.
+ */
+// eslint-disable-next-line react-refresh/only-export-components
+export function reviewAction(e: Entry, draft: OpenDraft | null | undefined): { label: string; to: string } | null {
+    if (!draft || e.status !== 'UNPAID' || e.role !== 'owner' || isPastYear(e.eventYear) || e.registrationGroupId !== draft.id) return null;
+    const to = draft.isMilitary ? '/military/register/review' : '/register/review';
+    if (!draft.ready) return { label: 'Finish your entry', to };
+    if ((draft.pricing?.totalAmount ?? 0) === 0) return { label: 'Confirm entry', to };
+    return null;
+}
+
 /**
  * The one thing to do next for an entry, shown as the card's main button. A past year's
  * entry is read-only: no paying or booking, only "register for the next ride" when the
  * account has no entry for it yet (`registeredNext`).
  */
 // eslint-disable-next-line react-refresh/only-export-components
-export function nextAction(e: Entry, registeredNext = false): { label: string; to: string; primary: boolean; icon: typeof LuCreditCard } {
+export function nextAction(e: Entry, registeredNext = false, draft?: OpenDraft | null): { label: string; to: string; primary: boolean; icon: typeof LuCreditCard } {
     const detail = entryPath(e);
+    const review = reviewAction(e, draft);
+    if (review) return { ...review, primary: true, icon: LuChevronRight };
     if (isPastYear(e.eventYear)) {
         return registeredNext
             ? { label: 'View entry', to: detail, primary: false, icon: LuChevronRight }
@@ -45,8 +65,8 @@ export function nextAction(e: Entry, registeredNext = false): { label: string; t
 // eslint-disable-next-line react-refresh/only-export-components
 export const hasNextYear = (years: number[] | undefined) => !!years?.includes(NEXT_EVENT.year);
 
-export function EntryCard({ entry, registeredNext }: { entry: Entry; registeredNext: boolean }) {
-    const next = nextAction(entry, registeredNext);
+export function EntryCard({ entry, registeredNext, draft }: { entry: Entry; registeredNext: boolean; draft?: OpenDraft | null }) {
+    const next = nextAction(entry, registeredNext, draft);
     return (
         <article className="rp-card rp-entry" aria-label={entryTitle(entry)}>
             <div className="rp-entry-head">
