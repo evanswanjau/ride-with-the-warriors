@@ -83,9 +83,7 @@ export function typesFor(circuit: EventCircuit | undefined, military: boolean): 
 }
 
 /**
- * Military entries are to be approved by an admin (Evans' decision, Dec 2026). The server piece
- * is being built: once it lands, a confirmed military entry comes back in one of these statuses
- * until an admin approves it. Align this list with the server's status name when it lands.
+ * Military entries wait for an admin (server: draft.military, missing code MILITARY_PENDING).
+ * While PENDING the entry can't be paid or confirmed; APPROVED makes it free.
  */
-export const AWAITING_APPROVAL = ['PENDING_APPROVAL', 'AWAITING_APPROVAL'];
-export const isAwaitingApproval = (status: string | null | undefined) => !!status && AWAITING_APPROVAL.includes(status.toUpperCase());
+export const isAwaitingApproval = (draft: Pick<Draft, 'military'>) => draft.military?.status === 'PENDING';

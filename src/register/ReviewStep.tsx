@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import RegistrationStepLayout from '../components/registration/ui/RegistrationStepLayout';
 import { useCurrentEvent } from '../hooks/useCurrentEvent';
@@ -14,18 +13,8 @@ const ReviewStep = () => {
     const { event } = useCurrentEvent();
     const { draft, base, save, busy, error, errorCode } = useDraft();
     const navigate = useNavigate();
-    const [awaiting, setAwaiting] = useState(false);
-    if (awaiting) {
-        return (
-            <RegistrationStepLayout title="Waiting for Approval" subtitle="Your military entry is saved.">
-                <Card label="Waiting for approval">
-                    <p className="rg-text">The organisers check every military entry. Once they approve it, the entry is confirmed at no cost and your bib number shows in your account. We will let you know by SMS and email.</p>
-                    <Link to="/account" className="rd4-cta-btn" style={{ alignSelf: 'flex-start' }}>My account</Link>
-                </Card>
-            </RegistrationStepLayout>
-        );
-    }
     if (!draft) return null;
+    const awaiting = isAwaitingApproval(draft);
 
     const circuit = event?.circuits.find(c => c.id === draft.circuitId);
     const total = draft.pricing?.totalAmount ?? 0;
@@ -38,8 +27,7 @@ const ReviewStep = () => {
         if (!first) return;
         if (total === 0) {
             const reply = await save(entriesApi.confirmFree);
-            if (reply && isAwaitingApproval(reply.entry.status)) setAwaiting(true);
-            else if (reply) navigate(`/success/${first.id}`);
+            if (reply) navigate(`/success/${first.id}`);
             return;
         }
         navigate(`/payment/${first.id}`, { state: { entryId: draft.id } });
@@ -76,9 +64,18 @@ const ReviewStep = () => {
                         </label>
                     )}
                     <p className="rg-total"><span>Total</span><span>{kes(total)}</span></p>
-                    {draft.isMilitary && total === 0 && <p className="rg-text">Military entry: no payment. The organisers may check it before it is confirmed.</p>}
+                    {draft.military?.status === 'APPROVED' && <p className="rg-text">Military entry approved: no payment.</p>}
+                    {draft.military?.status === 'REJECTED' && (
+                        <p className="rg-text">The organisers could not approve the military entry, so the normal price applies.{draft.military.note ? ` Their note: ${draft.military.note}` : ''}</p>
+                    )}
                 </Card>
-                <MissingList missing={draft.missing} title="Before you can pay" />
+                {awaiting && (
+                    <Card label="Waiting for approval">
+                        <p className="rg-text">The organisers check every military entry. Once they approve it, the entry is free and you can confirm it here. We will let you know by SMS and email. Everything is saved, so you can close this page.</p>
+                        <Link to="/account" className="rd4-cta-btn" style={{ alignSelf: 'flex-start' }}>My account</Link>
+                    </Card>
+                )}
+                <MissingList missing={awaiting ? draft.missing.filter(m => m.code !== 'MILITARY_PENDING') : draft.missing} title="Before you can pay" />
                 {full && <WaitlistPanel draft={draft} busy={busy} onChange={call => void save(call)} />}
             </div>
         </RegistrationStepLayout>

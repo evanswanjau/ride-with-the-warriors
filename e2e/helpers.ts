@@ -164,3 +164,18 @@ export async function setRiderCap(request: APIRequestContext, riderCap: number |
     const res = await request.patch(`${API}/admin/events/2027`, { headers: bearer((await login.json()).token), data: { riderCap } });
     expect(res.ok(), await res.text()).toBe(true);
 }
+
+/**
+ * On servers with the military review, an admin approves the logged-in rider's draft entry
+ * (any rider row id of it works). Returns false on servers without the review.
+ */
+export async function approveMilitaryDraft(request: APIRequestContext, token: string): Promise<boolean> {
+    const draft = await request.get(`${API}/entries/draft`, { headers: bearer(token) });
+    expect(draft.ok()).toBe(true);
+    const { draft: d } = (await draft.json()) as { draft: { military?: { status: string } | null; riders: { id: string }[] } };
+    if (d.military?.status !== 'PENDING') return false;
+    const login = await request.post(`${API}/admin/auth/login`, { data: { email: 'admin@ridewithwarriors.com', password: 'Password@123' } });
+    const res = await request.post(`${API}/admin/registrations/${d.riders[0].id}/military`, { headers: bearer((await login.json()).token), data: { decision: 'approve' } });
+    expect(res.ok(), await res.text()).toBe(true);
+    return true;
+}

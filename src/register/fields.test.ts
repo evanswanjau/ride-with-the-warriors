@@ -56,8 +56,9 @@ describe('headerOf', () => {
 
 describe('isAwaitingApproval', () => {
     it('spots a military entry waiting for an admin', () => {
-        expect(isAwaitingApproval('PENDING_APPROVAL')).toBe(true);
-        expect(isAwaitingApproval('PAID')).toBe(false);
-        expect(isAwaitingApproval(null)).toBe(false);
+        expect(isAwaitingApproval({ military: { status: 'PENDING', note: null } })).toBe(true);
+        expect(isAwaitingApproval({ military: { status: 'APPROVED', note: null } })).toBe(false);
+        expect(isAwaitingApproval({ military: null })).toBe(false);
+        expect(isAwaitingApproval({})).toBe(false);
     });
 });

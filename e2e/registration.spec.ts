@@ -6,7 +6,7 @@
  */
 import { devices, type Locator, type Page } from '@playwright/test';
 import { test, expect } from './fixtures';
-import { dtbNext, ensure2027Event, linkFrom, login, setRiderCap, signUp, smsAddress } from './helpers';
+import { approveMilitaryDraft, dtbNext, ensure2027Event, linkFrom, login, sessionToken, setRiderCap, signUp, smsAddress } from './helpers';
 
 const run = Date.now().toString().slice(-7);
 const uniq = (n: number) => `${run}${n}`;
@@ -194,7 +194,7 @@ test('a parent registers three children: four fields each, categories from the s
     await reviewAndPay(page);
 });
 
-test('a military entry stays free when declared and is confirmed without payment', async ({ page }) => {
+test('a military entry is free once approved and is confirmed without payment', async ({ page, request }) => {
     const email = `military-${run}@test.local`;
     await signUp(page, email, email, { firstName: 'Kiprono', lastName: 'Soldier' }, '/military/register');
     await expect(page).toHaveURL(/\/military\/register\/circuit$/);
@@ -205,6 +205,13 @@ test('a military entry stays free when declared and is confirmed without payment
     await fillRider(form, { firstName: 'Kiprono', lastName: 'Soldier', idNumber: uniq(6), dob: '1990-09-09', gender: 'male', email, phone: `0717${uniq(6).slice(-6)}` }, { military: true });
     await form.getByRole('button', { name: 'Add rider' }).click();
     await page.getByRole('button', { name: 'Review', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Review Registration' })).toBeVisible();
+    // Where the server has the military review, the entry waits until an admin approves it.
+    if (await approveMilitaryDraft(request, await sessionToken(page))) {
+        await expect(page.getByRole('region', { name: 'Waiting for approval' })).toBeVisible();
+        await page.reload();
+        await expect(page.getByRole('region', { name: 'Waiting for approval' })).toHaveCount(0);
+    }
     await expect(page.getByText('KES 0').last()).toBeVisible();
     await page.getByRole('button', { name: 'Confirm entry' }).click();
     await expect(page.getByRole('heading', { name: /You're In!/ })).toBeVisible({ timeout: 30_000 });
