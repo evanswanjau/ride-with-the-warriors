@@ -188,3 +188,20 @@ export async function cancelEntry(request: APIRequestContext, riderId: string) {
     const res = await request.patch(`${API}/admin/registrations/${riderId}`, { headers: await adminHeaders(request), data: { status: 'CANCELLED' } });
     expect(res.ok(), await res.text()).toBe(true);
 }
+
+/**
+ * An unpaid individual 2027 draft with `rider` on it, made through the draft API the registration
+ * screens call (PUT /entries/draft, POST /entries/draft/riders). A rider already on it is kept.
+ */
+export async function draft2027(request: APIRequestContext, token: string, circuitId: string, rider: RiderDetails) {
+    await ensure2027Event(request);
+    const headers = bearer(token);
+    const header = await request.put(`${API}/entries/draft`, { headers, data: { circuitId, type: 'individual' } });
+    expect(header.ok(), await header.text()).toBe(true);
+    const { draft } = (await header.json()) as { draft: { riders: { firstName: string; lastName: string }[] } };
+    if (draft.riders.some(r => r.firstName === rider.firstName && r.lastName === rider.lastName)) return;
+    const added = await request.post(`${API}/entries/draft/riders`, {
+        headers, data: { rider: { ...rider, emergencyContactName: 'Next of Kin', emergencyPhone: '0711000001' } },
+    });
+    expect(added.ok(), await added.text()).toBe(true);
+}

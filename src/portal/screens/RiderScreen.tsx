@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { LuLock } from 'react-icons/lu';
-import { meApi, PublicApiError, type SavedRider } from '../../publicApi';
+import { entriesApi, meApi, PublicApiError, type RiderFields, type SavedRider } from '../../publicApi';
 import { usePortalData } from '../PortalData';
 import { ridersOf } from './RidersScreen';
 import { entryPath } from '../EntryCard';
 import { isPastYear } from '../event';
 import type { Rider } from '../types';
-import { circuitName, dobInput, fmtDob, fullName, initials } from '../format';
+import { circuitName, dobInput, fmtDob, fmtKes, fullName, initials } from '../format';
 import { Callout, ScreenHeader, Sheet, StatusChip } from '../ui';
 
 type Field = 'dob' | 'gender' | 'tshirt' | 'emergency';
@@ -17,8 +17,13 @@ type Details = Pick<Rider, 'firstName' | 'lastName' | 'dob' | 'gender' | 'tshirt
 
 const TSHIRT_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
 
-/** Edits the saved rider, never an entry: each entry keeps the details it was made with. */
-function EditSheet({ field, rider, profileId, onClose, onSaved }: { field: Field; rider: Details; profileId: string; onClose: () => void; onSaved: (r: SavedRider) => void }) {
+/**
+ * Edits the saved rider. A paid entry keeps the details it was made with; the screen also
+ * updates the rider's row on the open (unpaid) draft.
+ */
+function EditSheet({ field, rider, profileId, onClose, onSaved }: {
+    field: Field; rider: Details; profileId: string; onClose: () => void; onSaved: (r: SavedRider, changes: Partial<RiderFields>) => void;
+}) {
     const [dob, setDob] = useState(dobInput(rider.dob));
     const [dobConfirmed, setDobConfirmed] = useState(false);
     const [gender, setGender] = useState(rider.gender ?? '');
@@ -40,7 +45,7 @@ function EditSheet({ field, rider, profileId, onClose, onSaved }: { field: Field
         setBusy(true);
         setError('');
         try {
-            onSaved((await meApi.editSavedRider(profileId, body as Partial<SavedRider>)).rider);
+            onSaved((await meApi.editSavedRider(profileId, body as Partial<RiderFields>)).rider, body as Partial<RiderFields>);
         } catch (e) {
             setError(e instanceof PublicApiError && e.status === 404 ? "You can't change this rider's details. Ask the person who registered them." : e instanceof Error ? e.message : 'Could not save. Please try again.');
         } finally {
@@ -141,7 +146,7 @@ function useSavedRider(profileId: string | null | undefined, skip: boolean) {
 
 const RiderScreen = () => {
     const { riderId } = useParams();
-    const { history, loading } = usePortalData();
+    const { history, draft, loading, reload } = usePortalData();
     const [editing, setEditing] = useState<Field | null>(null);
     const [toast, setToast] = useState('');
     const found = history ? ridersOf(history.registrations).find(r => r.rider.id === riderId) : undefined;
@@ -170,6 +175,21 @@ const RiderScreen = () => {
     const editable = !past && !!profile;
     const edit = (f: Field) => (editable ? () => setEditing(f) : undefined);
 
+    /** Saved to My riders; the same change goes to the rider's row on the open draft, which is re-priced. */
+    const saved = async (p: SavedRider, changes: Partial<RiderFields>) => {
+        setEditing(null);
+        setProfile(p);
+        const row = draft?.riders.find(r => r.riderProfileId === p.id);
+        if (!row) { setToast('Saved'); return; }
+        try {
+            const now = (await entriesApi.editRider(row.id, changes)).draft.riders.find(r => r.id === row.id);
+            setToast(now ? `Saved. Your unpaid entry now: ${now.category ?? 'category to follow'} · ${fmtKes(now.amount)}.` : 'Saved');
+        } catch (e) {
+            setToast(`Saved to My riders, but the unpaid entry was not changed: ${e instanceof Error ? e.message : 'please try again'}.`);
+        }
+        await reload();
+    };
+
     return (
         <>
             <ScreenHeader title={fullName(rider)} back="/account/riders" />
@@ -191,7 +211,7 @@ const RiderScreen = () => {
                     <h2 id="rp-details" className="rp-h2">Details</h2>
                     <ul className="rp-card rp-details">
                         <DetailRow label="Name" value={fullName(rider)} />
-                        <DetailRow label="ID or passport number" value="On file" locked />
+                        <DetailRow label="National ID number" value="On file" locked />
                         <DetailRow label="Date of birth" value={fmtDob(shown.dob)} onEdit={edit('dob')} />
                         <DetailRow label="Gender" value={shown.gender ? shown.gender.charAt(0).toUpperCase() + shown.gender.slice(1) : 'Not set'} onEdit={edit('gender')} />
                         <DetailRow label="T-shirt size" value={shown.tshirtSize ?? 'Not set'} onEdit={edit('tshirt')} />
@@ -208,7 +228,7 @@ const RiderScreen = () => {
                     {past ? (
                         <p className="rp-muted rp-small">These are the details from the RWTW {entry.eventYear} entry, kept as they were. They can't be changed.</p>
                     ) : editable ? (
-                        <p className="rp-muted rp-small">These are {rider.firstName}'s saved details, used for every new entry. An entry that is already paid keeps the details it was made with.</p>
+                        <p className="rp-muted rp-small">These are {rider.firstName}'s saved details, used for every new entry. An unpaid entry takes the change too; an entry that is already paid keeps the details it was made with.</p>
                     ) : checked && <p className="rp-muted rp-small">You can't change this rider's details. Ask the person who registered them.</p>}
                 </section>
 
@@ -220,7 +240,7 @@ const RiderScreen = () => {
                     rider={shown}
                     profileId={profile.id}
                     onClose={() => setEditing(null)}
-                    onSaved={saved => { setEditing(null); setProfile(saved); setToast('Saved'); }}
+                    onSaved={(p, changes) => void saved(p, changes)}
                 />
             )}
         </>

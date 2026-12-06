@@ -202,7 +202,7 @@ const ProfileScreen = () => {
                                 </span>
                                 <LuChevronRight size={20} aria-hidden />
                             </Link>
-                            <Callout kind="info">Your ID or passport number is locked once registered. Only the organisers can correct it.</Callout>
+                            <Callout kind="info">Your national ID number is locked once registered. Only the organisers can correct it.</Callout>
                         </section>
                     </div>
 

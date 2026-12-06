@@ -5,7 +5,7 @@
  * account because the server allows 3 codes per address per window.
  */
 import { test, expect } from './fixtures';
-import { login, waitForMessage, codeFrom, register2027, sessionToken } from './helpers';
+import { login, waitForMessage, codeFrom, draft2027, sessionToken } from './helpers';
 
 const nav = (page: import('@playwright/test').Page) => page.getByRole('navigation', { name: 'Account' });
 
@@ -29,7 +29,7 @@ test('rider details: ID is locked, date of birth needs confirming before it save
     await login(page, 'captain@test.local', 'captain@test.local');
     await expect(page.getByRole('heading', { name: 'Hi, Brian' })).toBeVisible();
     // 2026 riders are read-only history, so Brian enters 2027 to have a rider to edit.
-    await register2027(request, await sessionToken(page), 'recon', {
+    await draft2027(request, await sessionToken(page), 'recon', {
         firstName: 'Brian', lastName: 'Otieno', email: 'captain@test.local', phoneNumber: '0700000002',
         idNumber: '30000002', dob: '1988-01-20', gender: 'male', tshirtSize: 'L',
     });
@@ -41,7 +41,7 @@ test('rider details: ID is locked, date of birth needs confirming before it save
     await page.getByRole('link', { name: /Brian Otieno/ }).click();
     await expect(page.getByText(/^RWTW 2027 · Recon/)).toBeVisible();
 
-    await expect(page.getByText('ID or passport number')).toBeVisible();
+    await expect(page.getByText('National ID number')).toBeVisible();
     await expect(page.getByText('Locked')).toBeVisible();
     await expect(page.getByRole('button', { name: /edit id/i })).toHaveCount(0);
 
@@ -55,8 +55,12 @@ test('rider details: ID is locked, date of birth needs confirming before it save
     await save.click();
 
     await expect(sheet).toHaveCount(0);
-    await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+    // Brian's unpaid 2027 entry takes the change too, re-priced.
+    await expect(page.getByText(/^Saved\. Your unpaid entry now: .+ · KES [\d,]+\.$/)).toBeVisible();
     await expect(page.getByText('24 Dec 1993')).toBeVisible();
+    const res = await request.get(`${process.env.E2E_API_URL ?? 'http://localhost:4100/api/v1'}/entries/draft`, { headers: { Authorization: `Bearer ${await sessionToken(page)}` } });
+    const { draft } = (await res.json()) as { draft: { riders: { firstName: string; dob: string | null }[] } };
+    expect(draft.riders.find(r => r.firstName === 'Brian')?.dob?.slice(0, 10)).toBe('1993-12-24');
 });
 
 test('changing email sends a code to the new address and only then saves it', async ({ page }, testInfo) => {

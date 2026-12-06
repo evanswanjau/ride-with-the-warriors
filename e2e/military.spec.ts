@@ -120,3 +120,15 @@ test('a military entry opened at /register can be turned into a civilian one', a
     await page.reload();
     await expect(page.getByRole('region', { name: 'Military entry' })).toHaveCount(0);
 });
+
+test('a military entry with no riders yet has nothing for an admin to decide', async ({ page, browser }) => {
+    const email = `military-5-${run}@test.local`;
+    await signUp(page, email, email, { firstName: 'Lagat', lastName: 'Soldier' }, '/military/register');
+    await chooseCircuit(page, 'RECON CIRCUIT', 'Individual Entry');
+    await expect(page.getByRole('button', { name: '+ Add the rider' })).toBeVisible();
+
+    const { panel, close } = await adminPage(browser);
+    await expect(panel.getByText('No riders yet').first()).toBeVisible({ timeout: 20_000 });
+    await expect(panel.getByRole('button', { name: 'Approve this entry' })).toHaveCount(0);
+    await close();
+});

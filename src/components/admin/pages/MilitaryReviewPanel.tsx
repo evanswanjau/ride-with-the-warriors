@@ -22,11 +22,14 @@ function Decide({ entry, onDone, onError }: { entry: MilitaryEntry; onDone: (mes
     const [rejecting, setRejecting] = useState(false);
     const [note, setNote] = useState('');
     const [busy, setBusy] = useState(false);
-    const name = `${cap(entry.riders[0]?.firstName ?? '')} ${cap(entry.riders[0]?.lastName ?? '')}`.trim() || 'this entry';
+    const first = entry.riders.at(0);
+    const name = `${cap(first?.firstName ?? '')} ${cap(first?.lastName ?? '')}`.trim() || 'this entry';
+    // The decision is made through one of the entry's riders; an entry with none has nothing to decide yet.
+    if (!first) return <span className="ad-feed-sub">No riders yet</span>;
     const decide = async (decision: 'approve' | 'reject') => {
         setBusy(true);
         try {
-            await adminApi.registrations.reviewMilitary(entry.riders[0].id, decision, decision === 'reject' ? note.trim() : undefined);
+            await adminApi.registrations.reviewMilitary(first.id, decision, decision === 'reject' ? note.trim() : undefined);
             onDone(decision === 'approve' ? `${name}: military entry approved.` : `${name}: military entry not accepted.`);
         } catch (e) {
             onError(errorMessage(e, 'Could not save the decision'));

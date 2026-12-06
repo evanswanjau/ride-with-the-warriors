@@ -18,7 +18,7 @@ export const entryPath = (e: Entry) => `/account/entries/${encodeURIComponent(e.
 export const registerAgainPath = (e: Entry) => `/register?from=${encodeURIComponent(e.groupId)}`;
 
 /** What the account page needs of the open draft (GET /entries/draft). */
-export type OpenDraft = Pick<Draft, 'id' | 'ready' | 'isMilitary' | 'pricing'>;
+export type OpenDraft = Pick<Draft, 'id' | 'ready' | 'isMilitary' | 'pricing'> & { riders: Pick<Draft['riders'][number], 'id' | 'riderProfileId'>[] };
 
 /**
  * An unpaid entry that is the open draft and has nothing to pay (an approved military entry) or

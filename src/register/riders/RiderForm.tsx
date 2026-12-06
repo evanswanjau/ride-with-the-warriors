@@ -21,7 +21,7 @@ function RiderInputs({ values, set, military }: { values: Values; set: (k: keyof
             )}
             <TextField label="First name" value={values.firstName} onChange={v => set('firstName', v)} autoComplete="given-name" required />
             <TextField label="Last name" value={values.lastName} onChange={v => set('lastName', v)} autoComplete="family-name" required />
-            <TextField label={military ? 'Service number' : 'ID or passport number'} value={values.idNumber} onChange={v => set('idNumber', v)} inputMode="numeric" required />
+            <TextField label={military ? 'Service number' : 'National ID number'} value={values.idNumber} onChange={v => set('idNumber', v)} inputMode="numeric" required />
             {military && <TextField label="Unit" value={values.unit} onChange={v => set('unit', v)} placeholder="e.g. 1st Battalion" />}
             <TextField label="Date of birth" type="date" value={values.dob} onChange={v => set('dob', v)} max={today()} required />
             <SelectField label="Gender" value={values.gender} onChange={v => set('gender', v)} options={GENDERS} required />

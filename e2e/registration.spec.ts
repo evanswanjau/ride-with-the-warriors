@@ -119,6 +119,16 @@ test('a team captain invites members, each joins from their link, and the captai
         await fillRider(p.getByRole('region', { name: 'Your details' }), m, { names: false });
         await p.getByRole('button', { name: 'Join the team' }).click();
         await expect(p.getByText(`You're on Pedal Pushers ${run}!`)).toBeVisible();
+        await p.reload();
+        await expect(p.getByText(`You're on Pedal Pushers ${run}!`)).toBeVisible();
+        // Anyone else opening the used link is not told they are on the team.
+        const stranger = await browser.newContext({ ...devices['Pixel 7'] });
+        const s = await stranger.newPage();
+        await s.goto(path);
+        await expect(s.getByText('This invite has already been accepted.')).toBeVisible();
+        await expect(s.getByText(/You're on/)).toHaveCount(0);
+        await expect(s.getByRole('region', { name: 'Invite accepted' }).getByRole('link', { name: 'Log in', exact: true })).toBeVisible();
+        await stranger.close();
         await ctx.close();
     }
 

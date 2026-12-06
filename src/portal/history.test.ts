@@ -72,7 +72,7 @@ describe('years in links', () => {
 
 describe('an open draft is settled on its review step, not the payment page', () => {
     const unpaid = entry({ status: 'UNPAID', registrationGroupId: 'd-1', totalAmount: 0 });
-    const draft = (over: Partial<OpenDraft> = {}): OpenDraft => ({ id: 'd-1', ready: true, isMilitary: true, pricing: { currency: 'KES', totalAmount: 0, lineItems: [] }, ...over });
+    const draft = (over: Partial<OpenDraft> = {}): OpenDraft => ({ id: 'd-1', ready: true, isMilitary: true, pricing: { currency: 'KES', totalAmount: 0, lineItems: [] }, riders: [], ...over });
 
     it('an approved military entry (nothing to pay) is confirmed there', () => {
         expect(nextAction(unpaid, false, draft())).toMatchObject({ label: 'Confirm entry', to: '/military/register/review', primary: true });
