@@ -15,9 +15,9 @@ export const PROMPT_LIFE_MS = 30 * 60_000;
 /** How long to wait before offering a new prompt when one is already out. */
 export const PROMPT_WAIT_S = 60;
 
-/** Milliseconds before the next check after `polls` checks, `elapsedMs` after the prompt went out; null: stop. */
-export function nextPollDelay(polls: number, elapsedMs: number): number | null {
-    if (elapsedMs >= PROMPT_LIFE_MS) return null;
+/** Milliseconds before the next check after `polls` checks of a prompt sent at `sentAt`; null: stop. */
+export function nextPollDelay(polls: number, sentAt: number, now = Date.now()): number | null {
+    if (now - sentAt >= PROMPT_LIFE_MS) return null;
     return polls < FAST_POLLS ? FAST_MS : SLOW_MS;
 }
 

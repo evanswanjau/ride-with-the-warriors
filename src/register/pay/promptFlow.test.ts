@@ -1,4 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
+// config.ts reads window.location when it is imported.
+vi.hoisted(() => { Object.assign(globalThis, { window: { location: { origin: 'http://test' } } }); });
+
 import { PublicApiError } from '../../publicApi/http';
 import { clock, FAST_MS, FAST_POLLS, nextPollDelay, PROMPT_LIFE_MS, PROMPT_WAIT_S, sendPrompt, SLOW_MS, type PayCheck } from './promptFlow';
 
@@ -7,10 +10,10 @@ const pending = (): Promise<PayCheck> => Promise.resolve({ state: 'pending' });
 
 describe('nextPollDelay', () => {
     it('checks quickly for about 90 seconds, then slowly for the 30 minutes of the prompt, then stops', () => {
-        expect(nextPollDelay(1, 3000)).toBe(FAST_MS);
-        expect(nextPollDelay(FAST_POLLS, 92_000)).toBe(SLOW_MS);
-        expect(nextPollDelay(FAST_POLLS + 50, 20 * 60_000)).toBe(SLOW_MS);
-        expect(nextPollDelay(FAST_POLLS + 150, PROMPT_LIFE_MS)).toBeNull();
+        expect(nextPollDelay(1, 0, 3000)).toBe(FAST_MS);
+        expect(nextPollDelay(FAST_POLLS, 0, 92_000)).toBe(SLOW_MS);
+        expect(nextPollDelay(FAST_POLLS + 50, 0, 20 * 60_000)).toBe(SLOW_MS);
+        expect(nextPollDelay(FAST_POLLS + 150, 0, PROMPT_LIFE_MS)).toBeNull();
     });
 });
 

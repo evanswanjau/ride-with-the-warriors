@@ -76,14 +76,14 @@ export function MpesaPrompt({ amount, defaultPhone, send, check, onPaid, onRefus
             setStatus('failed');
             setError(LATE);
         }
-        const delay = nextPollDelay(polls.current, Date.now() - since.current);
+        const delay = nextPollDelay(polls.current, since.current);
         if (delay !== null) timer.current = setTimeout(() => void poll(), delay);
     };
 
     const watch = () => {
         stop();
         polls.current = 0;
-        since.current = Date.now();
+        since.current = new Date().getTime();
         timer.current = setTimeout(() => void poll(), 1000);
     };
 
