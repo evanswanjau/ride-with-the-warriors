@@ -1,4 +1,4 @@
-import hosted from '../../assets/gallery-hosted.json';
+import hosted from '../../assets/site-photos.json';
 import { cldImgProps } from '../../utils/cloudinary';
 import { PAST_EDITION } from '../../config/edition';
 
@@ -11,7 +11,7 @@ const RecapPhotos = ({ count }: { count: number }) => (
         className="grid grid-cols-2 lg:grid-cols-4 gap-3"
         data-testid="recap-photos"
     >
-        {hosted.photos.slice(0, count).map((p) => (
+        {hosted.recap.slice(0, count).map((p) => (
             <img
                 key={p.publicId}
                 {...cldImgProps({ publicId: p.publicId, width: p.width, height: p.height }, 480)}

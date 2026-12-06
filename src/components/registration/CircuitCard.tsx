@@ -1,4 +1,5 @@
 import '../../styles/registration/CircuitCard.css';
+import { highlightImgProps, type Highlight } from '../../data/highlights';
 import { useState } from "react";
 
 const MapIcon = () => (
@@ -27,7 +28,10 @@ interface CircuitCardProps {
     distance: string;
     subtitle: string;
     description: string;
-    imageUrl: string;
+    /** The circuit photo (sized URLs from data/highlights). */
+    image?: Highlight;
+    /** Load the photo at once (the first cards) or when scrolled near. */
+    eager?: boolean;
     isSelected: boolean;
     onSelect: (id: string) => void;
     isCompetitive?: boolean;
@@ -39,7 +43,8 @@ const CircuitCard = ({
     distance,
     subtitle,
     description,
-    imageUrl,
+    image,
+    eager = false,
     isSelected,
     onSelect,
     isCompetitive,
@@ -75,7 +80,7 @@ const CircuitCard = ({
 
                 {/* Image */}
                 <div className="cc-image-wrap">
-                    <img src={imageUrl} alt={title} />
+                    {image && <img {...highlightImgProps(image, '(min-width: 701px) 50vw, 100vw')} alt={title} loading={eager ? 'eager' : 'lazy'} decoding="async" />}
                     <div className="cc-image-overlay" />
                     <div className="cc-badge-row">
                         <span className="cc-badge">

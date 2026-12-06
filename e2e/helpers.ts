@@ -10,7 +10,7 @@ type MailSummary = { ID: string; To: { Address: string }[]; Subject: string; Cre
  * Waits for the newest message to `address` that arrived after `since`, and returns its text.
  * Queued notifications are sent by the outbox worker once a minute, so allow a little over that.
  */
-export const MAIL_WAIT_MS = 75_000;
+const MAIL_WAIT_MS = 75_000;
 
 export async function waitForMessage(address: string, since: Date, timeoutMs = MAIL_WAIT_MS): Promise<{ subject: string; text: string }> {
     const deadline = Date.now() + timeoutMs;

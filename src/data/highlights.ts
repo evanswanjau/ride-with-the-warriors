@@ -5,7 +5,7 @@
  *
  * Swap a photo here and every page that shows it follows.
  */
-import hosted from '../assets/gallery-hosted.json';
+import hosted from '../assets/site-photos.json';
 import { galleryImage } from '../utils/cloudinary';
 
 export interface Highlight {

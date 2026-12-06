@@ -21,7 +21,7 @@ import TypeStep from './TypeStep';
 const STEPS = ['circuit', 'type', 'riders', 'review'] as const;
 const TITLES = ['CHOOSE YOUR CIRCUIT', 'REGISTRATION TYPE', 'WHO IS RIDING', 'REVIEW REGISTRATION'];
 
-const Loading = () => <div className="min-h-[50vh]" role="status" aria-label="Loading" />;
+const Loading = () => <div className="min-h-screen" role="status" aria-label="Loading" />;
 
 /** Note shown on the riders step after starting from last year's entry. */
 export interface CopyNote { invited: number; skipped: { firstName: string; lastName: string; reason: string }[] }

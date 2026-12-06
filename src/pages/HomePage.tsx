@@ -108,7 +108,7 @@ const HomePage = () => {
                                     <Link to={ARCHIVE.recap} className="shimmer-btn shimmer-btn--ghost" style={{ color: '#fff', borderColor: 'rgba(255,255,255,0.5)' }}>See {PAST_EDITION.year} highlights</Link>
                                 </div>
                             </div>
-                            <div className="mt-12 flex items-center gap-4">
+                            <div className="mt-12 flex items-center gap-4 min-h-5">
                                 <div className="flex items-center gap-2 text-white/40 text-sm font-semibold tracking-widest uppercase">
                                     <span className="inline-block w-2 h-2 bg-[var(--color-primary-light)]" />
                                     {edition.rideDay}

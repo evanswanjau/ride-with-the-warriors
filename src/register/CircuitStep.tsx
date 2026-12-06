@@ -3,14 +3,14 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import CircuitCard from '../components/registration/CircuitCard';
 import RegistrationStepLayout from '../components/registration/ui/RegistrationStepLayout';
-import { CIRCUIT_HIGHLIGHTS } from '../data/highlights';
+import { CIRCUIT_HIGHLIGHTS, type Highlight } from '../data/highlights';
 import { useCurrentEvent } from '../hooks/useCurrentEvent';
 import { entriesApi } from '../publicApi';
 import { useDraft } from './DraftContext';
 import { typesFor } from './fields';
 import { ErrorNote } from './ui';
 
-const imageOf = (id: string) => (CIRCUIT_HIGHLIGHTS as Record<string, { src: string } | undefined>)[id]?.src ?? '';
+const imageOf = (id: string): Highlight | undefined => (CIRCUIT_HIGHLIGHTS as Record<string, Highlight | undefined>)[id];
 
 /** Step 1: the circuit, from the current event. A circuit with one entry type skips step 2. */
 const CircuitStep = () => {
@@ -59,7 +59,7 @@ const CircuitStep = () => {
             <ErrorNote message={error} />
             <div className="s2-wrapper">
                 <div className="s2-grid" role="radiogroup" aria-label="Circuit">
-                    {circuits.map(c => (
+                    {circuits.map((c, i) => (
                         <CircuitCard
                             key={c.id}
                             id={c.id}
@@ -67,7 +67,8 @@ const CircuitStep = () => {
                             distance={`${c.distanceKm} KM`}
                             subtitle={c.subtitle ?? ''}
                             description={c.description ?? ''}
-                            imageUrl={imageOf(c.id)}
+                            image={imageOf(c.id)}
+                            eager={i < 2}
                             isSelected={selected === c.id}
                             onSelect={setSelected}
                             isCompetitive={c.isCompetitive}

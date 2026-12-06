@@ -262,7 +262,7 @@ const Navbar = () => {
                 {/* Header */}
                 <div className="nav-mobile-header">
                     <Link to="/" className="nav-logo" onClick={() => setIsMenuOpen(false)}>
-                        <img src={currentLogo} alt="RWTW" style={{ height: 32 }} />
+                        <img src={currentLogo} alt="" style={{ height: 32 }} />
                         <span className="nav-mobile-logo-text">RWTW</span>
                     </Link>
                     <button

@@ -9,7 +9,7 @@
     --rp-line-strong: rgba(255, 255, 255, 0.18);
     --rp-text: #f3f6f2;
     --rp-muted: rgba(243, 246, 242, 0.64);
-    --rp-faint: rgba(243, 246, 242, 0.45);
+    --rp-faint: rgba(243, 246, 242, 0.55);
     --rp-accent: var(--color-primary-light, #4caf50);
     --rp-accent-deep: var(--primary-color, #2d6a2d);
     --rp-accent-ink: #06210a;

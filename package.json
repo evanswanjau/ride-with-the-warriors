@@ -23,6 +23,7 @@
     "e2e:perf": "playwright test -c playwright.perf.config.ts",
     "budget": "node scripts/check-budget.mjs",
     "knip": "knip",
+    "site-photos": "node scripts/site-photos.mjs",
     "e2e:ui": "playwright test --ui",
     "e2e:report": "playwright show-report"
   },
