@@ -1,19 +1,16 @@
 /**
  * Family entry: the guardian (the account holder) first, then a card per child with four
  * fields. The children's emergency contact is the guardian; their category (Cubs, Champs, ...)
- * comes from the server, worked out from age on ride day.
+ * comes from the server, worked out from age on ride day, and says who is a child.
  */
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { entriesApi, type DraftRider, type Gender } from '../../publicApi';
+import { entriesApi, publicApi, type DraftRider, type Gender } from '../../publicApi';
 import { useDraft } from '../DraftContext';
-import { CHILD_TSHIRT_SIZES, fullName, GENDERS, headerChange, RELATIONSHIPS, splitName } from '../fields';
+import { CHILD_TSHIRT_SIZES, childCategoriesOf, fullName, GENDERS, headerChange, isFamilyChild, RELATIONSHIPS, splitName } from '../fields';
 import { Card, ErrorNote, MissingList, SelectField, TextField } from '../ui';
 import { AddRider, CategoryChip, RiderCard } from './RiderCard';
 import { SavedRiders } from './SavedRiders';
-
-const ADULT = 18;
-const isChild = (r: DraftRider) => r.ageOnRideDay === null || r.ageOnRideDay < ADULT;
 
 function GuardianCard() {
     const { account } = useAuth();
@@ -96,9 +93,15 @@ function ChildCard({ child, onDone }: { child?: DraftRider; onDone?: () => void 
 const FamilyRiders = () => {
     const { draft } = useDraft();
     const [adding, setAdding] = useState(false);
+    const [childCategories, setChildCategories] = useState<string[] | null>(null);
+    useEffect(() => {
+        let live = true;
+        publicApi.priceList().then(r => { if (live) setChildCategories(childCategoriesOf(r.categories)); }).catch(() => undefined);
+        return () => { live = false; };
+    }, []);
     const riders = draft?.riders ?? [];
-    const children = riders.filter(isChild);
-    const adults = riders.filter(r => !isChild(r));
+    const children = riders.filter(r => isFamilyChild(r, childCategories));
+    const adults = riders.filter(r => !isFamilyChild(r, childCategories));
 
     return (
         <div className="rg-stack">

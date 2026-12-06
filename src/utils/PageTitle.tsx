@@ -2,6 +2,7 @@ import { useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { ARCHIVE, PAST_EDITION } from '../config/edition';
 import { useCurrentEvent } from '../hooks/useCurrentEvent';
+import { registerTitle } from './registerTitle';
 
 /** `name`: "Ride With The Warriors <year>" once the current event is known. */
 const metaFor = (name: string): Record<string, { title: string, description: string }> => ({
@@ -39,9 +40,8 @@ const PageTitle = () => {
         description = metaMap[path].description;
     }
     // Dynamic routes
-    else if (path.startsWith('/register/step/')) {
-        const step = path.split('/').pop();
-        title = `Register – Step ${step}`;
+    else if (registerTitle(path)) {
+        title = registerTitle(path)!;
         description = `Register for ${BRAND_NAME}.`;
     }
     else if (path.startsWith('/raffle/step/')) {

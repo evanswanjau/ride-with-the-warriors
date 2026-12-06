@@ -5,12 +5,10 @@ import RegistrationTypeCard from '../components/registration/RegistrationTypeCar
 import RegistrationStepLayout from '../components/registration/ui/RegistrationStepLayout';
 import { useCurrentEvent } from '../hooks/useCurrentEvent';
 import { entriesApi, type EntryType, type EventCircuit } from '../publicApi';
-import { cldUrl, galleryImage, siteImage } from '../utils/cloudinary';
+import { typeHighlight } from '../data/highlights';
 import { useDraft } from './DraftContext';
 import { chosenHeader, typesFor } from './fields';
 import { ErrorNote, StepFooter } from './ui';
-
-const photo = (name: string) => cldUrl(galleryImage(`rwtw/2025/ride-with-the-warriors-2025/${name}`).publicId, 800);
 
 function teamRules(c: EventCircuit): string[] {
     const { teamMinMembers: min, teamMaxMembers: max } = c;
@@ -36,7 +34,6 @@ const TypeStep = () => {
 
     if (!circuit) return <Navigate to={`${base}/circuit`} replace />;
     const types = typesFor(circuit, military);
-    const image = (t: EntryType) => (t === 'family' ? cldUrl(siteImage('family').publicId, 800) : photo(`${circuit.id === 'family' ? 'blitz' : circuit.id}-${t}`));
 
     const next = async () => {
         if (!type) return;
@@ -59,7 +56,7 @@ const TypeStep = () => {
                             key={t}
                             id={t}
                             {...COPY[t]}
-                            imageUrl={image(t)}
+                            imageUrl={typeHighlight(circuit.id, t).src}
                             isSelected={type === t}
                             onSelect={id => setType(id as EntryType)}
                             rules={t === 'team' ? teamRules(circuit) : undefined}

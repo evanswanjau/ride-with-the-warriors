@@ -95,6 +95,27 @@ export const CIRCUIT_HIGHLIGHTS: Record<CircuitId, Highlight> = {
     family: photo2025('whatsapp-image-2026-01-28-at-10-36-44', 'Kids lined up on their bikes at RWTW 2025'),
 };
 
+type EntryKind = 'individual' | 'team' | 'family';
+
+/** Registration type cards: a photo for a circuit's entry type where there is one... */
+const TYPE_PHOTOS: Partial<Record<string, Highlight>> = {
+    'blitz-individual': photo2025('blitz-individual', 'A rider on their own on the Blitz circuit at RWTW 2025'),
+    'blitz-team': photo2025('blitz-team', 'A team riding together on the Blitz circuit at RWTW 2025'),
+    'recon-individual': photo2025('recon-individual', 'A rider on their own on the Recon circuit at RWTW 2025'),
+    'recon-team': photo2025('recon-team', 'A team riding together on the Recon circuit at RWTW 2025'),
+    'corporate-individual': photo2025('corporate-individual', 'A rider on the Corporate Challenge at RWTW 2025'),
+    'corporate-team': photo2025('corporate-team', 'A corporate team at RWTW 2025'),
+};
+
+/** ...else one per entry type, so a new circuit still shows a photo. */
+const TYPE_FALLBACK: Record<EntryKind, Highlight> = {
+    individual: TYPE_PHOTOS['recon-individual']!,
+    team: TYPE_PHOTOS['recon-team']!,
+    family: CIRCUIT_HIGHLIGHTS.family,
+};
+
+export const typeHighlight = (circuitId: string, type: EntryKind): Highlight => TYPE_PHOTOS[`${circuitId}-${type}`] ?? TYPE_FALLBACK[type];
+
 /** Props for an <img> showing a highlight. `data-year` lets tests check the year mix. */
 export const highlightImgProps = (h: Highlight, sizes = '(min-width: 1024px) 50vw, 100vw') => ({
     src: h.src,

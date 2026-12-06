@@ -102,3 +102,17 @@ export function typesFor(circuit: EventCircuit | undefined, military: boolean): 
  * While PENDING the entry can't be paid or confirmed; APPROVED makes it free.
  */
 export const isAwaitingApproval = (draft: Pick<Draft, 'military'>) => draft.military?.status === 'PENDING';
+
+/** The family circuit's children's categories (Cubs, Champs) from the event's price list; the guardian's key is "tigers". */
+export const childCategoriesOf = (list: { type: string; familyCategory?: string | null; categoryName: string }[]) =>
+    list.filter(c => c.type === 'family' && c.familyCategory && c.familyCategory !== 'tigers').map(c => c.categoryName);
+
+/**
+ * A family entry's child: the server puts them in a children's category by age on ride day.
+ * Without a category yet (no date of birth), or before the price list is in, a rider with an
+ * adult's details (ID number, phone or email: the adult form) is an adult, anyone else a child.
+ */
+export function isFamilyChild(r: Pick<DraftRider, 'category' | 'idNumber' | 'phoneNumber' | 'email'>, childCategories: string[] | null): boolean {
+    if (r.category && childCategories) return childCategories.includes(r.category);
+    return !(r.idNumber || r.phoneNumber || r.email);
+}

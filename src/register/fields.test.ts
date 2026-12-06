@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DraftRider, EventCircuit } from '../publicApi';
-import { chosenHeader, CIVILIAN, EMPTY_RIDER, fieldsOf, hasMilitaryDetails, headerChange, isAwaitingApproval, isMilitaryDraft, isMpesaPhone, mpesaPhone, splitName, typesFor } from './fields';
+import { childCategoriesOf, chosenHeader, CIVILIAN, isFamilyChild, EMPTY_RIDER, fieldsOf, hasMilitaryDetails, headerChange, isAwaitingApproval, isMilitaryDraft, isMpesaPhone, mpesaPhone, splitName, typesFor } from './fields';
 
 describe('fieldsOf', () => {
     const form = { ...EMPTY_RIDER, firstName: ' Jane ', lastName: 'Doe', phoneNumber: '0712 345 678', idNumber: '1234567', gender: 'female' };
@@ -79,5 +79,26 @@ describe('isAwaitingApproval', () => {
         expect(isAwaitingApproval({ military: { status: 'APPROVED', note: null } })).toBe(false);
         expect(isAwaitingApproval({ military: null })).toBe(false);
         expect(isAwaitingApproval({})).toBe(false);
+    });
+});
+
+describe('isFamilyChild', () => {
+    const list = [
+        { type: 'family', familyCategory: 'cubs', categoryName: 'Cubs' }, { type: 'family', familyCategory: 'champs', categoryName: 'Champs' },
+        { type: 'family', familyCategory: 'tigers', categoryName: 'Parent' }, { type: 'individual', familyCategory: null, categoryName: 'Individual' },
+    ];
+    const kids = childCategoriesOf(list);
+    const none = { idNumber: null, phoneNumber: null, email: null };
+
+    it("follows the server's category, not a fixed age", () => {
+        expect(kids).toEqual(['Cubs', 'Champs']);
+        expect(isFamilyChild({ ...none, category: 'Champs' }, kids)).toBe(true);
+        expect(isFamilyChild({ ...none, category: 'Parent' }, kids)).toBe(false);
+    });
+
+    it('without a category, an adult is the one with ID or contact details', () => {
+        expect(isFamilyChild({ ...none, category: null }, kids)).toBe(true);
+        expect(isFamilyChild({ ...none, category: null, idNumber: '12345678' }, kids)).toBe(false);
+        expect(isFamilyChild({ ...none, category: 'Parent', phoneNumber: '0712345678' }, null)).toBe(false);
     });
 });

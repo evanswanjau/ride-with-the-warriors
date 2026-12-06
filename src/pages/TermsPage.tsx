@@ -141,7 +141,7 @@ const TermsPage = () => {
                                     these Terms & Conditions in full. Questions? Reach out to our team.
                                 </p>
                                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-                                    <Link to="/register/step/1" className="shimmer-btn shimmer-btn--primary">Register Now</Link>
+                                    <Link to="/register" className="shimmer-btn shimmer-btn--primary">Register Now</Link>
                                     <a href="mailto:info@ridewiththewarriors.com" className="shimmer-btn shimmer-btn--ghost">Contact Us</a>
                                     <Link to="/privacy-policy" className="shimmer-btn shimmer-btn--ghost">Privacy Policy →</Link>
                                 </div>

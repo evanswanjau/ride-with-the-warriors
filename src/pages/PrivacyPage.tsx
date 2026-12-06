@@ -90,7 +90,7 @@ const PrivacyPage = () => {
                                     Reach out to our data officer and we'll respond within 48 hours.
                                 </p>
                                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 4 }}>
-                                    <Link to="/register/step/1" className="shimmer-btn shimmer-btn--primary">Register Now</Link>
+                                    <Link to="/register" className="shimmer-btn shimmer-btn--primary">Register Now</Link>
                                     <a href="mailto:info@ridewiththewarriors.com" className="shimmer-btn shimmer-btn--ghost">Contact Us</a>
                                     <Link to="/terms-and-conditions" className="shimmer-btn shimmer-btn--ghost">Terms & Conditions →</Link>
                                 </div>

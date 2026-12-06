@@ -7,7 +7,7 @@ import site from '../assets/site-images.json';
 
 const CLOUD_NAME = hosted.cloudName;
 
-export const cldUrl = (publicId: string, width: number, cloud = CLOUD_NAME) =>
+const cldUrl = (publicId: string, width: number, cloud = CLOUD_NAME) =>
     `https://res.cloudinary.com/${cloud}/image/upload/f_auto,q_auto,c_limit,w_${width}/${publicId}`;
 
 const cldSrcSet = (publicId: string, widths: number[]) =>

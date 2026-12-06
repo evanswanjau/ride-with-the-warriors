@@ -1,8 +1,12 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AiOutlineArrowRight, AiOutlineClockCircle, AiOutlineDollar, AiOutlineEnvironment } from 'react-icons/ai';
 import { MdEmojiEvents } from 'react-icons/md';
 import { CIRCUIT_HIGHLIGHTS, highlightImgProps, type CircuitId, type Highlight } from '../data/highlights';
+import { publicApi } from '../publicApi';
+import type { PricingCategory } from '../types';
 import '../styles/circuits.css';
+import { priceLine } from './circuitPrices';
 
 interface CategoryCard {
     id: CircuitId;
@@ -12,7 +16,6 @@ interface CategoryCard {
     description: string;
     image: Highlight;
     isCompetitive?: boolean;
-    price: string;
     time: string;
     route: string;
     accentColor: string;
@@ -27,7 +30,6 @@ const categories: CategoryCard[] = [
         description: 'The premier competitive long-distance category. Sub-categories include Vanguard/Junior (under 25), Airborne/Elite (25–39), Commanders (40–49), and Veterans (50+). Teams must include at least one lady.',
         image: CIRCUIT_HIGHLIGHTS.blitz,
         isCompetitive: true,
-        price: 'KES 2,000 (Individual) / KES 9,000 (Team)',
         time: '07:00 AM',
         route: 'USCL → Kibiko → Kimuka → Enkang Sidai Resort → USCL',
         accentColor: '#2d6a2d',
@@ -40,7 +42,6 @@ const categories: CategoryCard[] = [
         description: 'The intermediate competitive mid-distance category featuring experienced classification. Teams (must include a lady) and Individuals (male/female). Prize money available.',
         image: CIRCUIT_HIGHLIGHTS.recon,
         isCompetitive: true,
-        price: 'KES 2,000 (Individual) / KES 9,000 (Team)',
         time: '07:30 AM',
         route: 'USCL → Kibiko → Kimuka → USCL',
         accentColor: '#1a6b3a',
@@ -52,7 +53,6 @@ const categories: CategoryCard[] = [
         subtitle: 'Team / Individual — Non-Competitive',
         description: 'A non-competitive ride for corporate teams and individuals. Showcase your corporate branding while supporting a great cause. Teams of up to 5 members, must include at least one lady.',
         image: CIRCUIT_HIGHLIGHTS.corporate,
-        price: 'KES 2,000 (Individual) / KES 9,000 (Team)',
         time: '08:30 AM',
         route: 'USCL → Galleria Mall → Langata Rd → Ebul Bul Station → USCL',
         accentColor: '#b45309',
@@ -64,7 +64,6 @@ const categories: CategoryCard[] = [
         subtitle: 'Kids & Parents — Leisure',
         description: 'A safe and fun 5KM ride within the USCL stadium grounds. Sub-categories: Cubs (ages 4–8), Champs (ages 9–13), and Tigers (parents/guardians cycling with kids).',
         image: CIRCUIT_HIGHLIGHTS.family,
-        price: 'KES 1,000 (Cubs/Champs) / KES 2,000 (Tigers)',
         time: '10:00 AM',
         route: 'Within USCL Stadium',
         accentColor: '#0e7490',
@@ -90,6 +89,14 @@ const kitSteps = [
 ];
 
 const Circuits = () => {
+    // Fees come from the current event's price list; until it loads (or with none) the line says so.
+    const [prices, setPrices] = useState<PricingCategory[] | null>(null);
+    useEffect(() => {
+        let live = true;
+        publicApi.priceList().then(r => { if (live) setPrices(r.categories); }).catch(() => { if (live) setPrices([]); });
+        return () => { live = false; };
+    }, []);
+
     return (
         <>
             <div className="ci-page">
@@ -144,7 +151,7 @@ const Circuits = () => {
                                     <div className="ci-meta-row">
                                         <div className="ci-meta-cell">
                                             <div className="ci-meta-label"><AiOutlineDollar />Fee</div>
-                                            <div className="ci-meta-value">{cat.price}</div>
+                                            <div className="ci-meta-value">{prices === null ? '…' : priceLine(prices, cat.id) ?? 'To be announced'}</div>
                                         </div>
                                         <div className="ci-meta-cell">
                                             <div className="ci-meta-label"><AiOutlineClockCircle />Start Time</div>
@@ -156,7 +163,7 @@ const Circuits = () => {
                                         </div>
                                     </div>
 
-                                    <Link to="/register/step/1" className="ci-register-btn">
+                                    <Link to="/register" className="ci-register-btn">
                                         Register for {cat.title}
                                         <AiOutlineArrowRight />
                                     </Link>
