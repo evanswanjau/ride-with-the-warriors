@@ -37,7 +37,7 @@ export function fieldsOf(form: RiderForm, military: boolean, editing = false): R
     };
     set('dob', form.dob);
     set('gender', form.gender as Gender | '');
-    set('idNumber', form.idNumber.trim());
+    set('idNumber', idNumberOf(form.idNumber));
     set('email', form.email.trim());
     set('phoneNumber', form.phoneNumber.replace(/\s+/g, ''));
     set('tshirtSize', form.tshirtSize);
@@ -116,3 +116,13 @@ export function isFamilyChild(r: Pick<DraftRider, 'category' | 'idNumber' | 'pho
     if (r.category && childCategories) return childCategories.includes(r.category);
     return !(r.idNumber || r.phoneNumber || r.email);
 }
+
+/** An ID as sent: no spaces, passport letters in capitals. */
+export const idNumberOf = (raw: string) => raw.replace(/\s+/g, '').toUpperCase();
+
+export const ID_LABEL = 'National ID or passport number';
+
+/** The server's rule: a national ID of 4 to 10 digits, or a passport of 6 to 12 letters and digits. */
+export const isIdNumber = (raw: string) => /^\d{4,10}$/.test(idNumberOf(raw)) || /^[A-Z0-9]{6,12}$/.test(idNumberOf(raw));
+
+export const ID_HINT = 'Enter a national ID number (4 to 10 digits) or a passport number (6 to 12 letters and digits).';

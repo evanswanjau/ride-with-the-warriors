@@ -41,7 +41,7 @@ test('rider details: ID is locked, date of birth needs confirming before it save
     await page.getByRole('link', { name: /Brian Otieno/ }).click();
     await expect(page.getByText(/^RWTW 2027 · Recon/)).toBeVisible();
 
-    await expect(page.getByText('National ID number')).toBeVisible();
+    await expect(page.getByText('National ID or passport number')).toBeVisible();
     await expect(page.getByText('Locked')).toBeVisible();
     await expect(page.getByRole('button', { name: /edit id/i })).toHaveCount(0);
 

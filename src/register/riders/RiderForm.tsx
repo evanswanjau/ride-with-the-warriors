@@ -5,7 +5,7 @@
  */
 import { useState, type FormEvent } from 'react';
 import type { RiderFields } from '../../publicApi';
-import { EMPTY_RIDER, fieldsOf, GENDERS, RANKS, SERVICES, TSHIRT_SIZES, type RiderForm as Values } from '../fields';
+import { EMPTY_RIDER, fieldsOf, GENDERS, ID_HINT, ID_LABEL, isIdNumber, RANKS, SERVICES, TSHIRT_SIZES, type RiderForm as Values } from '../fields';
 import { ErrorNote, SelectField, TextField } from '../ui';
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -21,7 +21,7 @@ function RiderInputs({ values, set, military }: { values: Values; set: (k: keyof
             )}
             <TextField label="First name" value={values.firstName} onChange={v => set('firstName', v)} autoComplete="given-name" required />
             <TextField label="Last name" value={values.lastName} onChange={v => set('lastName', v)} autoComplete="family-name" required />
-            <TextField label={military ? 'Service number' : 'National ID number'} value={values.idNumber} onChange={v => set('idNumber', v)} inputMode="numeric" required />
+            <TextField label={military ? 'Service number' : ID_LABEL} value={values.idNumber} onChange={v => set('idNumber', v)} inputMode={military ? 'numeric' : 'text'} required />
             {military && <TextField label="Unit" value={values.unit} onChange={v => set('unit', v)} placeholder="e.g. 1st Battalion" />}
             <TextField label="Date of birth" type="date" value={values.dob} onChange={v => set('dob', v)} max={today()} required />
             <SelectField label="Gender" value={values.gender} onChange={v => set('gender', v)} options={GENDERS} required />
@@ -41,16 +41,19 @@ export function RiderFormPanel({ initial, military, editing, saveLabel, onSave, 
 }) {
     const [values, setValues] = useState<Values>(initial ?? EMPTY_RIDER);
     const set = (k: keyof Values, v: string) => setValues(prev => ({ ...prev, [k]: v }));
+    const [idError, setIdError] = useState('');
 
     const submit = (e: FormEvent) => {
         e.preventDefault();
-        void onSave(fieldsOf(values, military, editing));
+        const badId = !military && values.idNumber.trim() !== '' && !isIdNumber(values.idNumber);
+        setIdError(badId ? ID_HINT : '');
+        if (!badId) void onSave(fieldsOf(values, military, editing));
     };
 
     return (
         <form className="rg-stack" onSubmit={submit} noValidate>
             <RiderInputs values={values} set={set} military={military} />
-            <ErrorNote message={error} />
+            <ErrorNote message={idError || error} />
             <div className="rg-actions">
                 <button type="submit" className="rd4-cta-btn" disabled={busy || !values.firstName.trim() || !values.lastName.trim()}>
                     <span className="rd4-cta-shimmer" /><span>{busy ? 'Saving…' : saveLabel}</span>

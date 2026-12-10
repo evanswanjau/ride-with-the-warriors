@@ -217,3 +217,18 @@ test('a failed swap of the one rider keeps them on the entry, and the screen sho
     await page.getByRole('button', { name: 'Review', exact: true }).click();
     await expect(page.getByText('An individual entry has one rider.')).toBeVisible();
 });
+
+test('a rider can enter a passport number; a number that is neither an ID nor a passport is explained', async ({ page }) => {
+    const email = `passport-${run}@test.local`;
+    await signUp(page, email, email, { firstName: 'Ingrid', lastName: 'Visitor' }, '/register');
+    await chooseCircuit(page, 'RECON CIRCUIT', 'Individual Entry');
+    await page.getByRole('button', { name: '+ Add the rider' }).click();
+    const form = page.getByRole('region', { name: 'Add the rider' });
+    await fillRider(form, { firstName: 'Ingrid', lastName: 'Visitor', idNumber: 'AB-1', dob: '1985-05-05', gender: 'female', email, phone: `0714${uniq(6).slice(-6)}` });
+    await form.getByRole('button', { name: 'Add rider' }).click();
+    await expect(form.getByText(/national ID number \(4 to 10 digits\) or a passport number \(6 to 12 letters and digits\)/)).toBeVisible();
+
+    await form.getByLabel('National ID or passport number').fill(`pa${uniq(6)}`.slice(0, 12));
+    await form.getByRole('button', { name: 'Add rider' }).click();
+    await expect(page.getByRole('article', { name: 'Ingrid Visitor' })).toBeVisible();
+});

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DraftRider, EventCircuit } from '../publicApi';
-import { childCategoriesOf, chosenHeader, CIVILIAN, isFamilyChild, EMPTY_RIDER, fieldsOf, hasMilitaryDetails, headerChange, isAwaitingApproval, isMilitaryDraft, isMpesaPhone, mpesaPhone, splitName, typesFor } from './fields';
+import { idNumberOf, isIdNumber, childCategoriesOf, chosenHeader, CIVILIAN, isFamilyChild, EMPTY_RIDER, fieldsOf, hasMilitaryDetails, headerChange, isAwaitingApproval, isMilitaryDraft, isMpesaPhone, mpesaPhone, splitName, typesFor } from './fields';
 
 describe('fieldsOf', () => {
     const form = { ...EMPTY_RIDER, firstName: ' Jane ', lastName: 'Doe', phoneNumber: '0712 345 678', idNumber: '1234567', gender: 'female' };
@@ -100,5 +100,17 @@ describe('isFamilyChild', () => {
         expect(isFamilyChild({ ...none, category: null }, kids)).toBe(true);
         expect(isFamilyChild({ ...none, category: null, idNumber: '12345678' }, kids)).toBe(false);
         expect(isFamilyChild({ ...none, category: 'Parent', phoneNumber: '0712345678' }, null)).toBe(false);
+    });
+});
+
+describe('isIdNumber', () => {
+    it('takes a national ID of 4 to 10 digits or a passport of 6 to 12 letters and digits', () => {
+        expect(isIdNumber('12345678')).toBe(true);
+        expect(isIdNumber('ak 123 456')).toBe(true);
+        expect(idNumberOf('ak 123 456')).toBe('AK123456');
+        expect(isIdNumber('123')).toBe(false);
+        expect(isIdNumber('AB12')).toBe(false);
+        expect(isIdNumber('A1234567890123')).toBe(false);
+        expect(isIdNumber('AK-123456')).toBe(false);
     });
 });

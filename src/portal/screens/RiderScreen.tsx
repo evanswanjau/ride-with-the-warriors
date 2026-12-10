@@ -211,7 +211,7 @@ const RiderScreen = () => {
                     <h2 id="rp-details" className="rp-h2">Details</h2>
                     <ul className="rp-card rp-details">
                         <DetailRow label="Name" value={fullName(rider)} />
-                        <DetailRow label="National ID number" value="On file" locked />
+                        <DetailRow label="National ID or passport number" value="On file" locked />
                         <DetailRow label="Date of birth" value={fmtDob(shown.dob)} onEdit={edit('dob')} />
                         <DetailRow label="Gender" value={shown.gender ? shown.gender.charAt(0).toUpperCase() + shown.gender.slice(1) : 'Not set'} onEdit={edit('gender')} />
                         <DetailRow label="T-shirt size" value={shown.tshirtSize ?? 'Not set'} onEdit={edit('tshirt')} />

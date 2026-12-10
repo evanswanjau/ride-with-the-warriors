@@ -15,7 +15,7 @@ export async function fillRider(scope: Locator, r: Rider, opts: { names?: boolea
         await scope.getByLabel('First name').fill(r.firstName);
         await scope.getByLabel('Last name').fill(r.lastName);
     }
-    await scope.getByLabel(opts.military ? 'Service number' : 'National ID number').fill(r.idNumber);
+    await scope.getByLabel(opts.military ? 'Service number' : 'National ID or passport number').fill(r.idNumber);
     await scope.getByLabel('Date of birth').fill(r.dob);
     await scope.getByLabel('Gender').selectOption(r.gender);
     if (r.email) await scope.getByLabel('Email').fill(r.email);
