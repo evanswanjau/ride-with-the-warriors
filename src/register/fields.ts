@@ -97,11 +97,6 @@ export function typesFor(circuit: EventCircuit | undefined, military: boolean): 
     return (circuit?.entryTypes ?? []).map(t => t.toLowerCase() as EntryType).filter(t => !(military && t === 'family'));
 }
 
-/**
- * Military entries wait for an admin (server: draft.military, missing code MILITARY_PENDING).
- * While PENDING the entry can't be paid or confirmed; APPROVED makes it free.
- */
-export const isAwaitingApproval = (draft: Pick<Draft, 'military'>) => draft.military?.status === 'PENDING';
 
 /** The family circuit's children's categories (Cubs, Champs) from the event's price list; the guardian's key is "tigers". */
 export const childCategoriesOf = (list: { type: string; familyCategory?: string | null; categoryName: string }[]) =>

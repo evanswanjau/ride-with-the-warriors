@@ -19,7 +19,7 @@ import { cap, formatDate, kes, statusColor } from '../ui/format';
 import { useAdminShell } from '../useAdminShell';
 import { registrationFields } from './registrationFields';
 import RegistrationActions from './RegistrationActions';
-import MilitaryReviewPanel from './MilitaryReviewPanel';
+import MilitaryEntriesPanel from './MilitaryEntriesPanel';
 import { hasRole } from '../roles';
 
 const LIMIT = 10;
@@ -93,7 +93,7 @@ export default function RegistrationsPage() {
                 ]} />
             )}
 
-            <MilitaryReviewPanel year={year} canChange={canChange} onChanged={() => { list.reload(); stats.reload(); }} />
+            <MilitaryEntriesPanel year={year} />
 
             <div className="ad-panel">
                 <FilterBar>

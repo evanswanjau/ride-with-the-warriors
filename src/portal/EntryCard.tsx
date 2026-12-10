@@ -22,7 +22,7 @@ export type OpenDraft = Pick<Draft, 'id' | 'ready' | 'isMilitary' | 'pricing'> &
 
 /**
  * An unpaid entry that is the open draft and has nothing to pay (an approved military entry) or
- * is not ready (open invites, missing details, waiting for approval): it is settled on its review
+ * is not ready (open invites, missing details): it is settled on its review
  * step, not on the payment page, which would refuse it.
  */
 // eslint-disable-next-line react-refresh/only-export-components

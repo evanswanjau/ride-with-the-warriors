@@ -42,7 +42,7 @@ export interface DraftRider extends Required<Omit<RiderFields, 'gender'>> {
 type MissingCode =
     | 'NO_RIDERS' | 'TOO_MANY_RIDERS' | 'MISSING_FIELD' | 'MISSING_TEAM_NAME' | 'TEAM_RULES'
     | 'TOO_YOUNG' | 'AGE_NOT_IN_FAMILY_RANGE' | 'ALREADY_REGISTERED' | 'CIRCUIT' | 'NOT_PRICED'
-    | 'MISSING_GUARDIAN_PHONE' | 'MISSING_RELATIONSHIP' | 'INVITE_PENDING' | 'MILITARY_PENDING';
+    | 'MISSING_GUARDIAN_PHONE' | 'MISSING_RELATIONSHIP' | 'INVITE_PENDING';
 
 /** One thing the entry still needs, in words the rider can act on ("Add Jane's ID number."). */
 export interface Missing {
@@ -84,8 +84,6 @@ export interface Draft {
     teamName: string | null;
     hireBike: boolean;
     isMilitary: boolean;
-    /** Military entries wait for an admin: PENDING blocks paying; APPROVED is free; REJECTED is the normal price. Absent on servers without the review. */
-    military?: MilitaryReview | null;
     guardian: Guardian | null;
     invites: TeamInvite[];
     waitlist: { position: number; riders: number; joinedAt: string } | null;
@@ -176,8 +174,3 @@ export interface PastEntry {
     status: string;
 }
 
-interface MilitaryReview {
-    status: 'PENDING' | 'APPROVED' | 'REJECTED';
-    /** The organisers' note when they rejected it. */
-    note: string | null;
-}

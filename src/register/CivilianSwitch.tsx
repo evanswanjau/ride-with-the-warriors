@@ -1,7 +1,7 @@
 /**
  * A military entry (started at /military/register) opened at /register: the rider can turn it
  * into a civilian one. That clears rank and service on its riders and the entry's military
- * claim, so it no longer waits for an admin and takes the normal price.
+ * claim, so it takes the normal price.
  */
 import { entriesApi } from '../publicApi';
 import { useDraft } from './DraftContext';
@@ -20,7 +20,7 @@ export default function CivilianSwitch() {
     return (
         <Card label="Military entry">
             <p className="rg-text">
-                This is a military entry, so the organisers check it before it is confirmed.
+                This is a military entry, which is free.
                 Not serving? Register as a civilian instead: the rank and service details are removed and the normal price applies.
             </p>
             <button type="button" className="rg-link" onClick={() => void toCivilian()} disabled={busy}>Register as a civilian instead</button>

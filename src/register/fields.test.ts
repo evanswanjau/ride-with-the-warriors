@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DraftRider, EventCircuit } from '../publicApi';
-import { idNumberOf, isIdNumber, childCategoriesOf, chosenHeader, CIVILIAN, isFamilyChild, EMPTY_RIDER, fieldsOf, hasMilitaryDetails, headerChange, isAwaitingApproval, isMilitaryDraft, isMpesaPhone, mpesaPhone, splitName, typesFor } from './fields';
+import { idNumberOf, isIdNumber, childCategoriesOf, chosenHeader, CIVILIAN, isFamilyChild, EMPTY_RIDER, fieldsOf, hasMilitaryDetails, headerChange, isMilitaryDraft, isMpesaPhone, mpesaPhone, splitName, typesFor } from './fields';
 
 describe('fieldsOf', () => {
     const form = { ...EMPTY_RIDER, firstName: ' Jane ', lastName: 'Doe', phoneNumber: '0712 345 678', idNumber: '1234567', gender: 'female' };
@@ -70,15 +70,6 @@ describe('isMilitaryDraft', () => {
     });
     it('CIVILIAN clears every military detail', () => {
         expect(hasMilitaryDetails({ ...civilian, isMilitary: true, rank: 'Maj', ...CIVILIAN } as DraftRider)).toBe(false);
-    });
-});
-
-describe('isAwaitingApproval', () => {
-    it('spots a military entry waiting for an admin', () => {
-        expect(isAwaitingApproval({ military: { status: 'PENDING', note: null } })).toBe(true);
-        expect(isAwaitingApproval({ military: { status: 'APPROVED', note: null } })).toBe(false);
-        expect(isAwaitingApproval({ military: null })).toBe(false);
-        expect(isAwaitingApproval({})).toBe(false);
     });
 });
 

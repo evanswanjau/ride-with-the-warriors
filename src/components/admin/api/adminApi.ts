@@ -8,7 +8,7 @@
 import type { AdminUser, PricingCategory } from '../../../types';
 import type {
     AdminAccount, AdminBikeHire, AdminDonation, AdminInviteRow, AdminEvent, AdminFeedbackEntry, AdminPayment, AdminRaffleTicket, AdminReferral,
-    AdminRegistration, BulkSendPayload, MilitaryEntry, MilitaryReviewStatus, CheckInItem, CheckInMarks, CheckInRider, RegistrationHistory, RiderDetailsEdit, EventChanges, EventWindow, CommsPreview, DashboardData, Pagination, ReferralsStats, SmsBalance, SummaryStats,
+    AdminRegistration, BulkSendPayload, MilitaryEntry, CheckInItem, CheckInMarks, CheckInRider, RegistrationHistory, RiderDetailsEdit, EventChanges, EventWindow, CommsPreview, DashboardData, Pagination, ReferralsStats, SmsBalance, SummaryStats,
 } from '../../../adminTypes';
 import { requestBlob, requestJson, send, type Query } from './http';
 import type { AdminRole } from '../roles';
@@ -73,12 +73,9 @@ export const adminApi = {
         addRefundNote: (id: string, note: string, amountKes: number | null) =>
             requestJson<{ note: RegistrationHistory['notes'][number] }>(`/admin/registrations/${encodeURIComponent(id)}/refund-notes`, { method: 'POST', body: { note, amountKes } }),
         history: (id: string) => requestJson<RegistrationHistory>(`/admin/registrations/${encodeURIComponent(id)}/history`),
-        /** Military entries in a year by decision (PENDING: still waiting). */
-        military: (year: Year, status: MilitaryReviewStatus) =>
-            requestJson<{ year: number; status: MilitaryReviewStatus; entries: MilitaryEntry[] }>('/admin/registrations/military', { query: { year, status } }),
-        /** Approve (free) or reject (normal price; the note is shown to the rider) any rider's entry. */
-        reviewMilitary: (id: string, decision: 'approve' | 'reject', note?: string) =>
-            requestJson<{ entry: { id: string; militaryReview: MilitaryReviewStatus } }>(`/admin/registrations/${encodeURIComponent(id)}/military`, { method: 'POST', body: { decision, ...(note ? { note } : {}) } }),
+        /** Military entries of a year, read only. */
+        military: (year: Year) =>
+            requestJson<{ year: number; total: number; entries: MilitaryEntry[] }>('/admin/registrations/military', { query: { year } }),
     },
 
     payments: {

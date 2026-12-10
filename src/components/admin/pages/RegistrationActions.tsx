@@ -19,8 +19,7 @@ const EDIT_FIELDS: { key: keyof RiderDetailsEdit; label: string; type?: string }
     { key: 'emergencyPhone', label: 'Emergency phone' },
 ];
 
-const ACTION_LABELS: Record<string, string> = { 'military-approve': 'military entry approved', 'military-reject': 'military entry not accepted' };
-const actionLabel = (action: string) => { const a = action.replace(/^registration:/, ''); return ACTION_LABELS[a] ?? a; };
+const actionLabel = (action: string) => action.replace(/^registration:/, '');
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
     return <label className="ad-m-field"><span className="ad-m-label">{label}</span>{children}</label>;

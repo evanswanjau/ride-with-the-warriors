@@ -3,7 +3,7 @@
  * change and shows the draft the server sends back, so a refresh (or another phone) picks up
  * exactly where the rider left off.
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { entriesApi, PublicApiError, type Draft } from '../publicApi';
 import { retryAfterOf } from './pay/promptFlow';
 
@@ -18,8 +18,6 @@ interface DraftState {
     wait: number;
     /** The military entry (/military/register): free once an admin approves it. */
     military: boolean;
-    /** An approved military entry was changed (riders, type or circuit), so it waits for an admin again. */
-    militaryReset: boolean;
     /** '/register' or '/military/register'. */
     base: string;
     /**
@@ -50,14 +48,11 @@ export function DraftProvider({ military, children }: { military: boolean; child
         const id = setTimeout(() => setWait(w => w - 1), 1000);
         return () => clearTimeout(id);
     }, [wait]);
-    const [militaryReset, setMilitaryReset] = useState(false);
-    /** The draft on screen, to compare with the one a save sends back. */
-    const shown = useRef<Draft | null>(null);
 
     useEffect(() => {
         let live = true;
         entriesApi.draft()
-            .then(r => { if (live) { shown.current = r.draft; setDraft(r.draft); } })
+            .then(r => { if (live) setDraft(r.draft); })
             .catch((e: unknown) => { if (live) setError(e instanceof Error ? e.message : 'Could not load your entry.'); })
             .finally(() => { if (live) setLoading(false); });
         return () => { live = false; };
@@ -69,14 +64,7 @@ export function DraftProvider({ military, children }: { military: boolean; child
         setErrorCode('');
         try {
             const reply = await call();
-            if (hasDraft(reply)) {
-                const was = shown.current?.military?.status;
-                const now = reply.draft?.military?.status;
-                if (was === 'APPROVED' && now === 'PENDING') setMilitaryReset(true);
-                else if (now !== 'PENDING') setMilitaryReset(false);
-                shown.current = reply.draft;
-                setDraft(reply.draft);
-            }
+            if (hasDraft(reply)) setDraft(reply.draft);
             return reply;
         } catch (e) {
             const code = e instanceof PublicApiError ? e.code : '';
@@ -84,7 +72,7 @@ export function DraftProvider({ military, children }: { military: boolean; child
             setErrorCode(code);
             setWait(code === 'PLACES_HELD' ? retryAfterOf(e) : 0);
             const fresh = await entriesApi.draft().catch(() => null);
-            if (fresh) { shown.current = fresh.draft; setDraft(fresh.draft); }
+            if (fresh) setDraft(fresh.draft);
             return null;
         } finally {
             setBusy(false);
@@ -92,11 +80,11 @@ export function DraftProvider({ military, children }: { military: boolean; child
     }, []);
 
     const value = useMemo<DraftState>(() => ({
-        draft, loading, busy, error, errorCode, wait, military, militaryReset,
+        draft, loading, busy, error, errorCode, wait, military,
         base: military ? '/military/register' : '/register',
         save,
         clearError: () => { setError(''); setErrorCode(''); setWait(0); },
-    }), [draft, loading, busy, error, errorCode, wait, military, militaryReset, save]);
+    }), [draft, loading, busy, error, errorCode, wait, military, save]);
 
     return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

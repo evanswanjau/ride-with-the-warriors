@@ -303,9 +303,7 @@ export interface RegistrationHistory {
     audit: { id: string; createdAt: string; adminEmail: string; action: string; entityId: string | null }[];
 }
 
-export type MilitaryReviewStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
-
-/** An entry that claims to be military, waiting for (or given) an admin's decision. */
+/** A military entry (free when declared), as the admin's read-only list shows it. */
 export interface MilitaryEntry {
     id: string;
     type: string;
@@ -314,11 +312,8 @@ export interface MilitaryEntry {
     status: string;
     totalAmount: number | string | null;
     createdAt: string;
-    militaryReview: MilitaryReviewStatus;
-    militaryReviewedAt: string | null;
-    militaryReviewedBy: string | null;
-    militaryReviewNote: string | null;
-    riders: { id: string; firstName: string; lastName: string; isMilitary: boolean; service: string | null; rank: string | null; serviceNumber: string | null; unit: string | null }[];
+    isMilitary: boolean;
+    riders: { id: string; firstName: string; lastName: string; status: string; bibNumber: string | null; isMilitary: boolean; service: string | null; rank: string | null; serviceNumber: string | null; unit: string | null }[];
 }
 
 export type CheckInItem = 'bib' | 'tshirt' | 'bike';
