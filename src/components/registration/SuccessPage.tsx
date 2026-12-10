@@ -14,6 +14,7 @@ import fdsaLogo from '../../assets/logos/fdsa-logo.png';
 import Confetti from 'react-confetti';
 import { calculateAge } from '../../utils/registration';
 import { registrationsApi } from '../../publicApi';
+import { useCurrentEvent } from '../../hooks/useCurrentEvent';
 
 interface SuccessPageProps {
     registrationId: string;
@@ -35,6 +36,8 @@ const SuccessPage = ({ registrationId, onViewProfile, onDone }: SuccessPageProps
     const [registration, setRegistration] = useState<SuccessRegistration | null>(null);
     const [showMembers, setShowMembers] = useState(false);
     const [fdsaDismissed, setFdsaDismissed] = useState(false);
+    const { event } = useCurrentEvent();
+    const eventName = event ? `Ride With The Warriors ${event.year}` : 'Ride With The Warriors';
 
     useEffect(() => {
         const handleResize = () => setWindowSize({ width: window.innerWidth, height: window.innerHeight });
@@ -88,7 +91,7 @@ const SuccessPage = ({ registrationId, onViewProfile, onDone }: SuccessPageProps
                     </h1>
                     <p className="sx-subtitle">
                         Payment received. Your registration for{' '}
-                        <strong>Ride With The Warriors 2026</strong> is confirmed.
+                        <strong>{eventName}</strong> is confirmed.
                         See you on the road.
                     </p>
 
@@ -174,7 +177,7 @@ const SuccessPage = ({ registrationId, onViewProfile, onDone }: SuccessPageProps
                                 <div className="sx-fdsa-content">
                                     <div className="sx-fdsa-title">Get Emergency Medical Cover</div>
                                     <p className="sx-fdsa-text">
-                                        Flying Doctors Society of Africa recommends all RWTW 2026 participants enroll in evacuation membership — air rescue and emergency medical services on race day and beyond.
+                                        Flying Doctors Society of Africa recommends all {event ? `RWTW ${event.year}` : 'RWTW'} participants enroll in evacuation membership — air rescue and emergency medical services on race day and beyond.
                                     </p>
                                     <a
                                         href="https://forms.office.com/r/HUT4VV2juN"

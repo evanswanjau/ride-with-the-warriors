@@ -6,12 +6,13 @@ import { useDraft } from './DraftContext';
 import { fullName, headerChange, isAwaitingApproval, kes } from './fields';
 import { CategoryChip } from './riders/RiderCard';
 import { Card, ErrorNote, MissingList, StepFooter } from './ui';
+import { clock } from './pay/promptFlow';
 import { WaitlistPanel } from './WaitlistPanel';
 
 /** Step 4: what is being paid for, what is still missing, then pay (or wait, when the ride is full). */
 const ReviewStep = () => {
     const { event } = useCurrentEvent();
-    const { draft, base, save, busy, error, errorCode, militaryReset } = useDraft();
+    const { draft, base, save, busy, error, errorCode, wait, militaryReset } = useDraft();
     const navigate = useNavigate();
     if (!draft) return null;
     const awaiting = isAwaitingApproval(draft);
@@ -39,7 +40,8 @@ const ReviewStep = () => {
             title="Review Registration"
             subtitle="Check the details, then pay with M-Pesa."
             footer={<StepFooter onBack={() => navigate(`${base}/riders`)} backLabel="Change details"
-                next={full ? undefined : pay} nextLabel={total === 0 ? 'Confirm entry' : 'Continue to payment'} busy={busy} disabled={!draft.ready} />}
+                next={full ? undefined : pay} busy={busy} disabled={!draft.ready || wait > 0}
+                nextLabel={wait > 0 ? `Try again in ${clock(wait)}` : total === 0 ? 'Confirm entry' : 'Continue to payment'} />}
         >
             <div className="rg-stack">
                 <ErrorNote message={errorCode === 'RIDER_CAP_REACHED' ? '' : error} />

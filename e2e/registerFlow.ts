@@ -43,4 +43,6 @@ export async function reviewAndPay(page: Page) {
     await dtbNext('success');
     await page.getByRole('button', { name: 'Send M-Pesa Prompt' }).click();
     await expect(page.getByRole('heading', { name: /You're In!/ })).toBeVisible({ timeout: 30_000 });
+    // The confirmation names this year's event, not last year's.
+    await expect(page.locator('.sx-subtitle')).toContainText('Ride With The Warriors 2027');
 }

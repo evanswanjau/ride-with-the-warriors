@@ -5,6 +5,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { entriesApi, PublicApiError, type Draft } from '../publicApi';
+import { retryAfterOf } from './pay/promptFlow';
 
 interface DraftState {
     draft: Draft | null;
@@ -13,6 +14,8 @@ interface DraftState {
     error: string;
     /** Code of the last refusal (e.g. RIDER_CAP_REACHED), so a step can offer the right way out. */
     errorCode: string;
+    /** After PLACES_HELD: seconds before trying again (counts down to 0). */
+    wait: number;
     /** The military entry (/military/register): free once an admin approves it. */
     military: boolean;
     /** An approved military entry was changed (riders, type or circuit), so it waits for an admin again. */
@@ -41,6 +44,12 @@ export function DraftProvider({ military, children }: { military: boolean; child
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [errorCode, setErrorCode] = useState('');
+    const [wait, setWait] = useState(0);
+    useEffect(() => {
+        if (wait <= 0) return;
+        const id = setTimeout(() => setWait(w => w - 1), 1000);
+        return () => clearTimeout(id);
+    }, [wait]);
     const [militaryReset, setMilitaryReset] = useState(false);
     /** The draft on screen, to compare with the one a save sends back. */
     const shown = useRef<Draft | null>(null);
@@ -73,6 +82,7 @@ export function DraftProvider({ military, children }: { military: boolean; child
             const code = e instanceof PublicApiError ? e.code : '';
             setError(code === 'PAYMENT_IN_PROGRESS' ? PROMPT_OUT : e instanceof Error ? e.message : 'Something went wrong. Please try again.');
             setErrorCode(code);
+            setWait(code === 'PLACES_HELD' ? retryAfterOf(e) : 0);
             const fresh = await entriesApi.draft().catch(() => null);
             if (fresh) { shown.current = fresh.draft; setDraft(fresh.draft); }
             return null;
@@ -82,11 +92,11 @@ export function DraftProvider({ military, children }: { military: boolean; child
     }, []);
 
     const value = useMemo<DraftState>(() => ({
-        draft, loading, busy, error, errorCode, military, militaryReset,
+        draft, loading, busy, error, errorCode, wait, military, militaryReset,
         base: military ? '/military/register' : '/register',
         save,
-        clearError: () => { setError(''); setErrorCode(''); },
-    }), [draft, loading, busy, error, errorCode, military, militaryReset, save]);
+        clearError: () => { setError(''); setErrorCode(''); setWait(0); },
+    }), [draft, loading, busy, error, errorCode, wait, military, militaryReset, save]);
 
     return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

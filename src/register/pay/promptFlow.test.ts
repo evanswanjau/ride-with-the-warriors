@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.hoisted(() => { Object.assign(globalThis, { window: { location: { origin: 'http://test' } } }); });
 
 import { PublicApiError } from '../../publicApi/http';
-import { clock, FAST_MS, FAST_POLLS, nextPollDelay, PROMPT_LIFE_MS, PROMPT_WAIT_S, sendPrompt, SLOW_MS, type PayCheck } from './promptFlow';
+import { clock, retryAfterOf, FAST_MS, FAST_POLLS, nextPollDelay, PROMPT_LIFE_MS, PROMPT_WAIT_S, sendPrompt, SLOW_MS, type PayCheck } from './promptFlow';
 
 const refuse = (code: string, details?: Record<string, unknown>) => () => Promise.reject(new PublicApiError('No', 409, code, details));
 const pending = (): Promise<PayCheck> => Promise.resolve({ state: 'pending' });
@@ -46,4 +46,10 @@ describe('sendPrompt', () => {
 it('clock', () => {
     expect(clock(95)).toBe('1:35');
     expect(clock(5)).toBe('0:05');
+});
+
+it('retryAfterOf reads PLACES_HELD details, or waits a minute', () => {
+    expect(retryAfterOf(new PublicApiError('Held', 409, 'PLACES_HELD', { retryAfterSeconds: 61.5 }))).toBe(62);
+    expect(retryAfterOf(new PublicApiError('Held', 409, 'PLACES_HELD'))).toBe(PROMPT_WAIT_S);
+    expect(retryAfterOf(new Error('x'))).toBe(PROMPT_WAIT_S);
 });
