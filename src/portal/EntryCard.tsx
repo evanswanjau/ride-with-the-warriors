@@ -21,7 +21,7 @@ export const registerAgainPath = (e: Entry) => `/register?from=${encodeURICompon
 export type OpenDraft = Pick<Draft, 'id' | 'ready' | 'isMilitary' | 'pricing'> & { riders: Pick<Draft['riders'][number], 'id' | 'riderProfileId'>[] };
 
 /**
- * An unpaid entry that is the open draft and has nothing to pay (an approved military entry) or
+ * An unpaid entry that is the open draft and has nothing to pay (a military entry) or
  * is not ready (open invites, missing details): it is settled on its review
  * step, not on the payment page, which would refuse it.
  */

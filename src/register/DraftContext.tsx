@@ -16,7 +16,7 @@ interface DraftState {
     errorCode: string;
     /** After PLACES_HELD: seconds before trying again (counts down to 0). */
     wait: number;
-    /** The military entry (/military/register): free once an admin approves it. */
+    /** The military entry (/military/register): free when declared. */
     military: boolean;
     /** '/register' or '/military/register'. */
     base: string;
