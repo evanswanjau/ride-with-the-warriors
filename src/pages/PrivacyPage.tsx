@@ -26,7 +26,7 @@ const sections = [
     {
         number: '05',
         title: 'Your Rights',
-        body: 'You have the right to access, correct, or request the deletion of your personal data at any time. You may also object to or restrict certain processing. To exercise any of these rights, please contact our data officer at privacy@ridewiththewarriors.com.',
+        body: 'You have the right to access, correct, or request the deletion of your personal data at any time. You may also object to or restrict certain processing. To exercise any of these rights, please contact our data officer at info@airbornefraternity.org.',
     },
     {
         number: '06',
@@ -91,7 +91,7 @@ const PrivacyPage = () => {
                                 </p>
                                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 4 }}>
                                     <Link to="/register" className="shimmer-btn shimmer-btn--primary">Register Now</Link>
-                                    <a href="mailto:info@ridewiththewarriors.com" className="shimmer-btn shimmer-btn--ghost">Contact Us</a>
+                                    <a href="mailto:info@airbornefraternity.org" className="shimmer-btn shimmer-btn--ghost">Contact Us</a>
                                     <Link to="/terms-and-conditions" className="shimmer-btn shimmer-btn--ghost">Terms & Conditions →</Link>
                                 </div>
                             </div>

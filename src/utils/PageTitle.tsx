@@ -3,6 +3,7 @@ import { Helmet } from 'react-helmet-async';
 import { ARCHIVE, PAST_EDITION } from '../config/edition';
 import { useCurrentEvent } from '../hooks/useCurrentEvent';
 import { registerTitle } from './registerTitle';
+import { publicUrl } from '../config/site';
 
 /** `name`: "Ride With The Warriors <year>" once the current event is known. */
 const metaFor = (name: string): Record<string, { title: string, description: string }> => ({
@@ -100,7 +101,7 @@ const PageTitle = () => {
             <meta name="twitter:card" content="summary_large_image" />
             <meta name="twitter:title" content={title} />
             <meta name="twitter:description" content={description} />
-            <link rel="canonical" href={`https://airbornefraternity.org${path}`} />
+            <link rel="canonical" href={publicUrl(path)} />
         </Helmet>
     );
 };
