@@ -6,10 +6,14 @@
  *   cd ../server && npm run stack:up
  *   npm run e2e            (resets rwtw_e2e, starts everything, runs the tests)
  *   npm run e2e:ui         (same, with the Playwright UI)
+ *
+ * E2E_CLIENT_PORT picks another client port when something else on the laptop holds 5174.
  */
 import { defineConfig, devices } from '@playwright/test';
 
 const SERVER_DIR = process.env.SERVER_DIR ?? '../server';
+const CLIENT_PORT = process.env.E2E_CLIENT_PORT ?? '5174';
+const CLIENT_URL = `http://localhost:${CLIENT_PORT}`;
 
 export default defineConfig({
     testDir: './e2e', // e2e-perf/ has its own config (no API needed)
@@ -21,7 +25,7 @@ export default defineConfig({
     expect: { timeout: 15_000 },
     reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : [['list']],
     use: {
-        baseURL: 'http://localhost:5174',
+        baseURL: CLIENT_URL,
         trace: 'retain-on-failure',
         screenshot: 'only-on-failure',
     },
@@ -35,6 +39,7 @@ export default defineConfig({
             command: 'npx tsx dev/mock-dtb/server.ts',
             cwd: SERVER_DIR,
             url: 'http://localhost:4110/__pushes',
+            timeout: 180_000,
             env: { MOCK_DTB_PORT: '4110', MOCK_DTB_DELAY_MS: '500' },
             reuseExistingServer: !process.env.CI,
         },
@@ -42,12 +47,14 @@ export default defineConfig({
             command: 'npm run e2e:api',
             cwd: SERVER_DIR,
             url: 'http://localhost:4100/health',
+            env: { WEBSITE_URL: CLIENT_URL, SITE_URL: CLIENT_URL },
             reuseExistingServer: !process.env.CI,
-            timeout: 60_000,
+            timeout: 180_000,
         },
         {
-            command: 'npx vite --mode stack --port 5174 --strictPort',
-            url: 'http://localhost:5174',
+            command: `npx vite --mode stack --port ${CLIENT_PORT} --strictPort`,
+            url: CLIENT_URL,
+            timeout: 180_000,
             env: { VITE_API_URL: 'http://localhost:4100/api/v1' },
             reuseExistingServer: !process.env.CI,
         },

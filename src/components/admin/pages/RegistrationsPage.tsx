@@ -93,8 +93,6 @@ export default function RegistrationsPage() {
                 ]} />
             )}
 
-            <MilitaryEntriesPanel year={year} />
-
             <div className="ad-panel">
                 <FilterBar>
                     <SearchFilter value={filter.search} onChange={v => change({ search: v })} placeholder="Name, team or ID…" />
@@ -145,6 +143,8 @@ export default function RegistrationsPage() {
                     <Pagination page={page} pages={pagination?.pages ?? 1} total={pagination?.total ?? 0} limit={LIMIT} onPage={setPage} />
                 </div>
             </div>
+
+            <MilitaryEntriesPanel year={year} />
 
             {shown && (
                 <DetailDrawer title="Registration Detail" fields={registrationFields(shown)} onClose={() => setSelected(null)}>
