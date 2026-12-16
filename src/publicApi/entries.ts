@@ -37,6 +37,10 @@ export const entriesApi = {
     withdrawInvite: (inviteId: string) => request<DraftReply>(`/entries/draft/invites/${id(inviteId)}`, { ...s, method: 'DELETE' }),
     joinWaitlist: () => request<DraftReply>('/entries/draft/waitlist', { ...s, method: 'POST' }),
     leaveWaitlist: () => request<DraftReply>('/entries/draft/waitlist', { ...s, method: 'DELETE' }),
+    /** A team paying rider by rider: sends each unpaid rider (or one) their own link; the first call fixes the team. */
+    shareLinks: (entryId: string, riderId?: string) =>
+        request<{ entryId: string; riders: { riderId: string; firstName: string; amount: number; link: string; sentTo: ('SMS' | 'EMAIL')[] }[] }>(
+            `/entries/${id(entryId)}/share-links`, { ...s, method: 'POST', body: riderId ? { riderId } : {} }),
     payLink: (entryId: string) =>
         request<{ link: string; sentTo: ('SMS' | 'EMAIL')[] }>(`/entries/${id(entryId)}/pay-link`, { ...s, method: 'POST', body: { send: true } }),
 };

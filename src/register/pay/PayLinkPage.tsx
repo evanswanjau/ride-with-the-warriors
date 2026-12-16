@@ -42,8 +42,9 @@ const PayLinkPage = () => {
                     <div className="py-label-row" style={{ justifyContent: 'center' }}>
                         <div className="py-label-line" /><span className="py-eyebrow">{entry?.eventName ?? 'Payment'}</span><div className="py-label-line" />
                     </div>
-                    <h1 className="py-header-title">{paid ? <>You're <span>In!</span></> : <>Complete <span>Payment!</span></>}</h1>
+                    <h1 className="py-header-title">{paid ? <>You're <span>In!</span></> : entry?.share ? <>Pay Your <span>Share!</span></> : <>Complete <span>Payment!</span></>}</h1>
                     {entry && <p className="py-reg-id">{entry.circuitId.toUpperCase()} · {who}</p>}
+                    {entry?.share && !paid && <p className="py-reg-id">{entry.riders[0]?.firstName}, this pays for you only. Your bib comes once it is paid.</p>}
                 </div>
                 <ErrorNote message={error} />
                 {entry?.status === 'CANCELLED' && <p className="py-reg-id" role="status">This entry was cancelled, so it cannot be paid.</p>}

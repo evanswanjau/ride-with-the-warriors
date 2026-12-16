@@ -18,11 +18,11 @@ export const entryPath = (e: Entry) => `/account/entries/${encodeURIComponent(e.
 export const registerAgainPath = (e: Entry) => `/register?from=${encodeURIComponent(e.groupId)}`;
 
 /** What the account page needs of the open draft (GET /entries/draft). */
-export type OpenDraft = Pick<Draft, 'id' | 'ready' | 'isMilitary' | 'pricing'> & { riders: Pick<Draft['riders'][number], 'id' | 'riderProfileId'>[] };
+export type OpenDraft = Pick<Draft, 'id' | 'ready' | 'isMilitary' | 'payMode' | 'pricing'> & { riders: Pick<Draft['riders'][number], 'id' | 'riderProfileId'>[] };
 
 /**
  * An unpaid entry that is the open draft and has nothing to pay (a military entry) or
- * is not ready (open invites, missing details): it is settled on its review
+ * has riders paying for themselves (links not sent yet) or is not ready (open invites, missing details): it is settled on its review
  * step, not on the payment page, which would refuse it.
  */
 // eslint-disable-next-line react-refresh/only-export-components
@@ -31,6 +31,7 @@ export function reviewAction(e: Entry, draft: OpenDraft | null | undefined): { l
     const to = draft.isMilitary ? '/military/register/review' : '/register/review';
     if (!draft.ready) return { label: 'Finish your entry', to };
     if ((draft.pricing?.totalAmount ?? 0) === 0) return { label: 'Confirm entry', to };
+    if (e.type === 'team' && draft.payMode === 'EACH') return { label: 'Send payment links', to };
     return null;
 }
 
@@ -48,6 +49,11 @@ export function nextAction(e: Entry, registeredNext = false, draft?: OpenDraft |
         return registeredNext
             ? { label: 'View entry', to: detail, primary: false, icon: LuChevronRight }
             : { label: `Register for ${NEXT_EVENT.year}`, to: registerAgainPath(e), primary: true, icon: LuPlus };
+    }
+    if (e.status === 'UNPAID' && e.splitStartedAt) {
+        return e.role === 'owner'
+            ? { label: 'See who has paid', to: detail, primary: true, icon: LuCreditCard }
+            : { label: 'Pay your share', to: `/payment/${e.riders[0]?.id}`, primary: true, icon: LuCreditCard };
     }
     if (e.status === 'UNPAID' && e.role === 'owner' && e.paymentRegistrationId) {
         return { label: `Pay ${e.totalAmount != null ? fmtKes(e.totalAmount) : 'now'}`, to: `/payment/${e.paymentRegistrationId}`, primary: true, icon: LuCreditCard };

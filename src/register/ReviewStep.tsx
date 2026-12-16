@@ -6,6 +6,7 @@ import { useDraft } from './DraftContext';
 import { fullName, headerChange, kes } from './fields';
 import { CategoryChip } from './riders/RiderCard';
 import { Card, ErrorNote, MissingList, StepFooter } from './ui';
+import { PayModeChoice } from './PayModeChoice';
 import { clock } from './pay/promptFlow';
 import { WaitlistPanel } from './WaitlistPanel';
 
@@ -23,11 +24,19 @@ const ReviewStep = () => {
     const canHire = !!event?.bikeHirePrice && (event.bikesLeft === null || event.bikesLeft > 0 || draft.hireBike);
     const first = draft.riders[0];
 
+    // Each rider of the team pays their own share, from the link the captain sends here.
+    const split = draft.type === 'team' && draft.payMode === 'EACH' && total > 0;
+
     const pay = async () => {
         if (!first) return;
         if (total === 0) {
             const reply = await save(entriesApi.confirmFree);
             if (reply) navigate(`/success/${first.id}`);
+            return;
+        }
+        if (split) {
+            const sent = await save(() => entriesApi.shareLinks(draft.id));
+            if (sent) navigate(`/account/entries/${encodeURIComponent(draft.code ?? first.id)}?year=${draft.eventYear}`);
             return;
         }
         navigate(`/payment/${first.id}`, { state: { entryId: draft.id } });
@@ -40,7 +49,7 @@ const ReviewStep = () => {
             subtitle="Check the details, then pay with M-Pesa."
             footer={<StepFooter onBack={() => navigate(`${base}/riders`)} backLabel="Change details"
                 next={full ? undefined : pay} busy={busy} disabled={!draft.ready || wait > 0}
-                nextLabel={wait > 0 ? `Try again in ${clock(wait)}` : total === 0 ? 'Confirm entry' : 'Continue to payment'} />}
+                nextLabel={wait > 0 ? `Try again in ${clock(wait)}` : total === 0 ? 'Confirm entry' : split ? 'Send payment links' : 'Continue to payment'} />}
         >
             <div className="rg-stack">
                 <ErrorNote message={errorCode === 'RIDER_CAP_REACHED' ? '' : error} />
@@ -67,6 +76,7 @@ const ReviewStep = () => {
                     <p className="rg-total"><span>Total</span><span>{kes(total)}</span></p>
                     {draft.isMilitary && total === 0 && <p className="rg-text">Military entry: no payment.</p>}
                 </Card>
+                {draft.type === 'team' && total > 0 && <PayModeChoice draft={draft} busy={busy} onChange={call => void save(call)} />}
                 <MissingList missing={draft.missing} title="Before you can pay" />
                 {full && <WaitlistPanel draft={draft} busy={busy} onChange={call => void save(call)} />}
             </div>

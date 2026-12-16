@@ -13,6 +13,8 @@ export interface Rider {
     category: string | null;
     bibNumber: string | null;
     status: string;
+    /** A team paying rider by rider: this rider's share. */
+    amountKes?: number | null;
     isCaptain: boolean;
     /** The saved rider ("My riders") this entry row was made from. */
     riderProfileId?: string | null;
@@ -39,6 +41,8 @@ export interface Entry {
     /** The entry's id; matches the open draft's id while it is being registered. */
     registrationGroupId?: string | null;
     totalAmount: number | null;
+    /** A team paying rider by rider: set once the captain has sent the riders their links. */
+    splitStartedAt?: string | null;
     createdAt: string;
     riders: Rider[];
 }

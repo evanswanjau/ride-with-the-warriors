@@ -5,7 +5,8 @@ import { LuBike, LuCreditCard, LuDownload, LuLock, LuPlus } from 'react-icons/lu
 import { useAuth } from '../../context/AuthContext';
 import { usePortalData } from '../PortalData';
 import type { Entry, Rider } from '../types';
-import { checkInPayload, circuitName, entrySubtitle, entryTitle, fmtDate, fmtKes, fullName, isPaid } from '../format';
+import { checkInPayload, circuitName, entrySubtitle, entryTitle, fmtDate, fmtKes, fullName, isPaid, riderStatus } from '../format';
+import { SplitPayments } from '../SplitPayments';
 import { downloadConfirmation } from '../confirmation';
 import { hasNextYear, registerAgainPath, reviewAction } from '../EntryCard';
 import { NEXT_EVENT, isPastYear } from '../event';
@@ -13,7 +14,7 @@ import { Callout, ScreenHeader, StatusChip, errorMessage } from '../ui';
 
 function BibCard({ entry, rider }: { entry: Entry; rider: Rider }) {
     const year = entry.eventYear;
-    const ready = isPaid(entry.status) && !!rider.bibNumber;
+    const ready = isPaid(riderStatus(entry, rider)) && !!rider.bibNumber;
     if (!ready) {
         return (
             <div className="rp-bib rp-bib--pending">
@@ -115,9 +116,9 @@ function BikeRow({ entry, rider, onChange }: { entry: Entry; rider: Rider; onCha
     let status: React.ReactNode;
     if (bike?.status === 'PAID') status = <StatusChip status="PAID" />;
     else if (bike && past) status = <StatusChip status={bike.status} />;
-    else if (bike && entry.status === 'UNPAID') status = <span className="rp-small rp-muted">Paid with the entry</span>;
+    else if (bike && riderStatus(entry, rider) === 'UNPAID') status = <span className="rp-small rp-muted">Paid with the entry</span>;
     else if (bike) status = <StatusChip status="PENDING" />;
-    else if (owner && entry.status !== 'CANCELLED') {
+    else if (owner && entry.status !== 'CANCELLED' && !(entry.splitStartedAt && rider.status === 'UNPAID')) {
         status = (
             <button type="button" className="rp-btn rp-btn--quiet" disabled={busy} onClick={hire}>
                 <LuBike size={18} aria-hidden /> {busy ? 'Booking…' : 'Hire a bike'}
@@ -134,7 +135,7 @@ function BikeRow({ entry, rider, onChange }: { entry: Entry; rider: Rider; onCha
                 </p>
             </div>
             {status}
-            {bike?.status === 'PENDING' && owner && isPaid(entry.status) && (
+            {bike?.status === 'PENDING' && owner && isPaid(riderStatus(entry, rider)) && (
                 <div className="rp-row-full"><BikeHirePay bikeHireId={bike.id} amount={bike.amount} onPaid={onChange} /></div>
             )}
             {error && <p className="rp-error rp-row-full" role="alert">{error}</p>}
@@ -203,9 +204,18 @@ const EntryScreen = () => {
                                 {review ? (
                                     <>
                                         <Callout kind="warn">
-                                            {review.label === 'Confirm entry' ? 'Nothing to pay: confirm the entry to get your bibs.' : 'This entry is not finished yet: see what it still needs.'}
+                                            {review.label === 'Confirm entry' ? 'Nothing to pay: confirm the entry to get your bibs.' : review.label === 'Send payment links' ? 'Each rider pays for themselves: send them their payment links.' : 'This entry is not finished yet: see what it still needs.'}
                                         </Callout>
                                         <Link to={review.to} className="rp-btn rp-btn--primary rp-btn--block">{review.label}</Link>
+                                    </>
+                                ) : owner && entry.splitStartedAt ? (
+                                    <SplitPayments entry={entry} past={past} />
+                                ) : payable && entry.splitStartedAt ? (
+                                    <>
+                                        <Callout kind="warn">Each rider of this team pays their own share. Pay yours to get your bib.</Callout>
+                                        <Link to={`/payment/${entry.riders[0]?.id}`} className="rp-btn rp-btn--primary rp-btn--block">
+                                            <LuCreditCard size={18} aria-hidden /> Pay your share
+                                        </Link>
                                     </>
                                 ) : payable && owner && entry.paymentRegistrationId ? (
                                     <>
@@ -225,7 +235,7 @@ const EntryScreen = () => {
                                         <StatusChip status={entry.status} />
                                     </div>
                                 ) : (
-                                    <p className="rp-muted rp-small">Paid by the person who registered you. Ask them for the receipt.</p>
+                                    <p className="rp-muted rp-small">{entry.splitStartedAt ? 'Your share is paid.' : 'Paid by the person who registered you. Ask them for the receipt.'}</p>
                                 )}
                             </div>
                         </section>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { entryPath, hasNextYear, nextAction, registerAgainPath, type OpenDraft } from './EntryCard';
 import { NEXT_EVENT, isPastYear } from './event';
-import { yearFromParam } from './format';
+import { riderStatus, yearFromParam } from './format';
 import type { Entry, Rider } from './types';
 
 const rider = (over: Partial<Rider> = {}): Rider => ({
@@ -89,5 +89,26 @@ describe('an open draft is settled on its review step, not the payment page', ()
         expect(nextAction(priced, false, draft({ isMilitary: false, pricing: { currency: 'KES', totalAmount: 3500, lineItems: [] } })).to).toBe('/payment/r1');
         expect(nextAction(priced, false, null).to).toBe('/payment/r1');
         expect(nextAction(entry({ status: 'UNPAID', registrationGroupId: 'other' }), false, draft()).to).toBe('/payment/r1');
+    });
+});
+
+describe('a team whose riders pay for themselves', () => {
+    const team = entry({ type: 'team', status: 'UNPAID', registrationGroupId: 'd1' });
+    const started = { ...team, splitStartedAt: '2026-12-10T05:00:00Z' };
+
+    it('before the links are sent, the captain sends them from the review step', () => {
+        const draft: OpenDraft = { id: 'd1', ready: true, isMilitary: false, payMode: 'EACH', pricing: { currency: 'KES', totalAmount: 9000, lineItems: [] }, riders: [] };
+        expect(nextAction(team, false, draft)).toMatchObject({ label: 'Send payment links', to: '/register/review' });
+        expect(nextAction(team, false, { ...draft, payMode: 'CAPTAIN' }).to).toBe('/payment/r1');
+    });
+
+    it('once sent, the captain sees who has paid and a member pays their own share', () => {
+        expect(nextAction(started)).toMatchObject({ label: 'See who has paid', to: entryPath(started) });
+        expect(nextAction({ ...started, role: 'participant', riders: [rider({ id: 'r7', status: 'UNPAID' })] })).toMatchObject({ label: 'Pay your share', to: '/payment/r7' });
+    });
+
+    it("a rider's status is their own", () => {
+        expect(riderStatus(started, rider({ status: 'PAID' }))).toBe('PAID');
+        expect(riderStatus(team, rider({ status: 'PAID' }))).toBe('UNPAID');
     });
 });

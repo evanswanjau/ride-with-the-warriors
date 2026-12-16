@@ -4,7 +4,7 @@
  * three children, each to a paid entry. Also the pay-later link and the waitlist (military: military.spec.ts).
  * Every step saves to the server draft, so a reload keeps what was entered.
  */
-import { devices } from '@playwright/test';
+import { devices, type Browser, type Page } from '@playwright/test';
 import { test, expect } from './fixtures';
 import { dtbNext, ensure2027Event, linkFrom, login, setRiderCap, signUp, smsAddress } from './helpers';
 import { chooseCircuit, fillRider, reviewAndPay } from './registerFlow';
@@ -75,12 +75,12 @@ test('a returning 2026 family starts from last year and pays', async ({ page }) 
     await reviewAndPay(page);
 });
 
-test('a team captain invites members, each joins from their link, and the captain pays', async ({ page, browser }) => {
-    test.setTimeout(300_000);
-    const captain = { firstName: 'Otieno', lastName: 'Captain', idNumber: uniq(2), dob: '1989-02-02', gender: 'male' as const, email: `captain-${run}@test.local`, phone: `0713${uniq(2).slice(-6)}` };
+/** A captain's team of three: two members invited by email, each joined from their own link. */
+async function joinedTeam(page: Page, browser: Browser, base: number) {
+    const captain = { firstName: 'Otieno', lastName: 'Captain', idNumber: uniq(base + 2), dob: '1989-02-02', gender: 'male' as const, email: `captain-${base}-${run}@test.local`, phone: `0713${uniq(base + 2).slice(-6)}` };
     await signUp(page, captain.email, captain.email, captain, '/register');
     await chooseCircuit(page, 'CORPORATE CHALLENGE RIDE', 'Team Entry');
-    await page.getByRole('textbox', { name: 'Team name' }).fill(`Pedal Pushers ${run}`);
+    await page.getByRole('textbox', { name: 'Team name' }).fill(`Pedal Pushers ${run}${base}`);
     await page.getByRole('button', { name: 'Save team name' }).click();
     await page.getByRole('button', { name: '+ Add a rider' }).click();
     const form = page.getByRole('region', { name: 'Add a rider' });
@@ -89,8 +89,8 @@ test('a team captain invites members, each joins from their link, and the captai
     await expect(page.getByRole('article', { name: 'Otieno Captain' })).toBeVisible();
 
     const members = [
-        { firstName: 'Mary', lastName: 'Wambui', email: `mary-${run}@test.local`, idNumber: uniq(3), dob: '1996-06-06', gender: 'female' as const, phone: `0714${uniq(3).slice(-6)}` },
-        { firstName: 'John', lastName: 'Kiptoo', email: `john-${run}@test.local`, idNumber: uniq(4), dob: '1991-01-01', gender: 'male' as const, phone: `0715${uniq(4).slice(-6)}` },
+        { firstName: 'Mary', lastName: 'Wambui', email: `mary-${base}-${run}@test.local`, idNumber: uniq(base + 3), dob: '1996-06-06', gender: 'female' as const, phone: `0714${uniq(base + 3).slice(-6)}` },
+        { firstName: 'John', lastName: 'Kiptoo', email: `john-${base}-${run}@test.local`, idNumber: uniq(base + 4), dob: '1991-01-01', gender: 'male' as const, phone: `0715${uniq(base + 4).slice(-6)}` },
     ];
     const since = new Date(Date.now() - 1000);
     await page.getByLabel('Member 1 name').fill('Mary Wambui');
@@ -112,15 +112,15 @@ test('a team captain invites members, each joins from their link, and the captai
         const ctx = await browser.newContext({ ...devices['Pixel 7'] });
         const p = await ctx.newPage();
         await p.goto(path);
-        await expect(p.getByRole('heading', { name: `Join Pedal Pushers ${run}` })).toBeVisible();
+        await expect(p.getByRole('heading', { name: `Join Pedal Pushers ${run}${base}` })).toBeVisible();
         await p.getByRole('link', { name: 'Log in to join' }).click();
         await signUp(p, m.email, m.email, m, path);
         await expect(p).toHaveURL(new RegExp(`${path}$`));
         await fillRider(p.getByRole('region', { name: 'Your details' }), m, { names: false });
         await p.getByRole('button', { name: 'Join the team' }).click();
-        await expect(p.getByText(`You're on Pedal Pushers ${run}!`)).toBeVisible();
+        await expect(p.getByText(`You're on Pedal Pushers ${run}${base}!`)).toBeVisible();
         await p.reload();
-        await expect(p.getByText(`You're on Pedal Pushers ${run}!`)).toBeVisible();
+        await expect(p.getByText(`You're on Pedal Pushers ${run}${base}!`)).toBeVisible();
         // Anyone else opening the used link is not told they are on the team.
         const stranger = await browser.newContext({ ...devices['Pixel 7'] });
         const s = await stranger.newPage();
@@ -134,7 +134,69 @@ test('a team captain invites members, each joins from their link, and the captai
 
     await page.goto('/register/riders');
     await expect(invited.getByText('Joined')).toHaveCount(2);
+    return { captain, members };
+}
+
+test('a team captain invites members, each joins from their link, and the captain pays', async ({ page, browser }) => {
+    test.setTimeout(300_000);
+    await joinedTeam(page, browser, 0);
     await reviewAndPay(page);
+});
+
+test('a team pays rider by rider: each from their own link, and the captain for anyone left', async ({ page, browser }) => {
+    test.setTimeout(400_000);
+    const { members: [mary] } = await joinedTeam(page, browser, 90);
+    await page.getByRole('button', { name: 'Review', exact: true }).click();
+    await expect(page.getByRole('radio', { name: 'I pay for everyone' })).toBeChecked();
+    await page.getByRole('radio', { name: 'Each rider pays for themselves' }).click();
+    const send = page.getByRole('button', { name: 'Send payment links' });
+    await expect(send).toBeEnabled();
+    // The choice is saved on the entry, and the account sends the captain back here, not to pay for all.
+    await page.reload();
+    await expect(page.getByRole('radio', { name: 'Each rider pays for themselves' })).toBeChecked();
+    await page.goto('/account');
+    await page.getByRole('link', { name: 'Send payment links' }).first().click();
+    const since = new Date(Date.now() - 1000);
+    await send.click();
+    await expect(page).toHaveURL(/\/account\/entries\//);
+    await expect(page.getByText('0 of 3 riders paid')).toBeVisible();
+    const entryUrl = page.url();
+
+    // Mary pays her own share from her own link, and sees her own confirmation.
+    const payPath = await linkFrom(mary.email, since, /\/pay\/[\w-]+/);
+    const ctx = await browser.newContext({ ...devices['Pixel 7'] });
+    const p = await ctx.newPage();
+    await p.goto(payPath);
+    await expect(p.getByRole('heading', { name: 'Pay Your Share!' })).toBeVisible();
+    await p.getByLabel('M-Pesa phone number').fill('254714000001');
+    await dtbNext('success');
+    await p.getByRole('button', { name: 'Send M-Pesa Prompt' }).click();
+    await expect(p.getByRole('heading', { name: /You're In!/ })).toBeVisible({ timeout: 30_000 });
+    const riders = p.getByRole('list', { name: 'Riders' });
+    await expect(riders.getByRole('listitem')).toHaveCount(1);
+    await expect(riders).toContainText('Mary');
+    await expect(riders).not.toContainText('—');
+    await ctx.close();
+
+    // The captain sees who has paid, reminds one and pays for one.
+    await page.goto(entryUrl);
+    await expect(page.getByText('1 of 3 riders paid')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Pay for Mary Wambui' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Send the link to John Kiptoo again' }).click();
+    await expect(page.getByText('Link sent to John.')).toBeVisible();
+    for (const name of ['John Kiptoo', 'Otieno Captain']) {
+        await page.goto(entryUrl);
+        await page.getByRole('link', { name: `Pay for ${name}` }).click();
+        await expect(page.getByText(`${name}'s share`)).toBeVisible();
+        // A team paying rider by rider has no whole-team pay link.
+        await expect(page.getByRole('button', { name: /Pay later/ })).toHaveCount(0);
+        await dtbNext('success');
+        await page.getByRole('button', { name: 'Send M-Pesa Prompt' }).click();
+        await expect(page.getByRole('heading', { name: /You're In!/ })).toBeVisible({ timeout: 30_000 });
+    }
+    await page.goto(entryUrl);
+    await expect(page.getByText('3 of 3 riders paid')).toBeVisible();
+    await expect(page.locator('.rp-bib-no')).toHaveCount(3);
 });
 
 test('a parent registers three children: four fields each, categories from the server', async ({ page }) => {

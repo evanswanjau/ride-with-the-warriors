@@ -3,6 +3,9 @@ import type { Entry, Rider } from './types';
 const PAID = ['PAID', 'CONFIRMED', 'COMPLEMENTARY'];
 export const isPaid = (status: string) => PAID.includes(status);
 
+/** A rider's payment status: their own in a team paying rider by rider, else the entry's. */
+export const riderStatus = (e: Pick<Entry, 'status' | 'splitStartedAt'>, r: Pick<Rider, 'status'>) => (e.splitStartedAt ? r.status : e.status);
+
 export const fmtKes = (n: number) => `KES ${n.toLocaleString('en-KE')}`;
 
 export const fmtDate = (s: string) =>

@@ -18,6 +18,7 @@ import { PayLater } from './PayLater';
 /** Refusals that the review step settles: a free entry is confirmed there, an incomplete one finished. */
 const TO_REVIEW: Record<string, string> = {
     NO_PAYMENT_NEEDED: 'This entry has nothing to pay. Confirm it on the review page.',
+    SPLIT_PAYMENT: 'Each rider of this team pays their own share. Send them their links on the review page.',
     ENTRY_INCOMPLETE: 'This entry is not ready to pay yet. Finish it on the review page.',
 };
 
@@ -82,7 +83,12 @@ const PaymentPage = () => {
     const reviewPath = draft?.isMilitary ? '/military/register/review' : '/register/review';
     const free = reg?.status === 'UNPAID' && reg.pricing.totalAmount === 0;
     const who = reg ? (reg.type === 'team' ? reg.payload.teamDetails?.teamName : reg.riders.map(fullName).join(', ')) : '';
-    const entryId = draft?.id ?? stateEntryId;
+    const each = reg?.type === 'team' && reg.payMode === 'EACH';
+    // A whole-team pay link does not fit a team paying rider by rider.
+    const entryId = each ? undefined : draft?.id ?? stateEntryId;
+    const rider = reg?.riders.find(r => r.id === regId);
+    // Not sent yet: the captain sends every rider their link from the review step.
+    const review = refusal || (free ? 'NO_PAYMENT_NEEDED' : each && draft ? 'SPLIT_PAYMENT' : '');
 
     return (
         <div className="py-page">
@@ -93,18 +99,19 @@ const PaymentPage = () => {
                     </div>
                     <h1 className="py-header-title">Complete <span>Payment!</span></h1>
                     {reg && <p className="py-reg-id">{reg.circuitId.toUpperCase()} · {who}</p>}
+                    {each && !review && rider && <p className="py-reg-id">{fullName(rider)}'s share</p>}
                 </div>
                 <ErrorNote message={loadError} />
                 {reg && reg.status === 'CANCELLED' && (
                     <p className="py-reg-id" role="status">This entry was cancelled, so it cannot be paid. See <Link to="/account" className="py-back-link">My account</Link>.</p>
                 )}
-                {reg && (free || refusal) && (
+                {reg && review && (
                     <p className="py-reg-id" role="status">
-                        {TO_REVIEW[refusal] ?? TO_REVIEW.NO_PAYMENT_NEEDED}{' '}
-                        <Link to={reviewPath} className="py-back-link">{free || refusal === 'NO_PAYMENT_NEEDED' ? 'Confirm entry' : 'Finish your entry'}</Link>
+                        {TO_REVIEW[review]}{' '}
+                        <Link to={reviewPath} className="py-back-link">{review === 'NO_PAYMENT_NEEDED' ? 'Confirm entry' : review === 'SPLIT_PAYMENT' ? 'Send payment links' : 'Finish your entry'}</Link>
                     </p>
                 )}
-                {reg && reg.status === 'UNPAID' && !free && !refusal && draftChecked && (full && draft ? (
+                {reg && reg.status === 'UNPAID' && !review && draftChecked && (full && draft ? (
                     <WaitlistPanel draft={draft} busy={busy} error={waitError} onChange={call => void waitlist(call)} />
                 ) : (
                     <MpesaPrompt

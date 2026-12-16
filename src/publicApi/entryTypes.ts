@@ -4,6 +4,8 @@
  * only show them.
  */
 export type EntryType = 'individual' | 'team' | 'family';
+/** Team entries: the captain pays for everyone, or each rider pays their own share. */
+export type PayMode = 'CAPTAIN' | 'EACH';
 export type Gender = 'male' | 'female';
 
 /** A rider's own details, as sent when adding or changing a rider. */
@@ -84,6 +86,7 @@ export interface Draft {
     teamName: string | null;
     hireBike: boolean;
     isMilitary: boolean;
+    payMode?: PayMode;
     guardian: Guardian | null;
     invites: TeamInvite[];
     waitlist: { position: number; riders: number; joinedAt: string } | null;
@@ -101,6 +104,7 @@ export interface DraftHeader {
     teamName?: string | null;
     hireBike?: boolean;
     isMilitary?: boolean;
+    payMode?: PayMode;
     guardian?: { relationship?: string | null; phone?: string | null };
 }
 
@@ -144,6 +148,8 @@ export interface PayLinkEntry {
     type: EntryType;
     teamName: string | null;
     amount: number;
+    /** One team rider's own share (a team paying rider by rider). */
+    share?: boolean;
     currency: string;
     paymentFailed: boolean;
     paymentFailureReason: string | null;
@@ -159,6 +165,8 @@ export interface RegistrationView {
     circuitId: string;
     phoneNumber: string | null;
     riders: { id: string; firstName: string; lastName: string; category: string | null; bibNumber: string | null; isCaptain: boolean }[];
+    payMode?: PayMode;
+    /** A team paying rider by rider: this rider's share only. */
     pricing: { totalAmount: number };
     payload: { teamDetails?: { teamName: string | null }; paymentFailed?: boolean; paymentFailureReason?: string | null };
 }
