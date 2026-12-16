@@ -5,7 +5,7 @@
  */
 export type EntryType = 'individual' | 'team' | 'family';
 /** Team entries: the captain pays for everyone, or each rider pays their own share. */
-export type PayMode = 'CAPTAIN' | 'EACH';
+type PayMode = 'CAPTAIN' | 'EACH';
 export type Gender = 'male' | 'female';
 
 /** A rider's own details, as sent when adding or changing a rider. */
