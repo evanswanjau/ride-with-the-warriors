@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { entriesApi } from '../publicApi';
 import type { Entry, Rider } from './types';
-import { fmtKes, fullName, isPaid } from './format';
+import { fmtDate, fmtKes, fullName, isPaid } from './format';
 import { StatusChip } from './ui';
 
 /** The captain's list of a team paying rider by rider: who has paid, and paying or reminding the rest. */
@@ -37,7 +37,7 @@ export function SplitPayments({ entry, past }: { entry: Entry; past: boolean }) 
                     <li key={r.id} className="rp-row">
                         <div className="rp-row-main">
                             <p className="rp-row-title">{fullName(r)}{r.isCaptain ? ' (captain)' : ''}</p>
-                            {r.amountKes != null && <p className="rp-row-sub">{fmtKes(r.amountKes)}</p>}
+                            <p className="rp-row-sub">{[r.amountKes != null ? fmtKes(r.amountKes) : null, r.payLinkSentAt && r.status === 'UNPAID' ? `Link sent ${fmtDate(r.payLinkSentAt)}` : null].filter(Boolean).join(' · ')}</p>
                         </div>
                         <StatusChip status={r.status} />
                         {!past && r.status === 'UNPAID' && (

@@ -15,6 +15,8 @@ export interface Rider {
     status: string;
     /** A team paying rider by rider: this rider's share. */
     amountKes?: number | null;
+    /** When the captain last sent this rider their own pay link. */
+    payLinkSentAt?: string | null;
     isCaptain: boolean;
     /** The saved rider ("My riders") this entry row was made from. */
     riderProfileId?: string | null;
