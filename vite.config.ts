@@ -7,6 +7,7 @@ import tailwindcss from '@tailwindcss/vite'
  * Preloads the self-hosted fonts the homepage paints first (src/styles/fonts.css),
  * so they arrive with the CSS instead of after the first layout.
  */
+// Task 2.4 of docs/RWTW27_BUILD_PLAN.md switches this to unbounded-var and bricolage-grotesque-var when Home moves.
 const PRELOAD_FONTS = /^assets\/(bebasneue-normal-400|barlowcondensed-normal-700|barlow-normal-400|barlow-normal-600)-[\w-]+\.woff2$/;
 function preloadFonts(): Plugin {
   let base = '/';
