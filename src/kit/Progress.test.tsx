@@ -21,10 +21,13 @@ describe('RouteProgress', () => {
         expect(circles[0]).toContain('r="7"');
     });
 
-    it('the current label is bold, and the hidden list marks it', () => {
-        const texts = [...m.matchAll(/<text [^>]*>[^<]*<\/text>/g)].map((t) => t[0]);
-        expect(texts[2]).toContain('font-weight="600"');
-        expect(texts[2]).toContain('>Riders<');
+    it('labels are HTML, not scaled SVG text, so they never shrink below 13px', () => {
+        expect(m).not.toContain('<text');
+        expect(m).toMatch(/<span class="k-progress__label k-progress__label--on">Riders<\/span>/);
+        expect(m.match(/class="k-progress__label(?: [^"]*)?"/g)).toHaveLength(4);
+    });
+
+    it('the hidden list marks the current step', () => {
         expect(m).toMatch(/<li aria-current="step">Riders<\/li>/);
     });
 

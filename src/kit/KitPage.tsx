@@ -9,10 +9,10 @@ import { HOME_COLLAGE, type Highlight } from '../data/highlights';
 import {
     BibCard, BibTag, BottomBar, Card, CheckRow, Chip, Contours, Em, ErrorNote, Eyebrow, GiantType, Headline,
     LiveTag, MapTag, MiniRoute, OptionCard, Photo, PhotoStrip, PictureSlot, Pin, RouteLine, RouteProgress,
-    Section, SelectField, TagButton, TagLink, TextField, TextLink, WaitDot, useReducedMotion,
+    Section, SelectField, TagButton, TagLink, TextField, TextLink, WaitDot,
 } from './index';
 
-const EDGE = 'M90 0 C 20 150, 180 280, 90 420 S 0 640, 80 760';
+const EDGE = 'M20 0 C 80 60, 0 140, 60 200 S 20 330, 40 390';
 const BLITZ = 'M10 44 L44 34 L70 40 L104 16 L138 26 L172 8 L210 18';
 const MISSING: Highlight = { year: 2026, src: '/missing.jpg', alt: 'A photo that failed to load', width: 800, height: 1000 };
 
@@ -26,7 +26,6 @@ function Demo({ name, children }: { name: string; children: ReactNode }) {
 }
 
 export default function KitPage() {
-    const reduced = useReducedMotion();
     const [circuit, setCircuit] = useState('recon');
     const [military, setMilitary] = useState(false);
     const [phone, setPhone] = useState('0712 345 678');
@@ -128,13 +127,13 @@ export default function KitPage() {
 
                         <Demo name="Route line with pins, map tags and the rider dot">
                             <div className="k-demo-route">
-                                <RouteLine d={EDGE} viewBox="0 0 760 760" draw dot={{ dur: '11s' }} reduced={reduced}>
-                                    <Pin x={97} y={214} />
-                                    <MapTag x={97} y={214} top="60 KM" bottom="Enkang Sidai" />
-                                    <Pin x={90} y={420} />
-                                    <MapTag x={90} y={420} top="30 KM" bottom="Kimuka" />
-                                    <Pin x={80} y={740} finish />
-                                    <MapTag x={80} y={740} top="START" />
+                                <RouteLine d={EDGE} viewBox="0 0 390 400" draw dot={{ dur: '11s' }}>
+                                    <Pin x={51} y={95} />
+                                    <MapTag x={51} y={95} top="60 KM" bottom="Enkang Sidai" />
+                                    <Pin x={50} y={260} />
+                                    <MapTag x={50} y={260} top="30 KM" bottom="Kimuka" />
+                                    <Pin x={40} y={385} finish />
+                                    <MapTag x={40} y={370} top="START" />
                                 </RouteLine>
                             </div>
                         </Demo>
@@ -155,6 +154,7 @@ export default function KitPage() {
                         <div className="k-demo-row">
                             <TagButton variant="gold">Register for 9 May</TagButton>
                             <TagButton variant="outline">Buy a ticket</TagButton>
+                            <TagButton waiting>Opens 10 Feb</TagButton>
                             <TextLink to="/__kit">Add to calendar</TextLink>
                         </div>
                         <div className="k-demo-cards">

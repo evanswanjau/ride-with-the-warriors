@@ -3,7 +3,8 @@
  * Needs only the built site: npm run e2e:perf
  */
 import { test, expect } from '@playwright/test';
-import { expectContrast, expectMotionOff, expectNoSideScroll, expectTapTargets } from '../e2e/checks27';
+import { contrastRatio } from '../src/kit/contrast';
+import { expectContrast, expectMinTextSize, expectMotionOff, expectNoSideScroll, expectTapTargets } from '../e2e/checks27';
 
 const PIXEL = Buffer.from('R0lGODlhAQABAAAAACw=', 'base64');
 
@@ -53,4 +54,18 @@ test('a photo that fails to load keeps its frame', async ({ page }) => {
 test('the hero route dot moves, and the route draws', async ({ page }) => {
     await expect(page.locator('animateMotion')).toHaveCount(1);
     await expect(page.locator('.k-route-draw').first()).toBeVisible();
+});
+
+test('no kit text renders below 13px on a 360px phone', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.reload({ waitUntil: 'networkidle' });
+    await expectMinTextSize(page);
+});
+
+test('a waiting tag on a dark section is readable', async ({ page }) => {
+    const [fg, bg] = await page.locator('.k-dark .k-tag--wait').first().evaluate((el) => {
+        const hex = (rgb: string) => '#' + (rgb.match(/\d+/g) ?? []).slice(0, 3).map((v) => Number(v).toString(16).padStart(2, '0')).join('');
+        return [hex(getComputedStyle(el).color), hex(getComputedStyle(el.closest('.k-dark')!).backgroundColor)];
+    });
+    expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(4.5);
 });

@@ -26,12 +26,9 @@ describe('RouteLine', () => {
         expect(d).toMatch(/class="k-route-draw"[^>]*pathLength="1000"|pathLength="1000"[^>]*class="k-route-draw"/);
     });
 
-    it('the dot travels with animateMotion, and sits still when reduced', () => {
+    it('the dot travels with animateMotion', () => {
         const moving = renderToStaticMarkup(<RouteLine d="M0 0 L10 10" viewBox="0 0 10 10" dot={{ dur: '11s' }} />);
         expect(moving).toMatch(/<animateMotion[^>]*dur="11s"/);
-        const still = renderToStaticMarkup(<RouteLine d="M0 0 L10 10" viewBox="0 0 10 10" dot={{ dur: '11s' }} reduced />);
-        expect(still).not.toContain('animateMotion');
-        expect(still).toContain('k-route-dot');
     });
 });
 
@@ -44,7 +41,7 @@ describe('Pin, MapTag, MiniRoute', () => {
 
     it('MapTag is sized from its longer line', () => {
         const t = renderToStaticMarkup(<svg><MapTag x={0} y={0} top="START" bottom="Ulinzi Sports Complex" /></svg>);
-        expect(t).toContain(`width="${21 * 8.8 + 22}"`);
+        expect(t).toContain(`width="${21 * 10.4 + 24}"`);
         expect(t).toContain('>START<');
         expect(t).toContain('>Ulinzi Sports Complex<');
     });

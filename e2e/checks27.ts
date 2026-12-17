@@ -72,3 +72,27 @@ export async function expectContrast(page: Page) {
     const failures = results.violations.flatMap((v) => v.nodes.map((n) => `${n.target.join(' ')}: ${n.failureSummary?.split('\n')[1]?.trim()}`));
     expect(failures, 'text below 4.5:1').toEqual([]);
 }
+
+/** No visible text renders below 13px, including SVG text scaled down by its viewBox (guide type rule 3). */
+export async function expectMinTextSize(page: Page, scope = 'main') {
+    const tiny = await page.evaluate((sel) => {
+        const out: string[] = [];
+        for (const root of document.querySelectorAll(sel)) {
+            const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+            for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+                const el = n.parentElement;
+                if (!el || !n.textContent?.trim() || el.closest('.k-sr-only')) continue;
+                const r = el.getBoundingClientRect();
+                if (r.width === 0 || r.height === 0) continue;
+                let px = parseFloat(getComputedStyle(el).fontSize);
+                if (el instanceof SVGElement) {
+                    const ctm = (el as SVGGraphicsElement).getScreenCTM?.();
+                    if (ctm) px *= Math.hypot(ctm.a, ctm.b);
+                }
+                if (px < 12.95) out.push(`"${n.textContent.trim().slice(0, 30)}" ${px.toFixed(1)}px`);
+            }
+        }
+        return out;
+    }, scope);
+    expect(tiny, 'text under 13px').toEqual([]);
+}

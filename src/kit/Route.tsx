@@ -1,22 +1,24 @@
 /**
  * The route line (guide section 5): ink underneath, yellow on top, one path, round ends.
  * Drawn in SVG user units so it scales with its viewBox. The rider dot moves with SVG
- * <animateMotion> (CSS offset-path is in pixels and does not scale); under reduce-motion
- * the caller passes `reduced` and the dot sits still, 8% along the route.
+ * <animateMotion>, which CSS cannot stop, so under reduce-motion the dot sits still,
+ * 8% along the route (placed with offset-path, which inside an SVG uses its user units).
+ * Map tags and any SVG text must be drawn at a scale that keeps them at 13px or more.
  */
 import type { ReactNode } from 'react';
+import { useReducedMotion } from './motion';
 
-export function RouteLine({ d, viewBox, inkWidth = 13, roadWidth = 7, draw, dot, reduced, children, className }: {
+export function RouteLine({ d, viewBox, inkWidth = 13, roadWidth = 7, draw, dot, children, className }: {
     d: string;
     viewBox: string;
     inkWidth?: number;
     roadWidth?: number;
     draw?: boolean;
     dot?: { dur: string };
-    reduced?: boolean;
     children?: ReactNode;
     className?: string;
 }) {
+    const reduced = useReducedMotion();
     return (
         <svg viewBox={viewBox} className={className} aria-hidden="true" focusable="false">
             <path d={d} fill="none" stroke="var(--color-ink)" strokeWidth={inkWidth} strokeLinecap="round" />
@@ -51,13 +53,13 @@ export function Pin({ x, y, r = 12, finish }: { x: number; y: number; r?: number
 
 /** The label beside a pin: paper box, 2px ink border, mono text on one or two lines. */
 export function MapTag({ x, y, top, bottom }: { x: number; y: number; top: string; bottom?: string }) {
-    const width = Math.max(top.length, bottom?.length ?? 0) * 8.8 + 22;
-    const height = bottom ? 46 : 28;
+    const width = Math.max(top.length, bottom?.length ?? 0) * 10.4 + 24;
+    const height = bottom ? 56 : 32;
     return (
         <g>
             <rect x={x + 20} y={y - height / 2} width={width} height={height} rx="10" fill="var(--color-paper)" stroke="var(--color-ink)" strokeWidth="2" />
-            <text x={x + 31} y={bottom ? y - 4 : y + 5} fontFamily="var(--font-mono)" fontSize="14" fontWeight="600" fill="var(--color-ink)">{top}</text>
-            {bottom && <text x={x + 31} y={y + 14} fontFamily="var(--font-mono)" fontSize="13" fill="var(--color-muted)">{bottom}</text>}
+            <text x={x + 32} y={bottom ? y - 6 : y + 6} fontFamily="var(--font-mono)" fontSize="17" fontWeight="600" fill="var(--color-ink)">{top}</text>
+            {bottom && <text x={x + 32} y={y + 19} fontFamily="var(--font-mono)" fontSize="17" fill="var(--color-muted)">{bottom}</text>}
         </g>
     );
 }
