@@ -211,3 +211,7 @@ textarea.k-input { height: auto; min-height: 140px; padding: 12px 14px; line-hei
 .k-route-draw { stroke-dasharray: 1000; animation: k-draw 2.6s ease-out both; }
 .k-pin { transform-box: fill-box; transform-origin: center; animation: k-pop .5s ease-out both; }
 .k-mini { display: block; max-width: 100%; height: auto; }
+
+/* ── Register progress ──────────────────────────────────────────────── */
+.k-progress svg { display: block; width: 100%; height: auto; }
+.k-fill { animation: k-grow 1.8s ease-out both; }
