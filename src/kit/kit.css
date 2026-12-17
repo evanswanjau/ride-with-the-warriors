@@ -261,3 +261,19 @@ textarea.k-input { height: auto; min-height: 140px; padding: 12px 14px; line-hei
     display: inline-block; flex: none; width: 14px; height: 14px; border-radius: 50%;
     background: var(--color-road); border: 3px solid var(--color-ink); animation: k-pulse 1.2s ease-in-out infinite;
 }
+
+/* ── Giant type and contours ────────────────────────────────────────── */
+.k-tape {
+    position: absolute; left: 0; display: flex; white-space: nowrap; pointer-events: none;
+    font-family: var(--font-display); font-weight: 900; font-size: 112px; line-height: 1;
+    letter-spacing: -.03em; text-transform: uppercase;
+    color: transparent; -webkit-text-stroke: 2px var(--color-outline);
+    animation: k-tape 60s linear infinite;
+}
+.k-tape > span { padding-right: .3em; }
+.k-dark .k-tape { -webkit-text-stroke-color: var(--color-outline-dark); }
+.k-lines { position: absolute; left: -200px; top: 0; pointer-events: none; animation: k-drift 36s linear infinite alternate; }
+@media (max-width: 767px) {
+    .k-tape { font-size: 64px; -webkit-text-stroke-width: 1.5px; }
+    .k-lines { display: none; }
+}
