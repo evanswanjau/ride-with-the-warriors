@@ -57,7 +57,7 @@ const Layout = ({ children, registrationType, isFullWidth = false, maxWidth = 'm
 
     return (
         <div
-            className="relative flex min-h-screen flex-col overflow-x-hidden font-display antialiased"
+            className="relative flex min-h-screen flex-col overflow-x-hidden font-legacy-display antialiased"
             data-theme={theme}
             data-registration-type={registrationType}
             style={{ backgroundColor: 'var(--page-bg)', color: 'var(--text-1)' }}

@@ -40,7 +40,7 @@ export default defineConfig(({ mode }) => {
       preloadFonts(),
     ],
     test: {
-      include: ['src/**/*.test.ts'],
+      include: ['src/**/*.test.{ts,tsx}'],
     },
     server: {
       proxy: {
