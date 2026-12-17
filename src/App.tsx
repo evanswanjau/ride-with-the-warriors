@@ -45,6 +45,8 @@ const DonatePage = lazy(() => import('./pages/DonatePage'));
 const ResultsPage = lazy(() => import('./pages/ResultsPage'));
 const RaffleWinnersPage = lazy(() => import('./pages/RaffleWinnersPage'));
 const Recap2026Page = lazy(() => import('./pages/Recap2026Page'));
+// The Route kit page: development builds only, never in production.
+const KitPage = import.meta.env.MODE !== 'production' ? lazy(() => import('./kit/KitPage')) : null;
 
 const RouteFallback = () => <div className="min-h-screen" role="status" aria-label="Loading" />;
 
@@ -137,6 +139,8 @@ const App = () => {
 
         {/* Admin */}
         <Route path="/admin/*" element={<AdminPage />} />
+
+        {KitPage && <Route path="/__kit" element={<KitPage />} />}
       </Routes>
       </Suspense>
     </>
