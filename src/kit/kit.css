@@ -206,3 +206,8 @@ textarea.k-input { height: auto; min-height: 140px; padding: 12px 14px; line-hei
 .k-opt__title { font-family: var(--font-display); font-weight: 700; font-size: 15px; text-transform: uppercase; }
 .k-opt__text { font-size: 15px; color: var(--color-body-2); }
 .k-check { display: flex; gap: 14px; align-items: flex-start; min-height: 44px; padding: 11px 0; cursor: pointer; }
+
+/* ── Route line ─────────────────────────────────────────────────────── */
+.k-route-draw { stroke-dasharray: 1000; animation: k-draw 2.6s ease-out both; }
+.k-pin { transform-box: fill-box; transform-origin: center; animation: k-pop .5s ease-out both; }
+.k-mini { display: block; max-width: 100%; height: auto; }
