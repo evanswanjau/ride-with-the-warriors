@@ -171,3 +171,38 @@
     border: 2px dashed var(--color-slot-line); border-radius: 16px;
     font-size: 14px; text-align: center;
 }
+
+/* ── Inputs, option cards, checkbox rows ────────────────────────────── */
+.k-field { display: flex; flex-direction: column; gap: 6px; }
+.k-field > label { font-weight: 600; font-size: 15px; }
+.k-field > small { font-size: 14px; color: var(--color-muted); }
+.k-input {
+    width: 100%; height: 52px; padding: 0 14px;
+    background: var(--color-white); color: var(--color-ink);
+    border: 2px solid var(--color-ink); border-radius: var(--radius-input);
+    font: 17px/1.2 var(--font-sans);
+}
+textarea.k-input { height: auto; min-height: 140px; padding: 12px 14px; line-height: 1.45; }
+.k-select { position: relative; display: block; }
+.k-select > select { appearance: none; padding-right: 44px; }
+.k-select::after {
+    content: ""; position: absolute; right: 18px; top: 50%; width: 9px; height: 9px; margin-top: -7px;
+    border-right: 2.5px solid var(--color-ink); border-bottom: 2.5px solid var(--color-ink);
+    transform: rotate(45deg); pointer-events: none;
+}
+.k-field--err .k-input { border: 3px solid var(--color-error); padding: 0 13px; }
+.k-field--err > small { color: var(--color-error); font-weight: 600; }
+.k-error { margin: 0; color: var(--color-error); font-weight: 600; }
+
+.k-opt {
+    display: flex; gap: 14px; align-items: flex-start; padding: 16px;
+    background: var(--color-paper); color: var(--color-ink);
+    border: 2px solid var(--color-ink); border-radius: var(--radius-option);
+    cursor: pointer;
+}
+.k-opt--on { background: var(--color-white); box-shadow: 0 6px 0 var(--color-road); }
+.k-opt > input, .k-check > input { flex: none; width: 22px; height: 22px; margin: 3px 0 0; accent-color: var(--color-green); }
+.k-opt__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.k-opt__title { font-family: var(--font-display); font-weight: 700; font-size: 15px; text-transform: uppercase; }
+.k-opt__text { font-size: 15px; color: var(--color-body-2); }
+.k-check { display: flex; gap: 14px; align-items: flex-start; min-height: 44px; padding: 11px 0; cursor: pointer; }
