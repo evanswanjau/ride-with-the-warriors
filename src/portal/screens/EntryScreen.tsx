@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { QRCodeCanvas } from 'qrcode.react';
 import { ErrorNote, TagButton, TagLink } from '../../kit';
+import { mpesaPhone, mpesaPhoneProblem } from '../../register/fields';
 import { useAuth } from '../../context/AuthContext';
 import { usePortalData } from '../PortalData';
 import type { Entry, Rider } from '../types';
@@ -51,14 +52,21 @@ function BibCard({ entry, rider }: { entry: Entry; rider: Rider }) {
 function BikeHirePay({ bikeHireId, amount, onPaid }: { bikeHireId: string; amount: number; onPaid: () => void }) {
     const { apiFetch, account } = useAuth();
     const [phone, setPhone] = useState(account?.phone ? `0${account.phone.slice(3)}` : '');
-    const [state, setState] = useState<'idle' | 'sending' | 'waiting' | 'error'>('idle');
-    const [msg, setMsg] = useState('');
+    const [msg, setMsg] = useState(phone ? mpesaPhoneProblem(phone) : '');
+    const [state, setState] = useState<'idle' | 'sending' | 'waiting' | 'error'>(msg ? 'error' : 'idle');
+
+    const type = (value: string) => {
+        setPhone(value);
+        if (state === 'error') { setState('idle'); setMsg(''); }
+    };
 
     const pay = async (e: React.FormEvent) => {
         e.preventDefault();
+        const problem = mpesaPhoneProblem(phone);
+        if (problem) { setState('error'); setMsg(problem); return; }
         setState('sending');
         setMsg('');
-        const res = await apiFetch(`/me/bike-hire/${bikeHireId}/pay`, { method: 'POST', body: JSON.stringify({ phoneNumber: phone }) });
+        const res = await apiFetch(`/me/bike-hire/${bikeHireId}/pay`, { method: 'POST', body: JSON.stringify({ phoneNumber: mpesaPhone(phone) }) });
         if (!res.ok) {
             setState('error');
             setMsg(await errorMessage(res, 'Could not start the payment.'));
@@ -82,7 +90,7 @@ function BikeHirePay({ bikeHireId, amount, onPaid }: { bikeHireId: string; amoun
         <form className="k-field rp-bikepay" onSubmit={pay}>
             <label htmlFor={`mpesa-${bikeHireId}`}>M-Pesa number</label>
             <div className="rp-inline">
-                <input id={`mpesa-${bikeHireId}`} className="k-input" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} required />
+                <input id={`mpesa-${bikeHireId}`} className="k-input" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e => type(e.target.value)} required />
                 <TagButton type="submit" waiting={state === 'sending' || state === 'waiting'}>Pay {fmtKes(amount)}</TagButton>
             </div>
             {msg && <p className={state === 'error' ? 'k-error' : 'rp-sub'} role="status">{msg}</p>}

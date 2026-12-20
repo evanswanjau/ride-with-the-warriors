@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DraftRider, EventCircuit } from '../publicApi';
-import { idNumberOf, isIdNumber, childCategoriesOf, chosenHeader, CIVILIAN, isFamilyChild, EMPTY_RIDER, fieldsOf, hasMilitaryDetails, headerChange, isMilitaryDraft, isMpesaPhone, mpesaPhone, splitName, typesFor } from './fields';
+import { idNumberOf, isIdNumber, childCategoriesOf, chosenHeader, CIVILIAN, isFamilyChild, EMPTY_RIDER, fieldsOf, hasMilitaryDetails, headerChange, isMilitaryDraft, mpesaPhone, mpesaPhoneProblem, splitName, typesFor } from './fields';
 
 describe('fieldsOf', () => {
     const form = { ...EMPTY_RIDER, firstName: ' Jane ', lastName: 'Doe', phoneNumber: '0712 345 678', idNumber: '1234567', gender: 'female' };
@@ -33,8 +33,15 @@ describe('mpesaPhone', () => {
     it('turns local numbers into 254 numbers', () => {
         expect(mpesaPhone('0712 345 678')).toBe('254712345678');
         expect(mpesaPhone('+254112345678')).toBe('254112345678');
-        expect(isMpesaPhone(mpesaPhone('0712345678'))).toBe(true);
-        expect(isMpesaPhone(mpesaPhone('12345'))).toBe(false);
+        expect(mpesaPhone('712345678')).toBe('254712345678');
+        expect(mpesaPhone('110123456')).toBe('254110123456');
+    });
+    it('takes Safaricom numbers, and ranges not known to be another network', () => {
+        for (const p of ['0712345678', '712345678', '254110123456', '0757123456', '0768123456', '0744123456']) expect(mpesaPhoneProblem(p)).toBe('');
+        expect(mpesaPhoneProblem('12345')).toMatch(/Enter a Safaricom number/);
+    });
+    it('refuses Airtel, Telkom, Equitel and Faiba numbers', () => {
+        for (const p of ['0733123456', '0100123456', '756123456', '0762123456', '+254780123456', '0770123456', '0763123456', '0747123456']) expect(mpesaPhoneProblem(p)).toMatch(/someone else's/);
     });
 });
 

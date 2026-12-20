@@ -59,17 +59,31 @@ export function splitName(full: string, familyName: string): { firstName: string
     return { firstName: first, lastName: rest.join(' ') || familyName };
 }
 
-/** M-Pesa wants 2547XXXXXXXX. */
+/** M-Pesa wants 2547XXXXXXXX (or 2541XXXXXXXX): takes 07…, 7…, 254… and +254…. */
 export function mpesaPhone(raw: string): string {
     let p = raw.trim().replace(/\s+/g, '');
     if (p.startsWith('+')) p = p.slice(1);
     if (/^0[17]/.test(p)) p = `254${p.slice(1)}`;
+    else if (/^[17]\d{8}$/.test(p)) p = `254${p}`;
     return p;
 }
 
-export const isMpesaPhone = (p: string) => /^254[17]\d{8}$/.test(p);
+/**
+ * Ranges of Kenya's other networks, which cannot take an M-Pesa prompt: Airtel 100-106, 730-739,
+ * 750-756, 762, 780-789; Telkom 770-779; Equitel (Finserve) 124, 763-766; Faiba (Jamii) 747.
+ * Source: the Communications Authority of Kenya's numbering plan as published by the ITU
+ * (notice of 14 October 2020, https://www.itu.int/oth/T0202000070), compared with public prefix
+ * lists on 20 December 2026. A range that is new, unclear or held by anyone else is let through,
+ * so that no Safaricom customer is turned away.
+ */
+const OTHER_NETWORK = /^254(?:10[0-6]|124|73\d|747|75[0-6]|76[2-6]|77\d|78\d)/;
 
-export const MPESA_PHONE_HINT = 'Enter a Safaricom number, e.g. 0712345678 or 254712345678.';
+/** What is wrong with a number that is to get an M-Pesa prompt; '' when it can be used. */
+export function mpesaPhoneProblem(raw: string): string {
+    const p = mpesaPhone(raw);
+    if (!/^254[17]\d{8}$/.test(p)) return 'Enter a Safaricom number, e.g. 0712345678 or 254712345678.';
+    return OTHER_NETWORK.test(p) ? "M-Pesa needs a Safaricom number. You can use someone else's." : '';
+}
 
 /** The server's rule for a rider's phone: 07…, 01…, 254… or +254…, spaces allowed. */
 export const isKenyanPhone = (raw: string) => /^(?:254|\+254|0)?(7|1)\d{8}$/.test(raw.replace(/\s+/g, ''));
