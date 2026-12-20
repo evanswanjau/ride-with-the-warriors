@@ -85,13 +85,13 @@ const App = () => {
       <Suspense fallback={<RouteFallback />}>
       <Routes>
         {/* Public Pages */}
-        <Route path="/" element={<Layout isFullWidth><HomePage /></Layout>} />
+        <Route path="/" element={<Layout isFullWidth look27><HomePage /></Layout>} />
         <Route path="/military" element={<Navigate to="/military/register" replace />} />
-        <Route path="/about" element={<Layout isFullWidth><AboutUs /></Layout>} />
-        <Route path="/circuits" element={<Layout isFullWidth><Circuits /></Layout>} />
-        <Route path="/contact" element={<Layout isFullWidth><ContactUs /></Layout>} />
+        <Route path="/about" element={<Layout isFullWidth look27><AboutUs /></Layout>} />
+        <Route path="/circuits" element={<Layout isFullWidth look27><Circuits /></Layout>} />
+        <Route path="/contact" element={<Layout isFullWidth look27><ContactUs /></Layout>} />
         <Route path="/gallery" element={<Layout isFullWidth><Gallery /></Layout>} />
-        <Route path="/faqs" element={<Layout isFullWidth><Faqs /></Layout>} />
+        <Route path="/faqs" element={<Layout isFullWidth look27><Faqs /></Layout>} />
         <Route path="/donate" element={<FeatureRoute feature="donate"><DonatePage /></FeatureRoute>} />
         <Route path="/feedback" element={<FeedbackPage />} />
         <Route path="/results" element={<Layout isFullWidth><ResultsPage /></Layout>} />
@@ -112,7 +112,7 @@ const App = () => {
         </Route>
 
         {/* Registration: the form while the server says it is open, otherwise upcoming / closed / finished */}
-        <Route path="/register/notify" element={<NotifyPage />} />
+        <Route path="/register/notify" element={<Layout isFullWidth look27><NotifyPage /></Layout>} />
         <Route path="/register/*" element={<RegistrationFlow />} />
         <Route path="/military/register/*" element={<RegistrationFlow military />} />
         <Route path="/join/:token" element={<JoinPage />} />

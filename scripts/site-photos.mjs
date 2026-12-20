@@ -10,6 +10,7 @@ const RECAP = 8; // the most RecapPhotos shows
 
 const ids = new Set([
     ...[...highlights.matchAll(/photo2026\((\d+)/g)].map(m => `rwtw/2026/race-day/rwtw-2026-${m[1].padStart(3, '0')}`),
+    ...[...highlights.matchAll(/photo2026Album\('([^']+)'/g)].map(m => `rwtw/2026/${m[1]}`),
     ...[...highlights.matchAll(/photo2025\('([^']+)'/g)].map(m => ALBUM_2025 + m[1]),
     ...gallery.photos.map(p => p.publicId).filter(id => id.startsWith(ALBUM_2025) && /-(individual|team)$/.test(id)),
 ]);

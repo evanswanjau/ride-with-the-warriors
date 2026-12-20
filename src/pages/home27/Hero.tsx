@@ -3,20 +3,14 @@
  * Evans on 20 December 2026; he then chose Unbounded over the stencil font.
  * The menu on top of it is SiteHeader27.
  */
-import { Fragment } from 'react';
 import Countdown from '../../components/common/Countdown';
 import { heroCta } from '../../config/cta';
 import { HERO_HIGHLIGHT, highlightImgProps } from '../../data/highlights';
 import { useCurrentEvent } from '../../hooks/useCurrentEvent';
 import { useEdition } from '../../hooks/useEdition';
 import { TagLink, TextLink } from '../../kit';
+import { RankStripes, Tape } from '../page27/parts';
 import './hero.css';
-
-const RankStripes = () => (
-    <svg width="54" height="50" viewBox="0 0 54 50" aria-hidden="true" className="h27-rank">
-        {[4, 20, 36].map((y) => <path key={y} d={`M4 ${y + 10} L27 ${y} L50 ${y + 10}`} />)}
-    </svg>
-);
 
 const Hero = () => {
     const edition = useEdition();
@@ -54,14 +48,7 @@ const Hero = () => {
 
             <Countdown className="h27-count" />
 
-            <div className="h27-tape">
-                {strip.map((s, i) => (
-                    <Fragment key={s}>
-                        {i > 0 && <span aria-hidden="true" className="h27-slash">///</span>}
-                        <span>{s}</span>
-                    </Fragment>
-                ))}
-            </div>
+            <Tape items={strip} />
         </section>
     );
 };
