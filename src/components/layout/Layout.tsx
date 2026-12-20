@@ -52,14 +52,14 @@ interface LayoutProps {
     registrationType?: string;
     isFullWidth?: boolean;
     maxWidth?: string;
+    /** The 2027 menu and footer. Pages still in the 2026 look leave it off. */
+    look27?: boolean;
 }
 
-const Layout = ({ children, registrationType, isFullWidth = false, maxWidth = 'max-w-6xl' }: LayoutProps) => {
+const Layout = ({ children, registrationType, isFullWidth = false, maxWidth = 'max-w-6xl', look27 = false }: LayoutProps) => {
     const theme = useTheme();
     const location = useLocation();
     const feedbackPrompt = useFeedbackPrompt(location.pathname);
-    // Home is the first page in the 2027 look; the rest keep the old menu and footer until they move.
-    const look27 = location.pathname === '/';
 
     return (
         <div

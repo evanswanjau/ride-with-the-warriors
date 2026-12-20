@@ -47,6 +47,19 @@ const photo2026 = (n: number, alt: string, crop = CROP_TILE): Highlight => {
     };
 };
 
+/** A 2026 gallery photo from an album without the photographer's frame and logo: no crop. */
+const photo2026Album = (path: string, alt: string): Highlight => {
+    const img = galleryImage(`rwtw/2026/${path}`);
+    return {
+        year: 2026,
+        src: cloudinaryHighlightUrl(img.publicId, 1200, 'c_limit'),
+        srcSet: WIDTHS.map(w => `${cloudinaryHighlightUrl(img.publicId, w, 'c_limit')} ${w}w`).join(', '),
+        alt,
+        width: img.width,
+        height: img.height,
+    };
+};
+
 const ALBUM_2025 = 'rwtw/2025/ride-with-the-warriors-2025/';
 
 const photo2025 = (file: string, alt: string): Highlight => {
@@ -79,6 +92,18 @@ export const HOME27 = {
         photo2025('296a0113-31-min', 'Children in helmets lining up to start'),
         photo2026(18, 'Riders in race kit clapping in the crowd'),
     ],
+};
+
+/** The other 2027 public pages. Alt texts carry no year. */
+export const PAGES27 = {
+    paratroopers: photo2026(116, 'Two KDF Airborne paratroopers under green and white canopies'),
+    together: photo2026Album('podium-medals/8c3a0264', 'Soldiers and riders posing together with their medals'),
+    history: photo2025('whatsapp-image-2026-01-28-at-10-45-50', 'Three riders smiling at the start line'),
+    startLine: photo2026Album('circuit-races/dsc08613', 'Riders lined up shoulder to shoulder at the start'),
+    peloton: photo2026Album('circuit-races/8c3a9301', 'A group of riders rounding a bend together'),
+    valley: photo2026Album('circuit-races/8c3a9244', 'Riders on a long road through the valley'),
+    smiles: photo2026Album('circuit-races/dsc-9104', 'Riders smiling on their bikes at the start'),
+    medal: photo2026Album('podium-medals/8c3a0293', 'A laughing rider with a medal beside a soldier'),
 };
 
 /** Photos for the kit page (src/kit/KitPage.tsx). */

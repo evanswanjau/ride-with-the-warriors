@@ -1,0 +1,137 @@
+/* The 2027 public pages other than Home. Phone first; desktop from 1024px. Colours and fonts are kit tokens. */
+
+/* Page top */
+.p27-hero { position: relative; overflow: hidden; isolation: isolate; display: flex; flex-direction: column; background: var(--color-deep); }
+.p27-hero p { margin: 0; }
+.p27-photo { position: absolute; z-index: -1; inset: 0 0 auto; height: 88vw; }
+.p27-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.p27-photo::after {
+    content: ""; position: absolute; inset: 0;
+    background:
+        linear-gradient(180deg, color-mix(in srgb, var(--color-deep) 80%, transparent) 0, transparent 34%),
+        linear-gradient(180deg, transparent 45%, color-mix(in srgb, var(--color-deep) 85%, transparent) 82%, var(--color-deep) 99%);
+}
+.p27-hero__in { padding: 66vw 20px 32px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+.p27-hero__text { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
+.p27-lead { max-width: 46ch; }
+.p27-hero--aside { min-height: 100svh; }
+.p27-hero--aside .p27-photo { height: 64vw; }
+.p27-hero--aside .p27-hero__in { padding-top: 44vw; }
+.p27-aside > .k-card, .p27-aside form { display: flex; flex-direction: column; gap: 18px; }
+.p27-aside .k-eye { color: var(--color-green); }
+.p27-aside .k-link { color: var(--color-ink); }
+.p27-hero .p27-date { font-family: var(--font-display); font-weight: 900; font-size: clamp(30px, 9.4vw, 42px); line-height: 1.02; margin-top: 6px; letter-spacing: -.04em; text-transform: uppercase; color: var(--color-green); }
+
+/* Half photo, half text. `--flip` puts the photo on the right. */
+.p27-half { scroll-margin-top: 70px; }
+.p27-half > img { display: block; width: 100%; height: auto; aspect-ratio: 5 / 4; object-fit: cover; background: var(--color-slot); }
+.p27-half > .h27-stack { padding: 32px 20px 56px; }
+
+/* Circuit facts */
+.p27-facts { margin: 0; display: grid; gap: 14px; }
+.p27-facts div { padding-top: 12px; border-top: 1.5px solid currentColor; }
+.p27-facts dt { font-family: var(--font-mono); font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.p27-facts dd { margin: 2px 0 0; font-weight: 600; }
+.p27-km { display: flex; align-items: baseline; gap: 8px; font-family: var(--font-mono); font-size: 16px; font-weight: 600; text-transform: uppercase; }
+.p27-km b { font-family: var(--font-display); font-weight: 900; font-size: 84px; line-height: .95; letter-spacing: -.05em; color: var(--color-green); }
+.k-dark .p27-km b { color: var(--color-road); }
+
+/* Numbered cards */
+.p27-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.p27-cards li { display: flex; flex-direction: column; gap: 10px; }
+.p27-cards b { font-family: var(--font-display); font-weight: 900; font-size: 30px; line-height: 1; color: var(--color-green); }
+.p27-cards h3 + p { font-size: 17px; }
+
+/* Big numbers on dark */
+.p27-nums { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 24px 20px; }
+.p27-nums div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.p27-nums dd { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: 32px; line-height: 1.1; letter-spacing: -.04em; white-space: nowrap; color: var(--color-road); }
+.p27-nums dt { font-family: var(--font-mono); font-size: 13px; text-transform: uppercase; color: var(--color-sage); }
+.p27-theme { padding-bottom: 120px; }
+
+/* Questions */
+.p27-faq { scroll-margin-top: 80px; display: grid; gap: 20px; }
+.p27-faq + .p27-faq { margin-top: 56px; }
+.p27-faq details { border-bottom: 2px solid currentColor; }
+.p27-faq details:first-child { border-top: 2px solid currentColor; }
+.p27-faq summary {
+    display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 60px; padding: 12px 0;
+    list-style: none; cursor: pointer; font-weight: 600;
+}
+.p27-faq summary::-webkit-details-marker { display: none; }
+.p27-faq summary::after { content: "+"; flex: none; font-family: var(--font-display); font-weight: 900; font-size: 24px; line-height: 1; color: var(--color-green); }
+.p27-faq details[open] summary::after { content: "\2212"; }
+.p27-faq details p { max-width: 62ch; padding-bottom: 20px; }
+.k-dark .p27-faq summary::after { color: var(--color-road); }
+
+/* Contact */
+.p27-contact { display: grid; gap: 32px; }
+.p27-ways { list-style: none; margin: 0; padding: 0; }
+.p27-ways li { padding: 16px 0 10px; border-bottom: 2px solid var(--color-ink); }
+.p27-ways li:first-child { border-top: 2px solid var(--color-ink); }
+.p27-ways a { display: flex; align-items: center; min-height: 44px; font-weight: 600; overflow-wrap: anywhere; }
+.p27-ways a:hover { text-decoration: underline; }
+.p27-ways a.p27-tel { font-family: var(--font-display); font-weight: 900; font-size: 26px; letter-spacing: -.03em; white-space: nowrap; }
+.p27-form { display: grid; gap: 18px; }
+.p27-pair { display: grid; gap: 18px; }
+.p27-map { position: relative; display: flow-root; }
+.p27-map iframe { display: block; width: 100%; height: 380px; border: 0; }
+.p27-map .k-card { margin: 20px 20px 40px; }
+
+@media (max-width: 359px) { .p27-aside .k-tag { padding: 0 10px; gap: 10px; font-size: 13px; } }
+
+/* Long words such as REGISTRATION must fit the narrowest phones. */
+@media (max-width: 599px) { .p27-hero .k-h-hero { font-size: min(9.4vw, 42px); } }
+
+@media (min-width: 600px) {
+    .p27-cards, .p27-pair { grid-template-columns: 1fr 1fr; }
+    .p27-facts { grid-template-columns: 1fr 1fr; gap: 18px 24px; }
+    .p27-facts .p27-wide { grid-column: 1 / -1; }
+}
+
+@media (min-width: 600px) and (max-width: 1023px) {
+    .p27-photo, .p27-hero--aside .p27-photo { height: 56vw; }
+    .p27-hero__in, .p27-hero--aside .p27-hero__in { padding: 38vw 40px 40px; }
+    .p27-half > img { aspect-ratio: 16 / 9; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+    .p27-hero__in, .p27-hero--aside .p27-hero__in { padding-inline: 60px; }
+    .p27-half > .h27-stack { padding-inline: 60px; }
+    .p27-map .k-card { margin-inline: 60px; }
+}
+
+@media (min-width: 1024px) {
+    .p27-hero { --side: clamp(40px, 4.7vw, 120px); min-height: clamp(520px, 42vw, 760px); }
+    .p27-photo, .p27-hero--aside .p27-photo { inset: 0 0 0 auto; width: 70%; height: auto; }
+    .p27-photo::after {
+        background:
+            linear-gradient(90deg, var(--color-deep) 0, color-mix(in srgb, var(--color-deep) 72%, transparent) 26%, transparent 62%),
+            linear-gradient(180deg, color-mix(in srgb, var(--color-deep) 55%, transparent) 0, transparent 26%);
+    }
+    .p27-hero__in, .p27-hero--aside .p27-hero__in { flex: 1; align-content: center; padding: 130px var(--side) 56px; }
+    .p27-hero__text { max-width: 640px; gap: 20px; }
+    .p27-hero .k-h-hero { font-size: clamp(48px, 4.4vw, 80px); }
+    .p27-hero--aside { min-height: max(700px, 100svh); }
+    .p27-hero--aside .p27-hero__in { grid-template-columns: minmax(0, 1fr) 440px; align-items: center; gap: 64px; }
+    .p27-aside > .k-card { padding: 32px; }
+
+    .p27-half { display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
+    .p27-half > img { height: 100%; min-height: 560px; aspect-ratio: auto; }
+    .p27-half--flip > img { order: 1; }
+    .p27-half > .h27-stack { width: 100%; max-width: 640px; padding: 64px 60px; gap: 22px; }
+    .p27-half--flip > .h27-stack { justify-self: end; }
+
+    .p27-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .p27-cards--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .p27-nums { gap: 32px 48px; flex: none; }
+    .p27-nums dd { font-size: 48px; }
+    .p27-theme { padding-bottom: 190px; }
+    .p27-theme .h27-stack { max-width: 580px; }
+
+    .p27-faq { grid-template-columns: 340px minmax(0, 1fr); gap: 60px; }
+    .p27-faq + .p27-faq { margin-top: 88px; }
+    .p27-contact { grid-template-columns: 400px minmax(0, 1fr); gap: 72px; align-items: start; }
+    .p27-contact > .k-card { padding: 34px; }
+    .p27-map iframe { height: 460px; }
+    .p27-map .k-card { position: absolute; right: max(60px, calc(50% - 580px)); top: 50%; transform: translateY(-50%); margin: 0; width: 400px; }
+}

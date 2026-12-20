@@ -9,8 +9,8 @@ import { publicUrl } from '../config/site';
 const metaFor = (name: string): Record<string, { title: string, description: string }> => ({
     '/': { title: 'Home', description: `Join ${name}, a premier multi-national cycling event. Experience the Blitz, Recon, Corporate Challenge, and Family Fun circuits.` },
     [ARCHIVE.recap]: { title: `${PAST_EDITION.year} Highlights`, description: `Photos, results and raffle winners from the ${PAST_EDITION.ordinal} Ride With The Warriors, ${PAST_EDITION.dateLabel}.` },
-    '/about': { title: 'About Us', description: 'Learn about the history, pillars, and mission of Ride With The Warriors. Ride with honour, supporting the widows of our fallen heroes.' },
-    '/circuits': { title: 'Participants', description: `Explore the different race categories and participant lists for ${name}.` },
+    '/about': { title: 'About Us', description: 'The story of Ride With The Warriors, the KDF Airborne Fraternity cycling event for soldiers\' mental health.' },
+    '/circuits': { title: 'Circuits', description: `The four routes of ${name}: 120, 60, 30 and 5 km, with start times and fees.` },
     '/sponsors': { title: 'Sponsors', description: 'Discover the partners and sponsors making Ride With The Warriors possible.' },
     '/contact': { title: 'Contact Us', description: 'Get in touch with the Ride With The Warriors support team for any inquiries or assistance.' },
     '/gallery': { title: 'Gallery', description: 'View incredible photos and highlights from previous Ride With The Warriors events.' },
@@ -29,7 +29,7 @@ const PageTitle = () => {
     const metaMap = metaFor(BRAND_NAME);
 
     let title = BRAND_NAME;
-    let description = 'A premier multi-national cycling event uniting civilians and soldiers — riding with honour, supporting the widows of our fallen heroes.';
+    let description = 'A cycling event uniting civilians and soldiers, riding for soldiers\' mental health.';
 
     // Home page — brand name only
     if (path === '/') {

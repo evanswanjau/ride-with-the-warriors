@@ -15,6 +15,7 @@ import { HOME27, highlightImgProps } from '../../data/highlights';
 import { useCurrentEvent } from '../../hooks/useCurrentEvent';
 import { useEdition } from '../../hooks/useEdition';
 import { BibCard, Card, Chip, Contours, Eyebrow, GiantType, Headline, MiniRoute, Photo, PhotoStrip, Section, TagLink, TextLink } from '../../kit';
+import { ROUTES } from './routes';
 import './home27.css';
 
 /** "10 February YYYY" as "10 Feb". */
@@ -62,13 +63,6 @@ export function Why() {
     );
 }
 
-const ROUTES = [
-    { photo: HOME27.blitz, pos: '50% 22%', km: '120', name: 'Blitz Circuit', kind: 'Competitive', via: 'Ulinzi · Kibiko · Kimuka · Enkang Sidai · back', d: 'M10 44 L44 34 L70 40 L104 16 L138 26 L172 8 L210 18' },
-    { photo: HOME27.recon, pos: '50% 12%', km: '60', name: 'Recon Circuit', kind: 'Competitive', via: 'Ulinzi · Kibiko · Kimuka · back', d: 'M10 44 L50 36 L84 40 L120 22 L160 28 L210 14' },
-    { photo: HOME27.corporate, pos: '50% 20%', km: '30', name: 'Corporate Challenge', kind: 'Non-competitive', via: "Ulinzi · Galleria · Lang'ata Road · Ebul Bul · back", d: 'M10 44 L60 40 L100 42 L150 32 L210 34' },
-    { photo: HOME27.family, pos: '50% 40%', km: '5', name: 'Family Fun Ride', kind: 'Leisure', via: 'Inside Ulinzi Sports Complex', d: 'M10 44 C60 6 160 6 210 44' },
-];
-
 export function Routes() {
     return (
         <Section tone="dark" className="h27-routes" label="The four routes">
@@ -86,11 +80,11 @@ export function Routes() {
                             <h3>{r.name}</h3>
                             <div><Chip>{r.kind}</Chip></div>
                             <p className="h27-via">{r.via}</p>
-                            <p className="h27-more"><TextLink to="/circuits" aria-label={`Learn more about the ${r.name}`}>Learn more</TextLink></p>
+                            <p className="h27-more"><TextLink to={`/circuits#${r.id}`} aria-label={`Learn more about the ${r.name}`}>Learn more</TextLink></p>
                         </Card>
                     ))}
                 </div>
-                <p className="h27-note">Riding with a disability? <TextLink to="/contact">Tell us what you need.</TextLink></p>
+                <p className="h27-note">Riding with a disability? <TextLink to="/contact?subject=access">Tell us what you need.</TextLink></p>
             </div>
         </Section>
     );
@@ -194,7 +188,7 @@ export function Give() {
                     <div><Eyebrow>Official safety partner</Eyebrow><h3>Flying Doctors Society of Africa</h3><p>Air rescue cover for riders. We recommend it.</p></div>
                     <a className="k-tag k-tag--line" href="https://forms.office.com/r/HUT4VV2juN" target="_blank" rel="noopener noreferrer">Enrol now</a>
                 </Card>
-                <div className="h27-head h27-partners"><Eyebrow>Our sponsors and partners</Eyebrow><TextLink to="/contact">Become a partner</TextLink></div>
+                <div className="h27-head h27-partners"><Eyebrow>Our sponsors and partners</Eyebrow><TextLink to="/contact?subject=partner">Become a partner</TextLink></div>
                 <ul className="h27-logos">
                     {PARTNERS.map((p) => <li key={p.name}><img src={p.src} alt={p.name} loading="lazy" decoding="async" /></li>)}
                 </ul>
