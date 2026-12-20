@@ -61,8 +61,8 @@ const DonatePage = () => {
                 setCustomAmount(urlAmount);
                 setIsCustom(true);
             }
-        } else {
-            // Default to 100 if no amount in URL
+        } else if (!isCustom) {
+            // Default to 100 if no amount in URL, unless the donor is typing their own
             setAmount('100');
             setIsCustom(false);
             setCustomAmount('');
