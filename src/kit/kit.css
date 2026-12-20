@@ -300,3 +300,32 @@ textarea.k-input { height: auto; min-height: 140px; padding: 12px 14px; line-hei
 .k-progress__labels { display: flex; justify-content: space-between; margin-top: 2px; }
 .k-progress__label { font-family: var(--font-mono); font-size: 13px; color: var(--color-muted); }
 .k-progress__label--on { color: var(--color-ink); font-weight: 600; }
+
+
+/* ── Sheet: from the bottom on phones, centred on desktop ───────────── */
+@keyframes k-up { from { transform: translateY(30px); opacity: 0; } }
+.k-scrim {
+    position: fixed; inset: 0; z-index: 200; display: flex; align-items: flex-end; justify-content: center;
+    background: color-mix(in srgb, var(--color-deep) 72%, transparent);
+}
+.k-sheet {
+    display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 560px; max-height: 90dvh; overflow-y: auto;
+    padding: 18px 20px calc(26px + env(safe-area-inset-bottom, 0px));
+    background: var(--color-paper); border: 2px solid var(--color-ink); border-bottom: 0;
+    border-radius: 24px 24px 0 0; outline: none; animation: k-up .2s ease-out;
+}
+.k-sheet p { margin: 0; }
+.k-sheet__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.k-sheet__title {
+    margin: 0; padding-top: 9px; font-family: var(--font-display); font-weight: 900; font-size: 20px; line-height: 1.15;
+    letter-spacing: -.02em; text-transform: uppercase; overflow-wrap: anywhere;
+}
+.k-sheet__close {
+    flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+    background: none; border: 2px solid var(--color-ink); border-radius: var(--radius-tag-sm); color: var(--color-ink); cursor: pointer;
+}
+@media (min-width: 768px) {
+    .k-scrim { align-items: center; padding: 24px; }
+    .k-sheet { max-width: 500px; padding: 24px 26px 32px; border-bottom: 2px solid var(--color-ink); border-radius: var(--radius-card); font-size: 17px; }
+    .k-sheet__title { font-size: 23px; }
+}

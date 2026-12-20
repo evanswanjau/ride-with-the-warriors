@@ -3,11 +3,14 @@ import { useNavigate, useParams, Navigate, useLocation } from 'react-router-dom'
 import Layout from '../components/layout/Layout';
 import RaffleDetailsForm from '../components/raffle/RaffleDetailsForm';
 import RaffleReview from '../components/raffle/RaffleReview';
-import ProgressBar from '../components/layout/ProgressBar';
 import { API_BASE_URL } from '../config';
 import { authHeaders } from '../auth/session';
 import { getStoredReferralCode } from '../utils/referral';
-
+import { useCurrentEvent } from '../hooks/useCurrentEvent';
+import { RouteProgress } from '../kit';
+import { kes } from '../register/fields';
+import { Top27 } from '../register/Frame27';
+import { StepFooter } from '../register/ui';
 
 const RafflePage = () => {
     const { stepId } = useParams();
@@ -15,6 +18,8 @@ const RafflePage = () => {
     const navigate = useNavigate();
 
     const location = useLocation();
+    // EventGate (App.tsx) shows this page only once the event has loaded.
+    const price = useCurrentEvent().event?.rafflePrice ?? 0;
 
     // Check if a referral code was captured from the URL
     const storedRef = getStoredReferralCode();
@@ -112,35 +117,37 @@ const RafflePage = () => {
 
     if (step < 1 || step > 2) return <Navigate to="/raffle/step/1" replace />;
 
-    return (
-        <Layout maxWidth="max-w-5xl">
-            <ProgressBar
-                currentStep={step}
-                stepTitle={step === 1 ? 'DETAILS' : 'REVIEW'}
-                labels={['DETAILS', 'REVIEW']}
-                onStepClick={(s: number) => navigate(`/raffle/step/${s}`)}
-            />
+    const count = parseInt(formData.quantity) || 1;
 
-            {/* Step Content */}
-            {step === 1 && (
-                <RaffleDetailsForm
-                    data={formData}
-                    onChange={setFormData}
-                    onNext={handleNext}
-                    errors={errors}
-                    hasStoredRef={!!storedRef}
+    return (
+        <Layout isFullWidth look27>
+            <div className="k-root r27">
+                <Top27
+                    eyebrow={`Raffle · Step ${step} of 2`}
+                    title={step === 1 ? 'Raffle Tickets' : 'Check Your Entry'}
+                    lead={step === 1
+                        ? "Raffle money supports soldiers' mental health."
+                        : <>Check the details, then pay with <span className="k-nowrap">M-Pesa</span>.</>}
+                >
+                    <RouteProgress step={step === 1 ? 1 : 2} labels={['Details', 'Review']} onStep={n => navigate(`/raffle/step/${n}`)} />
+                </Top27>
+                <div className="r27-body">
+                    <div className="r27-in">
+                        {step === 1
+                            ? <RaffleDetailsForm data={formData} onChange={setFormData} errors={errors} price={price} hasStoredRef={!!storedRef} />
+                            : <RaffleReview data={formData} price={price} error={submitError} unpaidEmail={unpaidEmail} />}
+                    </div>
+                </div>
+                <StepFooter
+                    summary={`${count} ${count === 1 ? 'ticket' : 'tickets'}`}
+                    total={kes(count * price)}
+                    onBack={step === 2 ? handleBack : undefined}
+                    next={step === 1 ? handleNext : handleSubmit}
+                    nextLabel={step === 1 ? 'Continue' : 'Confirm & pay'}
+                    busy={isSubmitting}
+                    busyLabel="Processing…"
                 />
-            )}
-            {step === 2 && (
-                <RaffleReview
-                    data={formData}
-                    onBack={handleBack}
-                    onSubmit={handleSubmit}
-                    isSubmitting={isSubmitting}
-                    error={submitError}
-                    unpaidEmail={unpaidEmail}
-                />
-            )}
+            </div>
         </Layout>
     );
 };

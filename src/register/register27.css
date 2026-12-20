@@ -77,6 +77,26 @@ div:has(> main .r27) { overflow-x: clip; }
 .r27 .k-bar > .k-tag { order: 2; min-height: 54px; padding: 0 16px 0 12px; gap: 10px; font-size: 14px; }
 .r27 .k-bar:not(:has(.k-bar__back)) > .k-tag { grid-column: 1 / -1; }
 
+/* Raffle: ticket count, gender pair, review rows */
+.r27-count { display: grid; grid-template-columns: 52px 76px 52px; }
+.r27-count > button { height: 52px; padding: 0; border: 2px solid var(--color-ink); background: var(--color-paper); color: var(--color-ink); font: 900 22px/1 var(--font-display); cursor: pointer; }
+.r27-count > button:first-child { border-right: 0; border-radius: var(--radius-input) 0 0 var(--radius-input); }
+.r27-count > button:last-child { border-left: 0; border-radius: 0 var(--radius-input) var(--radius-input) 0; }
+.r27-count > button:disabled { color: var(--color-slot-line); cursor: default; }
+.r27-count > :focus-visible { position: relative; z-index: 1; }
+.r27-count > .k-input { padding: 0 4px; border-radius: 0; text-align: center; font: 900 18px/1 var(--font-display); appearance: textfield; -moz-appearance: textfield; }
+.r27-count > .k-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.r27 .k-input { scroll-margin: 130px 0 190px; }
+.r27-opts--pair { grid-template-columns: 1fr 1fr; gap: 14px 12px; }
+.r27-opts--pair > .k-opt { align-items: center; padding: 14px; gap: 12px; }
+.r27-opts--pair input { margin: 0; }
+.r27-inline { font-weight: 600; text-decoration: underline 3px var(--color-road); text-underline-offset: 4px; }
+.r27-dl { margin: 0; }
+.r27-dl > div { display: grid; gap: 0 16px; padding: 10px 16px; }
+.r27-dl > div + div { border-top: 1.5px solid var(--color-ink); }
+.r27-dl dt { font-size: 15px; color: var(--color-muted); }
+.r27-dl dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+
 /* Payment */
 .r27-narrow .r27-in { max-width: 600px; }
 .r27-pay { display: flex; flex-direction: column; gap: 20px; }
@@ -99,6 +119,7 @@ div:has(> main .r27) { overflow-x: clip; }
 .r27-fdsa .r27-actions { grid-column: 1 / -1; }
 
 @media (min-width: 600px) {
+    .r27-dl > div { grid-template-columns: 180px minmax(0, 1fr); align-items: baseline; }
     .r27-fields, .r27-opts--two { grid-template-columns: 1fr 1fr; }
 }
 @media (min-width: 768px) {

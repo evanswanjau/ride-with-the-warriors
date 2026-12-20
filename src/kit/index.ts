@@ -11,6 +11,7 @@ export { RouteProgress } from './Progress';
 export { BibTag, BibCard } from './Bib';
 export { LiveTag } from './LiveTag';
 export { BottomBar } from './BottomBar';
+export { Sheet } from './Sheet';
 export { WaitDot } from './WaitDot';
 export { GiantType } from './GiantType';
 export { Contours } from './Contours';

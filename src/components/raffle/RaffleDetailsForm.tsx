@@ -1,247 +1,102 @@
-import { AiOutlineArrowRight, AiOutlineCheckCircle } from 'react-icons/ai';
-import RegistrationStepLayout, { REG_INPUT_CLASSES, REG_LABEL_CLASSES } from '../registration/ui/RegistrationStepLayout';
+import { useEffect, useRef } from 'react';
+import { CheckRow, TextField } from '../../kit';
+import { kes } from '../../register/fields';
+import { Card, Choice } from '../../register/ui';
+
+interface RaffleDetails {
+    firstName: string;
+    lastName: string;
+    email: string;
+    phoneNumber: string;
+    idNumber: string;
+    gender: string;
+    quantity: string;
+    acceptedTerms: boolean;
+    referralCode: string;
+}
 
 interface RaffleDetailsFormProps {
-    data: {
-        firstName: string;
-        lastName: string;
-        email: string;
-        phoneNumber: string;
-        idNumber: string;
-        gender: string;
-        quantity: string;
-        acceptedTerms: boolean;
-        referralCode: string;
-    };
-    onChange: (data: RaffleDetailsFormProps['data']) => void;
-    onNext: () => void;
+    data: RaffleDetails;
+    onChange: (data: RaffleDetails) => void;
     errors: Record<string, string>;
+    /** One ticket, from the event the server sends. */
+    price: number;
     hasStoredRef?: boolean;
 }
 
-const RaffleDetailsForm = ({ data, onChange, onNext, errors, hasStoredRef = false }: RaffleDetailsFormProps) => {
-    const handleInputChange = (field: string, value: string) => {
-        onChange({ ...data, [field]: value });
-    };
+/** Step 1: how many tickets, and who they are for. */
+const RaffleDetailsForm = ({ data, onChange, errors, price, hasStoredRef = false }: RaffleDetailsFormProps) => {
+    const box = useRef<HTMLDivElement>(null);
+    const set = (field: keyof RaffleDetails) => (value: string) => onChange({ ...data, [field]: value });
 
-    const inputClass = (field: string) =>
-        `${REG_INPUT_CLASSES} ${errors[field] ? '!border-red-500 focus:!ring-red-500' : ''}`;
+    // The button pressed is at the bottom of the screen; the first thing to fix may be far above it.
+    useEffect(() => {
+        if (Object.keys(errors).length) box.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    }, [errors]);
 
-    const Footer = (
-        <div className="flex justify-end w-full">
-            <button
-                onClick={onNext}
-                className="group relative flex items-center justify-center gap-3 bg-primary hover:bg-primary-lt text-white px-10 py-4 font-black transition-all hover:gap-5"
-                type="button"
-                style={{
-                    fontFamily: "'Barlow Condensed', sans-serif",
-                    letterSpacing: '0.15em',
-                    clipPath: 'polygon(0 0, calc(100% - 15px) 0, 100% 15px, 100% 100%, 15% 100%, 0 calc(100% - 15px))'
-                }}
-            >
-                CONTINUE
-                <AiOutlineArrowRight className="text-xl" />
-            </button>
-        </div>
-    );
+    const count = parseInt(data.quantity) || 1;
 
     return (
-        <RegistrationStepLayout
-            stepLabel="DETAILS"
-            title="RAFFLE ENTRY"
-            subtitle="Please provide your information to enter the raffle."
-            footer={Footer}
-        >
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
-                {/* First Name */}
-                <div className="flex flex-col gap-1.5">
-                    <label className={REG_LABEL_CLASSES}>
-                        First Name <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                        className={inputClass('firstName')}
-                        placeholder="John"
-                        type="text"
-                        value={data.firstName}
-                        onChange={(e) => handleInputChange('firstName', e.target.value)}
-                    />
-                    {errors.firstName && <span className="text-red-500 text-[10px] font-bold uppercase tracking-wider mt-1">{errors.firstName}</span>}
-                </div>
-
-                {/* Last Name */}
-                <div className="flex flex-col gap-1.5">
-                    <label className={REG_LABEL_CLASSES}>
-                        Last Name <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                        className={inputClass('lastName')}
-                        placeholder="Doe"
-                        type="text"
-                        value={data.lastName}
-                        onChange={(e) => handleInputChange('lastName', e.target.value)}
-                    />
-                    {errors.lastName && <span className="text-red-500 text-[10px] font-bold uppercase tracking-wider mt-1">{errors.lastName}</span>}
-                </div>
-
-                {/* Email */}
-                <div className="flex flex-col gap-1.5">
-                    <label className={REG_LABEL_CLASSES}>
-                        Email Address <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                        className={inputClass('email')}
-                        placeholder="john@example.com"
-                        type="email"
-                        value={data.email}
-                        onChange={(e) => handleInputChange('email', e.target.value)}
-                    />
-                    {errors.email && <span className="text-red-500 text-[10px] font-bold uppercase tracking-wider mt-1">{errors.email}</span>}
-                </div>
-
-                {/* Phone */}
-                <div className="flex flex-col gap-1.5">
-                    <label className={REG_LABEL_CLASSES}>
-                        Phone Number <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                        className={inputClass('phoneNumber')}
-                        placeholder="0712 345 678"
-                        type="tel"
-                        value={data.phoneNumber}
-                        onChange={(e) => handleInputChange('phoneNumber', e.target.value)}
-                    />
-                    {errors.phoneNumber && <span className="text-red-500 text-[10px] font-bold uppercase tracking-wider mt-1">{errors.phoneNumber}</span>}
-                </div>
-
-                {/* ID Number */}
-                <div className="flex flex-col gap-1.5">
-                    <label className={REG_LABEL_CLASSES}>
-                        National ID / Passport <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                        className={inputClass('idNumber')}
-                        placeholder="12345678"
-                        type="text"
-                        value={data.idNumber}
-                        onChange={(e) => handleInputChange('idNumber', e.target.value)}
-                    />
-                    {errors.idNumber && <span className="text-red-500 text-[10px] font-bold uppercase tracking-wider mt-1">{errors.idNumber}</span>}
-                </div>
-
-                {/* Gender */}
-                <div className="flex flex-col gap-1.5">
-                    <label className={REG_LABEL_CLASSES}>
-                        Gender <span className="text-red-500">*</span>
-                    </label>
-                    <div className="flex gap-4 items-center h-[46px]">
-                        {['male', 'female'].map((g) => (
-                            <button
-                                key={g}
-                                type="button"
-                                onClick={() => onChange({ ...data, gender: g })}
-                                className={`flex-1 h-full font-bold text-xs uppercase tracking-widest transition-all ${data.gender === g
-                                    ? 'bg-primary text-white'
-                                    : 'bg-rs-input-bg border border-rs-border-1 text-rs-text-2 hover:border-rs-primary'
-                                    }`}
-                                style={{
-                                    fontFamily: "'Barlow Condensed', sans-serif",
-                                    clipPath: 'polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%)'
-                                }}
-                            >
-                                {g}
-                            </button>
-                        ))}
-                    </div>
-                    {errors.gender && <span className="text-red-500 text-[10px] font-bold uppercase tracking-wider mt-1">{errors.gender}</span>}
-                </div>
-
-                {/* Quantity */}
-                <div className="flex flex-col gap-1.5">
-                    <label className={REG_LABEL_CLASSES}>
-                        Number of Tickets <span className="text-red-500">*</span>
-                    </label>
-                    <div className="flex items-center gap-6 h-[46px]">
-                        <div className="flex items-center border border-rs-border-1 h-full aspect-[2/1] overflow-hidden">
-                            <button
-                                type="button"
-                                onClick={() => handleInputChange('quantity', Math.max(1, (parseInt(data.quantity) || 1) - 1).toString())}
-                                disabled={parseInt(data.quantity) <= 1 || !data.quantity}
-                                className="flex-1 h-full bg-rs-input-hv hover:bg-rs-divider text-rs-text-1 font-bold disabled:opacity-30 transition-colors"
-                            >-</button>
+        <div ref={box} className="r27-stack">
+            <Card label="Tickets">
+                <div className={errors.quantity ? 'k-field k-field--err' : 'k-field'}>
+                    <label htmlFor="raffle-quantity">Number of tickets <span aria-hidden="true">*</span></label>
+                    <div className="r27-row">
+                        <div className="r27-count">
+                            <button type="button" aria-label="One ticket less" disabled={parseInt(data.quantity) <= 1 || !data.quantity}
+                                onClick={() => set('quantity')(Math.max(1, count - 1).toString())}>&minus;</button>
                             <input
-                                className="w-12 h-full text-center bg-transparent border-none outline-none font-black text-primary text-lg"
-                                style={{ fontFamily: "'Barlow', sans-serif" }}
-                                type="number"
-                                min="1"
-                                value={data.quantity}
+                                id="raffle-quantity" className="k-input" type="number" inputMode="numeric" min="1" value={data.quantity}
+                                aria-invalid={errors.quantity ? true : undefined} aria-describedby="raffle-quantity-note"
                                 onChange={(e) => {
                                     const val = e.target.value;
-                                    if (val === '') handleInputChange('quantity', '');
+                                    if (val === '') set('quantity')('');
                                     else {
                                         const num = parseInt(val);
-                                        if (!isNaN(num)) handleInputChange('quantity', Math.max(1, num).toString());
+                                        if (!isNaN(num)) set('quantity')(Math.max(1, num).toString());
                                     }
                                 }}
                                 onBlur={() => {
                                     const num = parseInt(data.quantity);
-                                    if (isNaN(num) || num < 1) handleInputChange('quantity', '1');
+                                    if (isNaN(num) || num < 1) set('quantity')('1');
                                 }}
                             />
-                            <button
-                                type="button"
-                                onClick={() => handleInputChange('quantity', ((parseInt(data.quantity) || 1) + 1).toString())}
-                                className="flex-1 h-full bg-rs-input-hv hover:bg-rs-divider text-rs-text-1 font-bold transition-colors"
-                            >+</button>
+                            <button type="button" aria-label="One ticket more" onClick={() => set('quantity')((count + 1).toString())}>+</button>
                         </div>
-                        <div className="flex flex-col">
-                            <span className="text-[9px] font-bold text-rs-text-3 uppercase tracking-widest">Total Amount</span>
-                            <span className="text-xl font-black text-primary leading-none" style={{ fontFamily: "'Barlow', sans-serif" }}>
-                                KSH {((parseInt(data.quantity) || 1) * 1000).toLocaleString()}
-                            </span>
-                        </div>
+                        <p className="r27-amount"><b>{kes(count * price)}</b></p>
                     </div>
-                    {errors.quantity && <span className="text-red-500 text-[10px] font-bold uppercase tracking-wider mt-1">{errors.quantity}</span>}
+                    <small id="raffle-quantity-note">{errors.quantity || `${kes(price)} a ticket`}</small>
                 </div>
+            </Card>
 
-                {/* Referral Code — only show if not auto-captured from URL */}
-                {!hasStoredRef && (
-                    <div className="flex flex-col gap-1.5">
-                        <label className={REG_LABEL_CLASSES}>
-                            Referral Code <span className="text-rs-text-3 text-[9px]">(optional)</span>
-                        </label>
-                        <input
-                            className={inputClass('referralCode')}
-                            placeholder="e.g. JAMES2026"
-                            type="text"
-                            value={data.referralCode}
-                            onChange={(e) => handleInputChange('referralCode', e.target.value.toUpperCase())}
-                            style={{ textTransform: 'uppercase' }}
-                        />
-                    </div>
-                )}
-            </div>
+            <Card label="Your details">
+                <p className="r27-title">Your details</p>
+                <div className="r27-fields">
+                    <TextField label="First name" required autoComplete="given-name" value={data.firstName} error={errors.firstName} onChange={set('firstName')} />
+                    <TextField label="Last name" required autoComplete="family-name" value={data.lastName} error={errors.lastName} onChange={set('lastName')} />
+                    <TextField label="Email address" required type="email" inputMode="email" autoComplete="email" placeholder="name@example.com" value={data.email} error={errors.email} onChange={set('email')} />
+                    <TextField label="Phone number" required type="tel" inputMode="tel" autoComplete="tel" placeholder="0712 345 678" value={data.phoneNumber} error={errors.phoneNumber} onChange={set('phoneNumber')} />
+                    <TextField label="National ID or passport" required value={data.idNumber} error={errors.idNumber} onChange={set('idNumber')} />
+                    {/* Only when no code came with the link */}
+                    {!hasStoredRef && (
+                        <TextField label="Referral code (optional)" value={data.referralCode} onChange={v => set('referralCode')(v.toUpperCase())} />
+                    )}
+                </div>
+                <fieldset className="r27-opts r27-opts--pair">
+                    <legend className="r27-name">Gender <span aria-hidden="true">*</span></legend>
+                    <Choice name="gender" title="Male" checked={data.gender === 'male'} onChange={() => set('gender')('male')} />
+                    <Choice name="gender" title="Female" checked={data.gender === 'female'} onChange={() => set('gender')('female')} />
+                </fieldset>
+            </Card>
 
-            {/* Terms Acceptance */}
-            <div className="mt-10 pt-8 border-t border-rs-divider">
-                <label className="flex gap-4 cursor-pointer group max-w-2xl">
-                    <div className="relative flex items-center justify-center shrink-0 mt-0.5">
-                        <input
-                            className="peer sr-only"
-                            type="checkbox"
-                            checked={data.acceptedTerms}
-                            onChange={(e) => onChange({ ...data, acceptedTerms: e.target.checked })}
-                        />
-                        <div className="w-5 h-5 border-2 border-rs-border-2 peer-checked:bg-primary peer-checked:border-primary transition-all flex items-center justify-center">
-                            <AiOutlineCheckCircle className="text-white text-xs opacity-0 peer-checked:opacity-100 transition-opacity" />
-                        </div>
-                    </div>
-                    <span className="text-sm text-rs-text-2 leading-relaxed" style={{ fontFamily: "'Barlow', sans-serif" }}>
-                        I agree to the <a href="/terms-and-conditions" target="_blank" className="text-primary hover:underline font-bold">Terms and Conditions</a> and represent that I am at least 18 years of age or have parent/guardian consent.
-                    </span>
-                </label>
-                {errors.acceptedTerms && <span className="text-red-500 text-[10px] font-bold uppercase tracking-wider block mt-2 ml-9">{errors.acceptedTerms}</span>}
+            <div>
+                <CheckRow checked={data.acceptedTerms} onChange={acceptedTerms => onChange({ ...data, acceptedTerms })}>
+                    I agree to the <a href="/terms-and-conditions" target="_blank" className="r27-inline">Terms and Conditions</a> and
+                    represent that I am at least 18 years of age or have parent/guardian consent.
+                </CheckRow>
+                {errors.acceptedTerms && <p className="k-error" role="alert">{errors.acceptedTerms}</p>}
             </div>
-        </RegistrationStepLayout>
+        </div>
     );
 };
 

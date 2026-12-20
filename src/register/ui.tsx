@@ -28,15 +28,15 @@ export function MissingList({ missing, title = 'Still to do' }: { missing: Missi
 }
 
 /** The bar at the bottom of every step: what is being entered, back, and the one main button. */
-export function StepFooter({ summary, total, onBack, backLabel = 'Back', next, nextLabel, busy, disabled }: {
+export function StepFooter({ summary, total, onBack, backLabel = 'Back', next, nextLabel, busy, busyLabel = 'Saving…', disabled }: {
     summary: ReactNode; total?: string;
-    onBack?: () => void; backLabel?: string; next?: () => void; nextLabel?: string; busy?: boolean; disabled?: boolean;
+    onBack?: () => void; backLabel?: string; next?: () => void; nextLabel?: string; busy?: boolean; busyLabel?: string; disabled?: boolean;
 }) {
     return (
         <BottomBar
             summary={summary}
             total={total}
-            action={next && <TagButton onClick={next} waiting={busy} disabled={disabled}>{busy ? 'Saving…' : nextLabel}</TagButton>}
+            action={next && <TagButton onClick={next} waiting={busy} disabled={disabled}>{busy ? busyLabel : nextLabel}</TagButton>}
             back={onBack && <button type="button" onClick={onBack} disabled={busy}>{backLabel}</button>}
         />
     );
