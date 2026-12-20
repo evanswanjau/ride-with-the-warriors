@@ -1,6 +1,6 @@
 /**
- * Home hero, 2027: one rider photo behind, stencil headline, countdown plate and the yellow
- * strip. Picked by Evans on 20 December 2026 (docs/redesign-2027/HANDOFF.md, "Hero decision").
+ * Home hero, 2027: one rider photo behind, countdown plate and the yellow strip. Picked by
+ * Evans on 20 December 2026; he then chose Unbounded over the stencil font.
  * From 1024px it carries its own menu; the shared Navbar takes over once the page scrolls,
  * and on phones throughout (navbar.css, .is-over-hero).
  */

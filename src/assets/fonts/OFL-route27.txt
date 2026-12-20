@@ -4,9 +4,6 @@ Copyright 2022 The Unbounded Project Authors (https://github.com/googlefonts/unb
 === bricolagegrotesque ===
 Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
 
-=== sairastencilone ===
-Copyright 2018 The Saira Stencil Project Authors (https://github.com/Omnibus-Type/SairaStencil)
-
 === ibmplexmono ===
 Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
 

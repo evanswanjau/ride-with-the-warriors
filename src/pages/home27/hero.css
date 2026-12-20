@@ -26,8 +26,8 @@
 .h27-rank { flex: none; width: 44px; height: auto; }
 .h27-rank path { fill: none; stroke: var(--color-road); stroke-width: 6; }
 .h27 h1 {
-    margin: 0; font-family: var(--font-stencil); font-weight: 400;
-    font-size: clamp(52px, 16.6vw, 110px); line-height: .94; letter-spacing: .01em; text-transform: uppercase;
+    margin: 0; font-family: var(--font-display); font-weight: 900;
+    font-size: clamp(42px, 14vw, 84px); line-height: 1.04; letter-spacing: -.035em; text-transform: uppercase;
 }
 .h27 h1 span { display: block; }
 .h27 h1 em { font-style: normal; color: var(--color-road); }
@@ -59,7 +59,7 @@
     position: relative; min-height: 56px; padding: 12px calc(var(--w) + 12px); margin-top: auto;
     display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 22px;
     background: var(--color-road); color: var(--color-ink);
-    font-family: var(--font-stencil); font-size: 17px; line-height: 1.3; text-align: center; text-transform: uppercase;
+    font-family: var(--font-display); font-weight: 900; font-size: 13px; line-height: 1.5; letter-spacing: -.02em; text-align: center; text-transform: uppercase;
 }
 .h27-tape::before, .h27-tape::after {
     content: ""; position: absolute; top: 0; bottom: 0; width: var(--w);
@@ -73,7 +73,7 @@
     .h27-photo { top: -6vw; left: -9vw; width: 130vw; }
     .h27-fade { background: linear-gradient(180deg, color-mix(in srgb, var(--color-deep) 70%, transparent) 0, transparent 16vw, transparent 36vw, var(--color-deep) 78vw); }
     .h27-body { padding: 54vw 40px 0; }
-    .h27 h1 { font-size: 88px; }
+    .h27 h1 { font-size: 76px; }
     .h27-go { flex-direction: row; gap: 24px; }
     .h27 .rwtw-countdown { margin-inline: 40px; }
 }
@@ -104,7 +104,7 @@
     .h27-eye { gap: 16px; }
     .h27-eye p { font-size: 14px; }
     .h27-rank { width: 54px; }
-    .h27 h1 { font-size: clamp(68px, 6.1vw, 116px); }
+    .h27 h1 { font-size: clamp(52px, 4.85vw, 92px); }
     .h27-sub { font-size: 20px; }
     .h27-go { flex-direction: row; gap: 24px; }
 
@@ -113,6 +113,6 @@
     .h27 .rwtw-countdown-cell { flex: none; width: 76px; height: 72px; }
     .h27 .rwtw-countdown-num { font-size: 26px; }
 
-    .h27-tape { --w: clamp(48px, 40vw - 362px, 150px); padding-block: 0; height: 56px; flex: none; flex-wrap: nowrap; gap: 26px; font-size: 20px; white-space: nowrap; }
+    .h27-tape { --w: clamp(48px, 40vw - 362px, 150px); padding-block: 0; height: 56px; flex: none; flex-wrap: nowrap; gap: 26px; font-size: clamp(13px, 1.33vw, 20px); white-space: nowrap; }
     .h27-slash { display: inline; }
 }
