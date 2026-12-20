@@ -8,6 +8,7 @@ import { TagButton } from '../../kit';
 import type { RiderFields } from '../../publicApi';
 import { EMPTY_RIDER, fieldsOf, GENDERS, ID_HINT, ID_LABEL, isIdNumber, isKenyanPhone, PHONE_HINT, RANKS, SERVICES, TSHIRT_SIZES, type RiderForm as Values } from '../fields';
 import { ErrorNote, LinkButton, SelectField, TextField } from '../ui';
+import { usePendingForm } from './pendingForms';
 
 type Errors = Partial<Record<keyof Values, string>>;
 
@@ -37,27 +38,40 @@ function RiderInputs({ values, set, military, errors }: { values: Values; set: (
     );
 }
 
-/** The form with its own Save button (`main`: the page's one main button); `onSave` resolves false when the server refused it. */
+/**
+ * The form with its own Save button (`main`: the page's one main button); `onSave` resolves false
+ * when the server refused it. Anything typed and not saved is saved by the step's Review button.
+ */
 export function RiderFormPanel({ initial, military, editing, main, saveLabel, onSave, onCancel, error = '', busy }: {
     initial?: Values; military: boolean; editing?: boolean; main?: boolean; saveLabel: string;
     onSave: (fields: RiderFields) => Promise<unknown>; onCancel?: () => void; error?: string; busy?: boolean;
 }) {
-    const [values, setValues] = useState<Values>(initial ?? EMPTY_RIDER);
+    const [start] = useState<Values>(initial ?? EMPTY_RIDER);
+    const [values, setValues] = useState<Values>(start);
     const set = (k: keyof Values, v: string) => setValues(prev => ({ ...prev, [k]: v }));
     const [errors, setErrors] = useState<Errors>({});
     const form = useRef<HTMLFormElement>(null);
     useEffect(() => { if (Object.keys(errors).length) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(); }, [errors]);
 
-    const submit = (e: FormEvent) => {
-        e.preventDefault();
+    /** Checks what is filled in and saves it; false when it could not be saved. */
+    const run = async (): Promise<boolean> => {
         // Only what is filled in is checked: details may be saved half done.
         const problems: Errors = {};
         if (!military && values.idNumber.trim() && !isIdNumber(values.idNumber)) problems.idNumber = ID_HINT;
         if (values.phoneNumber.trim() && !isKenyanPhone(values.phoneNumber)) problems.phoneNumber = PHONE_HINT;
         if (values.emergencyPhone.trim() && !isKenyanPhone(values.emergencyPhone)) problems.emergencyPhone = PHONE_HINT;
         setErrors(problems);
-        if (Object.keys(problems).length === 0) void onSave(fieldsOf(values, military, editing));
+        if (Object.keys(problems).length) return false;
+        if (!values.firstName.trim() || !values.lastName.trim()) return false;
+        return (await onSave(fieldsOf(values, military, editing))) !== false;
     };
+
+    const submit = (e: FormEvent) => {
+        e.preventDefault();
+        void run();
+    };
+
+    usePendingForm(form, () => (Object.keys(values) as (keyof Values)[]).some(k => values[k] !== start[k]), run);
 
     return (
         <form ref={form} className="r27-stack" onSubmit={submit} noValidate>

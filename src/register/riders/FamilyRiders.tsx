@@ -3,13 +3,14 @@
  * fields. The children's emergency contact is the guardian; their category (Cubs, Champs, ...)
  * comes from the server, worked out from age on ride day, and says who is a child.
  */
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { TagButton } from '../../kit';
 import { entriesApi, publicApi, type DraftRider, type Gender } from '../../publicApi';
 import { useDraft } from '../DraftContext';
 import { CHILD_TSHIRT_SIZES, childCategoriesOf, fullName, GENDERS, headerChange, isFamilyChild, isKenyanPhone, PHONE_HINT, RELATIONSHIPS, splitName } from '../fields';
 import { Card, ErrorNote, LinkButton, MissingList, SelectField, TextField } from '../ui';
+import { usePendingForm } from './pendingForms';
 import { AddRider, CategoryChip, RiderCard } from './RiderCard';
 import { SavedRiders } from './SavedRiders';
 import { useOwnForm } from './useOwnForm';
@@ -23,20 +24,26 @@ function GuardianCard() {
     const [phoneError, setPhoneError] = useState('');
     const saved = draft?.guardian?.relationship === (relationship || null) && draft?.guardian?.phone === (phone.replace(/\s+/g, '') || null);
 
-    const submit = (e: FormEvent) => {
-        e.preventDefault();
-        if (!draft) return;
+    const form = useRef<HTMLFormElement>(null);
+
+    const run = async (): Promise<boolean> => {
+        if (!draft) return false;
         const badPhone = phone.trim() !== '' && !isKenyanPhone(phone);
         setPhoneError(badPhone ? PHONE_HINT : '');
-        if (badPhone) return;
-        void save(() => entriesApi.saveHeader(headerChange(draft, { guardian: { relationship: relationship || null, phone: phone.replace(/\s+/g, '') || null } })));
+        if (badPhone) return false;
+        return await save(() => entriesApi.saveHeader(headerChange(draft, { guardian: { relationship: relationship || null, phone: phone.replace(/\s+/g, '') || null } }))) !== null;
     };
+    const submit = (e: FormEvent) => {
+        e.preventDefault();
+        void run();
+    };
+    usePendingForm(form, () => !saved && (relationship !== '' || phone.trim() !== ''), run);
 
     return (
         <Card label="Guardian">
             <p className="r27-title">Guardian: {draft?.guardian?.name || `${account?.firstName ?? ''} ${account?.lastName ?? ''}`}</p>
             <p className="r27-text">You are the children's emergency contact on ride day.</p>
-            <form className="r27-stack" onSubmit={submit}>
+            <form ref={form} className="r27-stack" onSubmit={submit}>
                 <div className="r27-fields">
                     <SelectField label="Relationship to the children" value={relationship} onChange={setRelationship} options={RELATIONSHIPS} required />
                     <TextField label="Your phone number" type="tel" inputMode="tel" value={phone} onChange={setPhone} placeholder="0712 345 678" error={phoneError} required />
@@ -60,16 +67,23 @@ function ChildCard({ child, onDone }: { child?: DraftRider; onDone?: () => void 
     const [localError, setLocalError] = useState('');
     const label = child ? fullName(child) : 'New child';
     const missing = child ? (draft?.missing ?? []).filter(m => m.riderId === child.id) : [];
+    const form = useRef<HTMLFormElement>(null);
+    const [start] = useState(() => ({ name, dob, gender, tshirtSize }));
 
-    const submit = async (e: FormEvent) => {
-        e.preventDefault();
+    const run = async (): Promise<boolean> => {
         const { firstName, lastName } = splitName(name, account?.lastName ?? '');
-        if (!firstName || !lastName) { setLocalError("Add the child's name."); return; }
+        if (!firstName || !lastName) { setLocalError("Add the child's name."); return false; }
         setLocalError('');
         const fields = { firstName, lastName, dob: dob || null, gender: gender === 'male' || gender === 'female' ? gender as Gender : null, tshirtSize: tshirtSize || null };
-        const ok = await save(() => (child ? entriesApi.editRider(child.id, fields) : entriesApi.addRider(fields)));
+        const ok = await save(() => (child ? entriesApi.editRider(child.id, fields) : entriesApi.addRider(fields))) !== null;
         if (ok) onDone?.();
+        return ok;
     };
+    const submit = (e: FormEvent) => {
+        e.preventDefault();
+        void run();
+    };
+    usePendingForm(form, () => name !== start.name || dob !== start.dob || gender !== start.gender || tshirtSize !== start.tshirtSize, run);
 
     return (
         <article className="k-card r27-card" aria-label={label}>
@@ -78,7 +92,7 @@ function ChildCard({ child, onDone }: { child?: DraftRider; onDone?: () => void 
                 {child && <CategoryChip rider={child} />}
             </div>
             <MissingList missing={missing} title={`${child?.firstName ?? 'This child'} still needs`} />
-            <form className="r27-stack" onSubmit={submit}>
+            <form ref={form} className="r27-stack" onSubmit={submit}>
                 <div className="r27-fields">
                     <TextField label="Child's name" value={name} onChange={setName} placeholder={`e.g. Amani ${account?.lastName ?? ''}`.trim()} required />
                     <TextField label="Date of birth" type="date" value={dob} onChange={setDob} max={new Date().toISOString().slice(0, 10)} required />

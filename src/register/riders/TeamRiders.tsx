@@ -3,13 +3,14 @@
  * or email. Each member opens their link (/join/<token>), logs in and fills in their own
  * details; the captain sees who has joined and pays once everyone is in.
  */
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useCurrentEvent } from '../../hooks/useCurrentEvent';
 import { Chip, TagButton } from '../../kit';
 import { entriesApi, meApi, type InviteMember, type PastEntry, type TeamInvite } from '../../publicApi';
 import { useDraft } from '../DraftContext';
 import { fullName, headerChange, isKenyanPhone } from '../fields';
 import { Card, LinkButton, TextField } from '../ui';
+import { usePendingForm } from './pendingForms';
 import { AddRider, RiderCard } from './RiderCard';
 import { SavedRiders } from './SavedRiders';
 import { useAddMyself } from './useAddMyself';
@@ -20,13 +21,16 @@ function TeamName() {
     const { draft, save, busy } = useDraft();
     const [name, setName] = useState(draft?.teamName ?? '');
     const saved = (draft?.teamName ?? '') === name.trim();
+    const form = useRef<HTMLFormElement>(null);
+    const run = async () => !!draft && await save(() => entriesApi.saveHeader(headerChange(draft, { teamName: name.trim() || null }))) !== null;
     const submit = (e: FormEvent) => {
         e.preventDefault();
-        if (draft) void save(() => entriesApi.saveHeader(headerChange(draft, { teamName: name.trim() || null })));
+        void run();
     };
+    usePendingForm(form, () => !saved && name.trim() !== '', run);
     return (
         <Card label="Team name">
-            <form className="r27-stack" onSubmit={submit}>
+            <form ref={form} className="r27-stack" onSubmit={submit}>
                 <TextField label="Team name" value={name} onChange={setName} placeholder="e.g. Rift Riders" required />
                 <div className="r27-actions">
                     <TagButton type="submit" variant="outline" disabled={busy || saved || !name.trim()}>{saved && name ? 'Saved' : 'Save team name'}</TagButton>
@@ -93,13 +97,24 @@ function Invites() {
     const unsent = invites.filter(i => !i.sentAt && !i.joined);
     const filled = rows.filter(r => r.contact.trim());
 
-    const send = async (e: FormEvent) => {
-        e.preventDefault();
+    const form = useRef<HTMLFormElement>(null);
+
+    /** Adds the filled rows as invites; `now` sends them too. False when a row is wrong or the save failed. */
+    const add = async (now: boolean): Promise<boolean> => {
         const bad = rows.some(r => isBadPhone(r.contact));
         setChecked(bad);
-        if (bad) return;
-        if (filled.length && await save(() => entriesApi.invite(filled.map(toMember), true))) setRows([blankMember()]);
+        if (bad) return false;
+        if (!filled.length) return true;
+        const ok = await save(() => entriesApi.invite(filled.map(toMember), now)) !== null;
+        if (ok) setRows([blankMember()]);
+        return ok;
     };
+    const send = (e: FormEvent) => {
+        e.preventDefault();
+        void add(true);
+    };
+    // Review keeps typed members as invites without sending them: they stay under "Send invites".
+    usePendingForm(form, () => filled.length > 0, () => add(false));
     const setRow = (i: number, k: 'name' | 'contact', v: string) => setRows(prev => prev.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
 
     return (
@@ -117,7 +132,7 @@ function Invites() {
                     Send {unsent.length} invite{unsent.length === 1 ? '' : 's'}
                 </TagButton>
             )}
-            <form className="r27-stack" onSubmit={send}>
+            <form ref={form} className="r27-stack" onSubmit={send}>
                 {rows.map((r, i) => (
                     <div key={i} className="r27-fields">
                         <TextField label={`Member ${invites.length + i + 1} name`} value={r.name} onChange={v => setRow(i, 'name', v)} placeholder="Jane Doe" />

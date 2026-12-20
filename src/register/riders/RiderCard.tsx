@@ -47,7 +47,11 @@ export function RiderCard({ rider, canRemove = true }: { rider: DraftRider; canR
                     saveLabel="Save details"
                     busy={busy}
                     onCancel={() => setEditing(false)}
-                    onSave={async fields => { if (await save(() => entriesApi.editRider(rider.id, fields))) setEditing(false); }}
+                    onSave={async fields => {
+                        const ok = await save(() => entriesApi.editRider(rider.id, fields)) !== null;
+                        if (ok) setEditing(false);
+                        return ok;
+                    }}
                 />
             )}
         </article>
@@ -68,7 +72,11 @@ export function AddRider({ label = 'Add a rider', startOpen = false, initial }: 
                 saveLabel="Add rider"
                 busy={busy}
                 onCancel={() => setOpen(false)}
-                onSave={async fields => { if (await save(() => entriesApi.addRider(fields))) setOpen(false); }}
+                onSave={async fields => {
+                    const ok = await save(() => entriesApi.addRider(fields)) !== null;
+                    if (ok) setOpen(false);
+                    return ok;
+                }}
             />
         </section>
     );

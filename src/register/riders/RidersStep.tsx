@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useCurrentEvent } from '../../hooks/useCurrentEvent';
@@ -9,6 +9,7 @@ import type { CopyNote } from '../RegisterFlow';
 import StepFrame from '../StepFrame';
 import { ErrorNote, LinkButton, MissingList, StepFooter } from '../ui';
 import FamilyRiders from './FamilyRiders';
+import { focusForm, PendingForms, saveOpenForms, type PendingForm } from './pendingForms';
 import { AddRider, RiderCard } from './RiderCard';
 import { SavedRiders } from './SavedRiders';
 import TeamRiders from './TeamRiders';
@@ -62,13 +63,31 @@ function copiedText(note: CopyNote): string {
 /** Step 3: who is riding. Each change is saved as it is made. */
 const RidersStep = () => {
     const { event } = useCurrentEvent();
-    const { draft, base, error } = useDraft();
+    const { draft, base, error, busy } = useDraft();
     const navigate = useNavigate();
     const copied = (useLocation().state as { copied?: CopyNote } | null)?.copied;
+    const [forms] = useState(() => new Set<PendingForm>());
+    const [unsaved, setUnsaved] = useState({ message: '', tries: 0 });
+    const [reviewing, setReviewing] = useState(false);
+    // Focused once the note above has shown, so the note's own scroll does not move the page away from it.
+    const stuck = useRef<HTMLElement | null>(null);
+    useEffect(() => {
+        if (unsaved.message) focusForm(stuck.current);
+    }, [unsaved]);
     if (!draft) return null;
     const circuit = event?.circuits.find(c => c.id === draft.circuitId);
     const typeCount = circuit?.entryTypes.length ?? 1;
     const general = draft.missing.filter(m => !m.riderId && m.code !== 'INVITE_PENDING');
+
+    /** Saves any form left open with details in it, then goes to Review; stops at one it cannot save. */
+    const review = async () => {
+        setReviewing(true);
+        const result = await saveOpenForms(forms);
+        setReviewing(false);
+        if (result.ok) { navigate(`${base}/review`); return; }
+        stuck.current = result.element;
+        setUnsaved(u => ({ message: 'Finish or clear the open form, then press Review.', tries: u.tries + 1 }));
+    };
 
     return (
         <StepFrame
@@ -78,14 +97,17 @@ const RidersStep = () => {
             footer={(
                 <StepFooter
                     summary={draft.riders.length ? `${draft.riders.length} rider${draft.riders.length === 1 ? '' : 's'} on the entry` : 'No riders yet'}
-                    onBack={() => navigate(typeCount > 1 ? `${base}/type?circuit=${draft.circuitId}` : `${base}/circuit`)} next={() => navigate(`${base}/review`)} nextLabel="Review"
+                    onBack={() => navigate(typeCount > 1 ? `${base}/type?circuit=${draft.circuitId}` : `${base}/circuit`)} next={() => void review()} nextLabel="Review" busy={reviewing || busy}
                 />
             )}
         >
             {copied && <p className="r27-text" role="status">{copiedText(copied)}</p>}
             <ErrorNote message={error} />
+            <ErrorNote message={unsaved.message} />
             <MissingList missing={general} />
-            {draft.type === 'team' ? <TeamRiders /> : draft.type === 'family' ? <FamilyRiders /> : <IndividualRiders />}
+            <PendingForms value={forms}>
+                {draft.type === 'team' ? <TeamRiders /> : draft.type === 'family' ? <FamilyRiders /> : <IndividualRiders />}
+            </PendingForms>
         </StepFrame>
     );
 };
