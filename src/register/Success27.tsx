@@ -36,7 +36,10 @@ const SuccessPage = ({ registrationId, onViewProfile, onDone }: { registrationId
 
     const isTeam = registration?.type === 'team';
     const riders = registration?.riders ?? [];
-    const members = isTeam ? riders : [];
+    // A family's riders each have their own number, so all of them are shown at once.
+    const isFamily = !isTeam && riders.length > 1;
+    const members = isTeam || isFamily ? riders : [];
+    const listOpen = isFamily || showMembers;
     const primaryBib = registration?.bibNumber ?? riders[0]?.bibNumber ?? null;
     const shownBib = primaryBib ? (isTeam ? primaryBib.split('-')[0] : primaryBib) : null;
     const circuit = event?.circuits.find(c => c.id === registration?.circuitId);
@@ -54,7 +57,7 @@ const SuccessPage = ({ registrationId, onViewProfile, onDone }: { registrationId
             tape={[rideDayLabel(event?.date ?? null), event?.location ?? null]}
             aside={(
                 <>
-                    <BibCard number={shownBib ?? '- - -'} top={isTeam ? 'TEAM BIB NUMBER' : 'YOUR BIB NUMBER'} caption={shownBib ? route : 'ASSIGNING…'} tilt={-3} size={shownBib && shownBib.length <= 4 ? 'lg' : 'md'} />
+                    <BibCard number={shownBib ?? '- - -'} top={isTeam ? 'TEAM BIB NUMBER' : isFamily ? `${(riders.find(r => r.bibNumber === primaryBib) ?? riders[0]).firstName.toUpperCase()}'S BIB NUMBER` : 'YOUR BIB NUMBER'} caption={shownBib ? route : 'ASSIGNING…'} tilt={-3} size={shownBib && shownBib.length <= 4 ? 'lg' : 'md'} />
                     <TagButton variant="gold" full onClick={onViewProfile}>View My Account</TagButton>
                     <TagButton variant="outline" full onClick={onDone}>Back to Home</TagButton>
                 </>
@@ -62,13 +65,15 @@ const SuccessPage = ({ registrationId, onViewProfile, onDone }: { registrationId
         >
             {members.length > 0 && (
                 <Card className="r27-card">
-                    <LinkButton onClick={() => setShowMembers(!showMembers)}>
-                        {showMembers ? 'Hide Member Details' : `View All ${members.length} Member Details`}
-                    </LinkButton>
-                    {showMembers && (
+                    {isFamily ? <Eyebrow>Your family's bib numbers</Eyebrow> : (
+                        <LinkButton onClick={() => setShowMembers(!showMembers)}>
+                            {showMembers ? 'Hide Member Details' : `View All ${members.length} Member Details`}
+                        </LinkButton>
+                    )}
+                    {listOpen && (
                         <ul className="r27-list">
                             {members.map((m, i) => {
-                                const about = [m.isCaptain && 'Captain', m.gender && m.gender[0].toUpperCase() + m.gender.slice(1), m.dob && `${calculateAge(m.dob)} yrs`].filter(Boolean).join(' · ');
+                                const about = [m.isCaptain && 'Captain', m.gender && m.gender[0].toUpperCase() + m.gender.slice(1), m.dob && `${calculateAge(m.dob, event?.date)} on ride day`].filter(Boolean).join(' · ');
                                 return (
                                     <li key={i} className="r27-row">
                                         <div>

@@ -111,8 +111,11 @@ div:has(> main .r27) { overflow-x: clip; }
 .r27-finish { position: relative; }
 .r27-finish > .s27-brand { position: absolute; z-index: 2; left: 20px; top: 16px; color: var(--color-paper); }
 .r27-finish .p27-hero .k-h-hero { font-size: clamp(44px, 13.5vw, 64px); }
+/* Beside the photo from tablet up: an outline button needs its own ground to be read. */
+.r27-finish .p27-hero .r27-bib .k-tag--line { background: var(--color-ink); }
 .r27-bib { display: flex; flex-direction: column; gap: 22px; }
 .r27-bib .k-bibcard { width: min(300px, 92%); margin: 4px auto 14px; }
+.r27-bib .k-bibcard--lg .k-bibcard__num { font-size: 68px; }
 .r27-codes { display: flex; flex-direction: column; gap: 8px; }
 .r27-codes b { font-family: var(--font-display); font-weight: 900; font-size: 26px; line-height: 1.2; letter-spacing: -.03em; color: var(--color-green); overflow-wrap: anywhere; user-select: all; }
 .r27-fdsa { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 16px; align-items: center; }
