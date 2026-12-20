@@ -1,30 +1,16 @@
 /**
  * Home hero, 2027: one rider photo behind, countdown plate and the yellow strip. Picked by
  * Evans on 20 December 2026; he then chose Unbounded over the stencil font.
- * From 1024px it carries its own menu; the shared Navbar takes over once the page scrolls,
- * and on phones throughout (navbar.css, .is-over-hero).
+ * The menu on top of it is SiteHeader27.
  */
 import { Fragment } from 'react';
-import { Link } from 'react-router-dom';
-import logoWhite from '../../assets/logos/web/logo_white.webp';
 import Countdown from '../../components/common/Countdown';
-import { primaryCta } from '../../config/cta';
-import { isOn } from '../../config/features';
-import { useAuth } from '../../context/AuthContext';
+import { heroCta } from '../../config/cta';
 import { HERO_HIGHLIGHT, highlightImgProps } from '../../data/highlights';
 import { useCurrentEvent } from '../../hooks/useCurrentEvent';
 import { useEdition } from '../../hooks/useEdition';
 import { TagLink, TextLink } from '../../kit';
 import './hero.css';
-
-const MENU = [
-    { label: 'Circuits', to: '/circuits' },
-    { label: 'About', to: '/about' },
-    { label: 'FAQs', to: '/faqs' },
-    { label: 'Contact', to: '/contact' },
-    ...(isOn('donate') ? [{ label: 'Donate', to: '/donate' }] : []),
-    { label: 'Raffle', to: '/raffle/step/1' },
-];
 
 const RankStripes = () => (
     <svg width="54" height="50" viewBox="0 0 54 50" aria-hidden="true" className="h27-rank">
@@ -33,12 +19,8 @@ const RankStripes = () => (
 );
 
 const Hero = () => {
-    const current = useCurrentEvent();
     const edition = useEdition();
-    const { account } = useAuth();
-    const cta = primaryCta(current);
-    // The date is right beside the button, so before registration opens the year is left off.
-    const label = current.registration === 'upcoming' ? 'Pre-register' : cta.label;
+    const cta = heroCta(useCurrentEvent());
     const strip = [
         edition.rideDay,
         edition.venue,
@@ -51,18 +33,6 @@ const Hero = () => {
                 <img {...highlightImgProps(HERO_HIGHLIGHT, '(min-width: 1024px) 133vw, 185vw')} fetchPriority="high" data-testid="home-hero-img" />
             </div>
             <div className="h27-fade" aria-hidden="true" />
-
-            <div className="h27-top">
-                <Link to="/" className="h27-logo">
-                    <img src={logoWhite} alt="Airborne Fraternity emblem" width={50} height={51} />
-                    <span>Ride With<br />The Warriors</span>
-                </Link>
-                <nav aria-label="Main" className="h27-nav">
-                    {MENU.map((m) => <Link key={m.to} to={m.to}>{m.label}</Link>)}
-                    <Link to={account ? '/account' : '/login'} className="h27-login">{account ? 'My account' : 'Log in'}</Link>
-                    <TagLink to={cta.to} variant="gold" small>{label}</TagLink>
-                </nav>
-            </div>
 
             <div className="h27-body">
                 <div className="h27-eye">
@@ -77,7 +47,7 @@ const Hero = () => {
                 </h1>
                 <p className="h27-sub">A ride for soldiers' mental health.</p>
                 <div className="h27-go">
-                    <TagLink to={cta.to} variant="gold">{label}</TagLink>
+                    <TagLink to={cta.to} variant="gold">{cta.label}</TagLink>
                     <TextLink to="/circuits">See the routes</TextLink>
                 </div>
             </div>

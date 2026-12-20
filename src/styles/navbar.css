@@ -519,8 +519,3 @@
     font-family: 'Barlow Condensed', sans-serif; font-size: 1.1rem; font-weight: 700;
     letter-spacing: 0.12em; text-transform: uppercase;
 }
-
-/* ── Home hero 2027 brings its own menu on desktop; this bar returns once the page scrolls ── */
-@media (min-width: 1024px) {
-    .rwtw-nav.is-over-hero { visibility: hidden; pointer-events: none; }
-}

@@ -64,7 +64,24 @@ const photo2025 = (file: string, alt: string): Highlight => {
 /** Homepage hero: one rider up close. */
 export const HERO_HIGHLIGHT = photo2026(28, 'A finisher in a helmet and sunglasses laughing, her medal around her neck');
 
-/** Homepage "Our Mission" collage, in grid order (left column, then right). */
+/** The 2027 Home page below the hero. Alt texts carry no year. */
+export const HOME27 = {
+    why: photo2026(31, 'A finisher in blue smiling with her medal, friends beside her'),
+    day: photo2026(39, 'Riders with medals dancing in a line at the finish'),
+    blitz: photo2025('0j6a9994-22-min', 'Two road riders smiling beside their bikes'),
+    recon: photo2026(63, 'A smiling rider on his road bike'),
+    corporate: photo2026(84, 'Riders relaxing together with their medals'),
+    family: photo2025('whatsapp-image-2026-01-28-at-10-36-44', 'Children lined up on their bikes'),
+    strip: [
+        photo2025('whatsapp-image-2026-01-28-at-10-38-51', 'A young rider punching the air on his bike'),
+        photo2026(116, 'KDF Airborne parachutists descending over the ride'),
+        photo2026(17, 'Riders and families dancing in front of the main marquee'),
+        photo2025('296a0113-31-min', 'Children in helmets lining up to start'),
+        photo2026(18, 'Riders in race kit clapping in the crowd'),
+    ],
+};
+
+/** Photos for the kit page (src/kit/KitPage.tsx). */
 export const HOME_COLLAGE: Highlight[] = [
     photo2026(31, 'Three finishers posing with their RWTW 2026 medals'),
     photo2025('whatsapp-image-2026-01-28-at-10-38-51', 'Young rider punching the air at the RWTW 2025 finish'),

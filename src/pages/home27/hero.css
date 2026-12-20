@@ -15,7 +15,6 @@
         linear-gradient(180deg, color-mix(in srgb, var(--color-deep) 75%, transparent) 0, transparent 24vw),
         linear-gradient(180deg, transparent 58vw, color-mix(in srgb, var(--color-deep) 85%, transparent) 88vw, var(--color-deep) 106vw);
 }
-.h27-top { display: none; }
 
 .h27-body { display: flex; flex-direction: column; gap: 18px; padding: 84vw 20px 0; }
 .h27-eye { display: flex; align-items: center; gap: 14px; }
@@ -83,24 +82,7 @@
     .h27-photo { left: 0; top: 46%; width: 133vw; transform: translateY(-40.3%); }
     .h27-fade { background: linear-gradient(90deg, color-mix(in srgb, var(--color-deep) 96%, transparent) 0, color-mix(in srgb, var(--color-deep) 90%, transparent) 26%, transparent 62%); }
 
-    .h27-top { display: flex; align-items: center; gap: 14px; padding: 22px var(--side); }
-    .h27-logo {
-        display: flex; align-items: center; gap: 14px; color: var(--color-paper);
-        font-family: var(--font-display); font-weight: 900; font-size: 15px; line-height: 1.1;
-        letter-spacing: .02em; text-transform: uppercase; white-space: nowrap;
-    }
-    .h27-nav {
-        display: flex; align-items: center; gap: clamp(13px, 1.7vw, 22px); margin-left: auto; padding: 6px 8px 9px 22px;
-        background: var(--color-paper); color: var(--color-ink);
-        border: 2px solid var(--color-ink); border-radius: 14px; font-size: 15px; font-weight: 500; white-space: nowrap;
-    }
-    .h27-nav .k-tag, .h27-nav .k-tag:hover { box-shadow: 0 4px 0 var(--color-deep); }
-    .h27-nav a:not(.k-tag) { padding: 10px 0; border-bottom: 2px solid transparent; }
-    .h27-nav a:not(.k-tag):hover { border-bottom-color: var(--color-ink); }
-    .h27-nav .h27-login { font-weight: 600; }
-    .h27-nav .h27-login::before { content: ""; display: inline-block; width: 2px; height: 22px; margin-right: clamp(13px, 1.7vw, 22px); vertical-align: middle; background: var(--color-ink); }
-
-    .h27-body { flex: 1; justify-content: center; gap: 20px; padding: 0 var(--side) 24px; }
+    .h27-body { flex: 1; justify-content: center; gap: 20px; padding: 96px var(--side) 24px; }
     .h27-eye { gap: 16px; }
     .h27-eye p { font-size: 14px; }
     .h27-rank { width: 54px; }

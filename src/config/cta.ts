@@ -22,6 +22,15 @@ export function primaryCta(current: Pick<CurrentEvent, 'event' | 'registration'>
     return { label: year ? `Pre-register ${year}` : 'Pre-register', to: '/register/notify' };
 }
 
+/**
+ * The same button where the ride day is written beside it: before registration opens the
+ * year is left off.
+ */
+export function heroCta(current: Pick<CurrentEvent, 'event' | 'registration'>): Cta {
+    const cta = primaryCta(current);
+    return current.registration === 'upcoming' ? { ...cta, label: 'Pre-register' } : cta;
+}
+
 /** "Buy raffle" only while raffle ticket sales are open. */
 export function raffleCta({ raffle }: Pick<CurrentEvent, 'raffle'>): Cta | null {
     return raffle === 'open' ? { label: 'Buy Raffle', to: '/raffle/step/1' } : null;
