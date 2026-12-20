@@ -21,21 +21,13 @@ export const THEME = {
     theme: "Riding for the Warrior Within: Supporting Soldiers' Mental Health",
 } as const;
 
-/** The archive: the last finished ride, as shown on its recap page, results, raffle winners and its gallery. */
+/** The archive: the last finished ride, as shown on the results and raffle winners pages. */
 export const PAST_EDITION = {
     year: 2026,
-    ordinal: '2nd',
     dateLabel: '5 July 2026',
     riders: '800+',
     participants: '2,800',
     carTicket: 'AA130',
     carWinner: 'Nancy ***ambu',
     carPrize: 'Nissan Sylphy',
-} as const;
-
-/** Paths of the archive pages. */
-export const ARCHIVE = {
-    recap: `/${PAST_EDITION.year}`,
-    photos: `/gallery?year=${PAST_EDITION.year}`,
-    label: `${PAST_EDITION.year} Recap`,
 } as const;

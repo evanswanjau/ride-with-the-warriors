@@ -111,7 +111,7 @@ export const PAGES27 = {
 export const PAST27 = {
     gallery: photo2026Album('circuit-races/dsc-9144', 'A rider raising her arm in joy at the start'),
     results: photo2026Album('prize-giving/img-9364', 'A cycling team on stage with its trophy'),
-    raffle: photo2026Album('prize-giving/8c3a0841', 'A man with a medal celebrating with both arms up'),
+    raffle: photo2026Album('prize-giving/8c3a0872', 'A man with a medal speaking on stage'),
     feedback: photo2026Album('podium-medals/8c3a0276', 'A smiling rider holding up her medal'),
     terms: photo2026Album('circuit-races/dsc08764', 'A rider punching the air on the open road'),
 };

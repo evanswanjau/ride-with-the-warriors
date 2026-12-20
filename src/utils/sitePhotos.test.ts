@@ -8,10 +8,9 @@ describe('site-photos.json', () => {
     const full = new Map(gallery.photos.map(p => [p.publicId, p]));
 
     it('matches the gallery (run npm run site-photos after changing it)', () => {
-        for (const p of [...site.photos, ...site.recap]) {
+        for (const p of site.photos) {
             expect(full.get(p.publicId), p.publicId).toMatchObject({ width: p.width, height: p.height });
         }
-        expect(site.recap.map(p => p.publicId)).toEqual(gallery.photos.slice(0, site.recap.length).map(p => p.publicId));
     });
 
     it('holds every highlight and entry-type photo', () => {

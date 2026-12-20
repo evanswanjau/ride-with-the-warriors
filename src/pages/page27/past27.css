@@ -1,18 +1,8 @@
-/* The past-ride, feedback and legal pages of the 2027 look. Phone first; desktop from 1024px. Colours and fonts are kit tokens. */
+/* The results, raffle winners, feedback and legal pages of the 2027 look. Phone first; desktop from 1024px. Colours and fonts are kit tokens. */
 .p27-narrow { max-width: 640px; }
-.p27-after { margin-top: 28px; }
 .p27-go { display: flex; flex-direction: column; gap: 18px; }
 .p27-go > .k-link { align-self: center; }
 
-/* Recap */
-.p27-shots { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.p27-shots img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; background: var(--color-slot); }
-.p27-circuits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.p27-circuits .k-card { padding: 18px min(16px, 3.6vw); }
-.p27-circuits h3 { font-size: min(18px, 4.6vw); }
-.p27-circuits .h27-km b { font-size: 34px; }
-.p27-circuits .h27-via { margin-top: auto; }
-.p27-next .rwtw-countdown { display: block; width: 100%; max-width: 420px; margin: 0; }
 
 /* Car winner */
 .p27-prize { padding-bottom: 120px; }
@@ -89,7 +79,6 @@
 .p27-clauses p { max-width: 68ch; line-height: 1.6; }
 
 @media (min-width: 600px) {
-    .p27-shots, .p27-circuits { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .p27-roles { grid-template-columns: 1fr 1fr; }
     .p27-go--row { flex-flow: row wrap; align-items: center; gap: 18px 28px; }
     .p27-clauses li { grid-template-columns: 72px minmax(0, 1fr); gap: 0; }
@@ -100,12 +89,6 @@
     .p27-go { flex: none; align-items: center; align-self: center; }
     .p27-go--row { flex: 0 1 auto; }
     .h27-stack > .p27-go { align-self: flex-start; }
-    .p27-shots { gap: 16px; }
-    .p27-shots img { border-radius: 20px; }
-    .p27-circuits .k-card { padding: 24px; }
-    .p27-circuits h3 { font-size: 19px; }
-    .p27-circuits .h27-km b { font-size: 46px; }
-    .p27-next .rwtw-countdown { flex: none; width: 420px; }
 
     .p27-prize { padding-bottom: 190px; }
     .p27-prize .k-bibcard { width: 300px; margin-right: 40px; }

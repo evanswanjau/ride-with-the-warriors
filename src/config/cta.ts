@@ -12,7 +12,7 @@ export function notifyYear({ event, registration }: Pick<CurrentEvent, 'event' |
 }
 
 /**
- * The main button in the menu, home page and recap pages. Register while registration is
+ * The main button in the menu, the home page and the account. Register while registration is
  * open; before it opens (the teaser) and after it closes, the button signs people up to hear
  * first. Never Register while the server has not answered.
  */
@@ -29,9 +29,4 @@ export function primaryCta(current: Pick<CurrentEvent, 'event' | 'registration'>
 export function heroCta(current: Pick<CurrentEvent, 'event' | 'registration'>): Cta {
     const cta = primaryCta(current);
     return current.registration === 'upcoming' ? { ...cta, label: 'Pre-register' } : cta;
-}
-
-/** "Buy raffle" only while raffle ticket sales are open. */
-export function raffleCta({ raffle }: Pick<CurrentEvent, 'raffle'>): Cta | null {
-    return raffle === 'open' ? { label: 'Buy Raffle', to: '/raffle/step/1' } : null;
 }

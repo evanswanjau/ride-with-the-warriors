@@ -9,6 +9,7 @@ const raffle: NavItem = { label: 'Raffle', to: '/raffle/step/1' };
 export const MENU27: NavItem[] = [
     { label: 'Circuits', to: '/circuits' },
     { label: 'About', to: '/about' },
+    { label: 'Gallery', to: '/gallery' },
     { label: 'FAQs', to: '/faqs' },
     { label: 'Contact', to: '/contact' },
     ...donate,

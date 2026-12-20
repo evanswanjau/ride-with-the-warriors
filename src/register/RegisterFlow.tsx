@@ -59,7 +59,7 @@ function Steps() {
     const needsDraft = (el: React.ReactElement) => (loading ? <Loading /> : draft ? el : <Navigate to={`${base}/circuit`} replace />);
 
     return (
-        <Layout isFullWidth look27>
+        <Layout isFullWidth>
             <Routes>
                 <Route index element={<Start />} />
                 <Route path="circuit" element={loading ? <Loading /> : <CircuitStep />} />

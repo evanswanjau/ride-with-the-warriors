@@ -23,7 +23,7 @@ const LegalPage = ({ photo, position, title, lead, tape, clauses, end }: {
 }) => {
     const cta = heroCta(useCurrentEvent());
     return (
-        <Layout isFullWidth look27>
+        <Layout isFullWidth>
             <PageHero photo={photo} position={position} eyebrow="Legal" title={title} lead={lead} tape={tape} />
             <div className="k-root h27-page">
                 <Section label="The text">

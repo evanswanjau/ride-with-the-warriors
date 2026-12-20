@@ -6,7 +6,6 @@ import RequireAuth from './components/auth/RequireAuth';
 import { FeatureRoute } from './components/common/FeatureRoute';
 import EventGate from './components/common/EventGate';
 import AfterRide from './pages/page27/AfterRide';
-import { ARCHIVE } from './config/edition';
 
 import ScrollToTop from './utils/ScrollToTop';
 import PageTitle from './utils/PageTitle';
@@ -85,22 +84,22 @@ const App = () => {
       <Suspense fallback={<RouteFallback />}>
       <Routes>
         {/* Public Pages */}
-        <Route path="/" element={<Layout isFullWidth look27><HomePage /></Layout>} />
+        <Route path="/" element={<Layout isFullWidth><HomePage /></Layout>} />
         <Route path="/military" element={<Navigate to="/military/register" replace />} />
-        <Route path="/about" element={<Layout isFullWidth look27><AboutUs /></Layout>} />
-        <Route path="/circuits" element={<Layout isFullWidth look27><Circuits /></Layout>} />
-        <Route path="/contact" element={<Layout isFullWidth look27><ContactUs /></Layout>} />
-        <Route path="/gallery" element={<Layout isFullWidth look27><Gallery /></Layout>} />
-        <Route path="/faqs" element={<Layout isFullWidth look27><Faqs /></Layout>} />
+        <Route path="/about" element={<Layout isFullWidth><AboutUs /></Layout>} />
+        <Route path="/circuits" element={<Layout isFullWidth><Circuits /></Layout>} />
+        <Route path="/contact" element={<Layout isFullWidth><ContactUs /></Layout>} />
+        <Route path="/gallery" element={<Layout isFullWidth><Gallery /></Layout>} />
+        <Route path="/faqs" element={<Layout isFullWidth><Faqs /></Layout>} />
         <Route path="/donate" element={<FeatureRoute feature="donate"><DonatePage /></FeatureRoute>} />
-        <Route path="/feedback" element={<Layout isFullWidth look27><FeedbackPage /></Layout>} />
-        <Route path="/results" element={<Layout isFullWidth look27><AfterRide page="results"><ResultsPage /></AfterRide></Layout>} />
+        <Route path="/feedback" element={<Layout isFullWidth><FeedbackPage /></Layout>} />
+        <Route path="/results" element={<Layout isFullWidth><AfterRide page="results"><ResultsPage /></AfterRide></Layout>} />
         {/* The 2026 highlights page is gone; its link opens the photos */}
-        <Route path={ARCHIVE.recap} element={<Navigate to="/gallery" replace />} />
-        <Route path="/raffle-winners" element={<Layout isFullWidth look27><AfterRide page="winners"><RaffleWinnersPage /></AfterRide></Layout>} />
+        <Route path="/2026" element={<Navigate to="/gallery" replace />} />
+        <Route path="/raffle-winners" element={<Layout isFullWidth><AfterRide page="winners"><RaffleWinnersPage /></AfterRide></Layout>} />
 
         {/* Participant accounts */}
-        <Route path="/login" element={<Layout isFullWidth look27><LoginPage /></Layout>} />
+        <Route path="/login" element={<Layout isFullWidth><LoginPage /></Layout>} />
         <Route path="/account" element={<RequireAuth><PortalLayout /></RequireAuth>}>
           <Route index element={<HomeScreen />} />
           <Route path="entries" element={<EntriesScreen />} />
@@ -113,7 +112,7 @@ const App = () => {
         </Route>
 
         {/* Registration: the form while the server says it is open, otherwise upcoming / closed / finished */}
-        <Route path="/register/notify" element={<Layout isFullWidth look27><NotifyPage /></Layout>} />
+        <Route path="/register/notify" element={<Layout isFullWidth><NotifyPage /></Layout>} />
         <Route path="/register/*" element={<RegistrationFlow />} />
         <Route path="/military/register/*" element={<RegistrationFlow military />} />
         <Route path="/join/:token" element={<JoinPage />} />

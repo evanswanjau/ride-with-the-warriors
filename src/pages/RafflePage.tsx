@@ -43,7 +43,7 @@ const RafflePage = () => {
     const me = useMyDetails();
     if (me) return <RaffleForm me={me} />;
     return (
-        <Layout isFullWidth look27>
+        <Layout isFullWidth>
             <div className="k-root r27" style={{ minHeight: '100vh' }} role="status" aria-label="Loading">
                 <div className="k-dark r27-top" style={{ minHeight: 260 }} />
             </div>
@@ -156,7 +156,7 @@ const RaffleForm = ({ me }: { me: MyDetails }) => {
     const count = parseInt(formData.quantity) || 1;
 
     return (
-        <Layout isFullWidth look27>
+        <Layout isFullWidth>
             <div className="k-root r27">
                 <Top27
                     eyebrow={`Raffle · Step ${step} of 2`}

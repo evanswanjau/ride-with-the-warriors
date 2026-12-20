@@ -200,7 +200,7 @@ const DonatePage = () => {
 
     if (paymentStatus === 'success') {
         return (
-            <Layout isFullWidth look27>
+            <Layout isFullWidth>
                 <PageHero
                     photo={PAGES27.medal} position="50% 25%"
                     eyebrow="Donation received"
@@ -219,7 +219,7 @@ const DonatePage = () => {
     }
 
     return (
-        <Layout isFullWidth look27>
+        <Layout isFullWidth>
             <PageHero
                 photo={PAGES27.give} position={FACES}
                 eyebrow="Donate"

@@ -12,7 +12,7 @@ import PageHero from './PageHero';
 
 const COPY = {
     results: { photo: PAST27.results, position: '55% 40%', title: <>Race <Em>results</Em></>, what: 'Times and positions' },
-    winners: { photo: PAST27.raffle, position: '50% 30%', title: <>Raffle <Em>winners</Em></>, what: 'The winning tickets' },
+    winners: { photo: PAST27.raffle, position: '100% 25%', title: <>Raffle <Em>winners</Em></>, what: 'The winning tickets' },
 };
 
 const AfterRide = ({ page, children }: { page: keyof typeof COPY; children: ReactNode }) => {

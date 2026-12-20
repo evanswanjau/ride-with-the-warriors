@@ -47,11 +47,6 @@
       "height": 4000
     },
     {
-      "publicId": "rwtw/2026/podium-medals/dsc-9619",
-      "width": 6016,
-      "height": 4016
-    },
-    {
       "publicId": "rwtw/2026/podium-medals/8c3a0293",
       "width": 6000,
       "height": 4000
@@ -62,7 +57,7 @@
       "height": 2719
     },
     {
-      "publicId": "rwtw/2026/prize-giving/8c3a0841",
+      "publicId": "rwtw/2026/prize-giving/8c3a0872",
       "width": 6000,
       "height": 4000
     },
@@ -170,48 +165,6 @@
       "publicId": "rwtw/2025/ride-with-the-warriors-2025/whatsapp-image-2026-01-28-at-10-45-50",
       "width": 1600,
       "height": 958
-    }
-  ],
-  "recap": [
-    {
-      "publicId": "rwtw/2026/circuit-races/dsc-9135",
-      "width": 6016,
-      "height": 4016
-    },
-    {
-      "publicId": "rwtw/2026/circuit-races/dsc-9083",
-      "width": 5936,
-      "height": 3395
-    },
-    {
-      "publicId": "rwtw/2026/circuit-races/dsc-9144",
-      "width": 6016,
-      "height": 4016
-    },
-    {
-      "publicId": "rwtw/2026/circuit-races/dsc08764",
-      "width": 7008,
-      "height": 3944
-    },
-    {
-      "publicId": "rwtw/2026/circuit-races/dsc-9104",
-      "width": 6016,
-      "height": 4016
-    },
-    {
-      "publicId": "rwtw/2026/circuit-races/dsc-9545",
-      "width": 6016,
-      "height": 4016
-    },
-    {
-      "publicId": "rwtw/2026/circuit-races/dsc-9557",
-      "width": 4550,
-      "height": 3370
-    },
-    {
-      "publicId": "rwtw/2026/circuit-races/dsc08613",
-      "width": 6860,
-      "height": 3861
     }
   ]
 }

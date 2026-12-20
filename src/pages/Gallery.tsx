@@ -13,7 +13,7 @@ import hostedManifest from '../assets/gallery-hosted.json';
 
 /* ─── Data ────────────────────────────────────────────────────────────────── */
 interface GalleryImage {
-    url: string; thumb: string; thumbSrcSet: string; title: string;
+    publicId: string; url: string; thumb: string; thumbSrcSet: string; title: string;
     year: number; album: string; albumSlug: string;
 }
 
@@ -28,7 +28,10 @@ const squareUrl = (cloud: string, publicId: string, width: number) =>
 const THUMB_WIDTHS = [240, 400, 600];
 const THUMB_SIZES = '(min-width: 1024px) 190px, (min-width: 640px) 25vw, 33vw';
 /** Album covers: 2 (phone) or 3 (desktop) per row. */
-const coverUrl = (thumb: string, width: number) => thumb.replace('ar_1:1,w_400', `ar_4:3,w_${width}`);
+const coverUrl = ({ thumb, publicId }: GalleryImage, width: number) => thumb
+    .replace('ar_1:1,w_400', `ar_4:3,w_${width}`)
+    // This set carries a white frame and the photographer's logo: trim them off the cover.
+    .replace('/upload/', publicId.includes('/rwtw-2026-') ? '/upload/c_crop,x_0.15,y_0.02,w_0.84,h_0.96/' : '/upload/');
 const COVER_WIDTHS = [400, 800];
 const COVER_SIZES = '(min-width: 1024px) 400px, 50vw';
 /** Photos shown at first, and per "load more". */
@@ -36,19 +39,38 @@ const PAGE_SIZE = 60;
 
 const albumSlug = (album: string) => album.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-/** Albums in the order the day unfolded; anything new goes after, alphabetically. */
-const ALBUM_ORDER = ['pre-race-registration', 'setup-vendors', 'race-day', 'circuit-races', 'podium-medals', 'prize-giving'];
-const albumRank = (slug: string) => { const i = ALBUM_ORDER.indexOf(slug); return i === -1 ? ALBUM_ORDER.length : i; };
+/**
+ * How the albums show, by the slug of their stored name, in the order the day unfolded.
+ * An album not listed keeps its stored name and first photo, and goes after these.
+ */
+const ALBUMS: { slug: string; name: string; cover: string; year?: number }[] = [
+    // Stored under 2025, but it launched the 2026 ride: the date is on the banner in the photos.
+    { slug: 'registration-drive-launch', name: 'Registration launch', cover: 'whatsapp-image-2026-05-18-at-14-40-57-2', year: 2026 },
+    { slug: 'pre-race-registration', name: 'Before the start', cover: 'dsc-9040' },
+    { slug: 'setup-vendors', name: 'The venue', cover: '2f0a4242' },
+    { slug: 'circuit-races', name: 'Start line and road', cover: 'dsc-9477' },
+    { slug: 'podium-medals', name: 'Finish line and medals', cover: 'dsc-9619' },
+    { slug: 'race-day', name: 'Festival and parachute jump', cover: 'rwtw-2026-040' },
+    { slug: 'prize-giving', name: 'Prize giving', cover: 'img-9175' },
+    { slug: 'ride-with-the-warriors-2025', name: 'Ride day', cover: 'whatsapp-image-2026-01-28-at-10-38-51' },
+];
+const albumRank = (slug: string) => { const i = ALBUMS.findIndex(a => a.slug === slug); return i === -1 ? ALBUMS.length : i; };
 
-const toGalleryImages = (cloud: string, photos: HostedPhoto[]): GalleryImage[] => photos.map(p => ({
-    url: cloudinaryUrl(cloud, p.publicId, 1600),
-    thumb: squareUrl(cloud, p.publicId, 400),
-    thumbSrcSet: THUMB_WIDTHS.map(w => `${squareUrl(cloud, p.publicId, w)} ${w}w`).join(', '),
-    title: p.caption || p.album,
-    year: p.eventYear,
-    album: p.album,
-    albumSlug: albumSlug(p.album),
-}));
+const toGalleryImages = (cloud: string, photos: HostedPhoto[]): GalleryImage[] => photos.map(p => {
+    const slug = albumSlug(p.album);
+    const shown = ALBUMS.find(a => a.slug === slug);
+    const album = shown?.name ?? p.album;
+    return {
+        publicId: p.publicId,
+        url: cloudinaryUrl(cloud, p.publicId, 1600),
+        thumb: squareUrl(cloud, p.publicId, 400),
+        thumbSrcSet: THUMB_WIDTHS.map(w => `${squareUrl(cloud, p.publicId, w)} ${w}w`).join(', '),
+        title: p.caption || album,
+        year: shown?.year ?? p.eventYear,
+        album,
+        albumSlug: slug,
+    };
+});
 
 /* ─── Lightbox ────────────────────────────────────────────────────────────── */
 interface LightboxProps {
@@ -104,7 +126,7 @@ const Lightbox = ({ images, index, onClose, onPrev, onNext }: LightboxProps) => 
                 <div className="lightbox-caption">
                     <div>
                         <strong>{img.title}</strong>
-                        <span>RWTW {img.year} · {img.album}</span>
+                        <span>RWTW {img.year}{img.title !== img.album && ` · ${img.album}`}</span>
                     </div>
                     <span data-testid="lightbox-counter">{index + 1} / {images.length}</span>
                 </div>
@@ -129,7 +151,11 @@ function groupAlbums(images: GalleryImage[]): Album[] {
         const key = `${img.year}/${img.albumSlug}`;
         const a = byKey.get(key);
         if (a) a.images.push(img);
-        else byKey.set(key, { year: img.year, slug: img.albumSlug, name: img.album, cover: img, images: [img] }); // first = best shot
+        else byKey.set(key, { year: img.year, slug: img.albumSlug, name: img.album, cover: img, images: [img] });
+    }
+    for (const a of byKey.values()) {
+        const cover = ALBUMS.find(x => x.slug === a.slug)?.cover;
+        a.cover = a.images.find(i => i.publicId.endsWith(`/${cover}`)) ?? a.cover;
     }
     return [...byKey.values()].sort((a, b) => b.year - a.year || albumRank(a.slug) - albumRank(b.slug) || a.name.localeCompare(b.name));
 }
@@ -137,7 +163,7 @@ function groupAlbums(images: GalleryImage[]): Album[] {
 const AlbumCard = ({ album }: { album: Album }) => (
     <Link to={albumPath(album)} className="gallery-album" data-testid={`album-${album.slug}`}>
         <img
-            src={coverUrl(album.cover.thumb, 400)} srcSet={COVER_WIDTHS.map(w => `${coverUrl(album.cover.thumb, w)} ${w}w`).join(', ')} sizes={COVER_SIZES}
+            src={coverUrl(album.cover, 400)} srcSet={COVER_WIDTHS.map(w => `${coverUrl(album.cover, w)} ${w}w`).join(', ')} sizes={COVER_SIZES}
             alt="" width={400} height={300} loading="lazy" decoding="async"
         />
         <strong>{album.name}</strong>
@@ -207,7 +233,9 @@ const Gallery = () => {
     const albums = useMemo(() => groupAlbums(hostedImages), [hostedImages]);
     const years = [...new Set(albums.map(a => a.year))];
     // ?year=&album= opens one album, so it can be shared and the Back button works.
-    const at = albums.findIndex(a => a.slug === params.get('album') && a.year === Number(params.get('year')));
+    const slug = params.get('album');
+    const inYear = albums.findIndex(a => a.slug === slug && a.year === Number(params.get('year')));
+    const at = inYear >= 0 ? inYear : albums.findIndex(a => a.slug === slug);
     const album = albums[at];
 
     return (
@@ -228,7 +256,7 @@ const Gallery = () => {
                             <div className="k-wrap">
                                 <div className="gallery-section-head">
                                     <Headline size="section">{y}</Headline>
-                                    <span>{ofYear.length} albums · {photos(ofYear.reduce((sum, a) => sum + a.images.length, 0))}</span>
+                                    <span>{ofYear.length} album{ofYear.length === 1 ? '' : 's'} · {photos(ofYear.reduce((sum, a) => sum + a.images.length, 0))}</span>
                                 </div>
                                 <div className="gallery-albums">{ofYear.map(a => <AlbumCard key={a.slug} album={a} />)}</div>
                             </div>

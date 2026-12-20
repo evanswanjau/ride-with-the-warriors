@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { LifecycleState, PublicEvent } from '../publicApi';
 import { stateCopy } from '../pages/eventStateCopy';
 import { countdownTarget, dayLabel, ordinal, rideDayLabel } from '../utils/eventDates';
-import { notifyYear, primaryCta, raffleCta } from './cta';
+import { notifyYear, primaryCta } from './cta';
 import { editionOrdinal, shortName } from './edition';
 
 const event = { year: 2027, date: '2027-05-09', location: 'Ulinzi Sports Complex', registrationOpensAt: '2027-02-09T21:00:00Z', feedbackOpen: true } as PublicEvent;
@@ -19,11 +19,6 @@ describe('menu buttons follow the state', () => {
     it('never Register before the server answers', () => {
         expect(primaryCta(current('closed', 'closed', null))).toEqual({ label: 'Pre-register', to: '/register/notify' });
         expect(notifyYear(current('closed', 'closed', null))).toBeNull();
-    });
-
-    it('Buy Raffle only while the raffle is open', () => {
-        expect(raffleCta(current('closed', 'open'))).toEqual({ label: 'Buy Raffle', to: '/raffle/step/1' });
-        for (const s of ['upcoming', 'closed', 'finished'] as const) expect(raffleCta(current('open', s))).toBeNull();
     });
 });
 

@@ -113,7 +113,7 @@ const JoinPage = () => {
     }
 
     return (
-        <Layout isFullWidth look27>
+        <Layout isFullWidth>
             <div className="k-root r27">
                 <Top27
                     eyebrow="Team invite"
