@@ -8,7 +8,7 @@ const CLAUSES: Clause[] = [
         number: '01',
         id: 'collect',
         title: 'Information We Collect',
-        body: 'We collect personal information provided by you during registration, including your name, email address, phone number, date of birth, gender, and emergency contact details. We may also collect technical data such as IP address and browser type when you visit our website.',
+        body: 'When you register we collect your name, email address, phone number, date of birth, gender, kit size and an emergency contact. We also collect your national ID or passport number. Military riders give their service number, service, rank and unit instead of an ID number. A parent who enters children gives each child\'s name, date of birth, gender and T-shirt size, and is their emergency contact. When you visit the website we also collect technical data such as your IP address and browser type.',
     },
     {
         number: '02',
@@ -38,7 +38,7 @@ const CLAUSES: Clause[] = [
         number: '06',
         id: 'cookies',
         title: 'Cookies & Tracking',
-        body: 'Our website uses cookies to improve your browsing experience and analyse traffic patterns. You may disable cookies through your browser settings; however, some features of the site may not function correctly as a result.',
+        body: 'Our website uses Google Analytics to count visits and see which pages are used. It sets cookies and sends Google the pages you open, your browser type and your rough location. It never receives your name, phone number or the private links we text you. You may disable cookies in your browser settings; some features of the site may then not work.',
     },
     {
         number: '07',
