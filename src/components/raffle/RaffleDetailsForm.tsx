@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { CheckRow, TextField } from '../../kit';
 import { kes } from '../../register/fields';
 import { Card, Choice, LinkButton } from '../../register/ui';
@@ -111,7 +112,7 @@ const RaffleDetailsForm = ({ data, onChange, errors, price, hasStoredRef = false
 
             <div>
                 <CheckRow checked={data.acceptedTerms} onChange={acceptedTerms => onChange({ ...data, acceptedTerms })}>
-                    I agree to the <a href="/terms-and-conditions" target="_blank" className="r27-inline">Terms and Conditions</a> and
+                    I agree to the <Link to="/terms-and-conditions" target="_blank" rel="noopener" className="r27-inline">Terms and Conditions</Link> and
                     represent that I am at least 18 years of age or have parent/guardian consent.
                 </CheckRow>
                 {errors.acceptedTerms && <p className="k-error" role="alert">{errors.acceptedTerms}</p>}
