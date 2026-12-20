@@ -1,4 +1,7 @@
-/** Feedback on the last ride: how you took part, a rating, and two open questions. */
+/**
+ * Feedback: how you took part, a rating, and two open questions. The header names the current
+ * event; before its ride it asks about past rides (the server files it under the last one).
+ */
 import { useEffect, useId, useRef, useState } from 'react';
 import { AiFillStar, AiOutlineStar } from 'react-icons/ai';
 import { PAST27 } from '../data/highlights';
@@ -43,11 +46,12 @@ const FeedbackPage = () => {
     const [status, setStatus] = useState<'idle' | 'submitting' | 'done' | 'error'>('idle');
     const [errorMsg, setErrorMsg] = useState('');
     const [notifyRegistered, setNotifyRegistered] = useState(false);
-    // Feedback is about the last ride that took place: the current one once it is over, else the one before.
+    // Once the current ride is over the feedback is about it; before, about the rides before it.
     const { event, registration } = useCurrentEvent();
-    const pastYear = event ? (registration === 'finished' ? event.year : event.year - 1) : null;
+    const rideOver = registration === 'finished';
+    const pastYear = event ? (rideOver ? event.year : event.year - 1) : null;
     const nextYear = pastYear === null ? null : pastYear + 1;
-    const rideName = pastYear ? `Ride With The Warriors ${pastYear}` : 'Ride With The Warriors';
+    const rideName = event ? `Ride With The Warriors ${event.year}` : 'Ride With The Warriors';
     const forNext = nextYear ? ` for ${nextYear}` : '';
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -101,8 +105,8 @@ const FeedbackPage = () => {
                 photo={PAST27.feedback}
                 position="50% 0%"
                 eyebrow={rideName}
-                title={<>How was <Em>your ride?</Em></>}
-                lead="Tell us what worked and what to fix. It takes less than a minute."
+                title={rideOver ? <>How was <Em>your ride?</Em></> : <>Help us plan <Em>{event?.year ?? 'the next ride'}</Em></>}
+                lead={rideOver ? 'Tell us what worked and what to fix. It takes less than a minute.' : 'Rode with us before? Tell us what to fix. It takes less than a minute.'}
             />
             <div className="k-root h27-page">
                 <Section label="Feedback form">
