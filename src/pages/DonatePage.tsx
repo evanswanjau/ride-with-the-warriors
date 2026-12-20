@@ -1,10 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { getErrorMessage } from '../utils/registration';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import Layout from '../components/layout/Layout';
-import { AiOutlineHeart, AiOutlineWarning, AiOutlineCheckCircle } from 'react-icons/ai';
+import { DONATE27 } from '../data/highlights';
+import { Card, Em, ErrorNote, Eyebrow, Headline, OptionCard, Section, TagButton, TagLink, TextField, WaitDot } from '../kit';
 import { publicApi } from '../publicApi';
-import '../styles/home.css';
+import PageHero from './page27/PageHero';
+import './forms27.css';
 
 function formatKenyanPhone(raw: string): string {
     let phone = raw.trim().replace(/\s+/g, '');
@@ -15,8 +17,13 @@ function formatKenyanPhone(raw: string): string {
     return phone;
 }
 
+/** "5000" as "5,000"; anything that is not a number yet as ''. */
+const money = (v: string) => (v && !isNaN(Number(v)) ? Number(v).toLocaleString('en-US') : '');
+
+/** Keeps the faces in view and the bib, which carries a past year, out. */
+const FACES = '50% 12%';
+
 const DonatePage = () => {
-    const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
     const presetAmounts = ['100', '500', '1000', '5000'];
     const [amount, setAmount] = useState<string>(searchParams.get('amount') || '100');
@@ -34,6 +41,13 @@ const DonatePage = () => {
     const [paymentStatus, setPaymentStatus] = useState<'initial' | 'pending' | 'success' | 'error'>('initial');
     const [error, setError] = useState<string | null>(null);
     const [donationId, setDonationId] = useState<string | null>(null);
+
+    // The waiting, failed and paid views are shorter than the form: bring them into view.
+    const card = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (paymentStatus === 'success') window.scrollTo({ top: 0, behavior: 'instant' });
+        else if (paymentStatus !== 'initial') card.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }, [paymentStatus]);
 
     useEffect(() => {
         const urlAmount = searchParams.get('amount');
@@ -119,6 +133,7 @@ const DonatePage = () => {
     };
 
     const handleDonate = async () => {
+        setPaymentStatus('initial');
         const finalAmount = isCustom ? customAmount : amount;
         if (!finalAmount || isNaN(Number(finalAmount)) || Number(finalAmount) < 1) {
             setError('Please enter a donation amount of at least KES 1.');
@@ -164,174 +179,100 @@ const DonatePage = () => {
         }
     };
 
+    const given = money(isCustom ? customAmount : amount);
+
     if (paymentStatus === 'success') {
         return (
-            <Layout isFullWidth>
-                <div className="min-h-screen flex items-center justify-center bg-[var(--page-bg)] transition-colors duration-300">
-                    <div className="max-w-md w-full px-6 text-center">
-                        <div className="w-24 h-24 bg-green-500/10 rounded-full flex items-center justify-center mx-auto mb-8 border border-green-500/20">
-                            <AiOutlineCheckCircle size={48} className="text-green-500" />
-                        </div>
-                        <h2 className="display-heading text-5xl text-[var(--text-1)] mb-4 uppercase tracking-wider">Thank You!</h2>
-                        <p className="text-[var(--text-2)] mb-10 leading-relaxed font-light">
-                            Your donation of <span className="text-white font-bold">KES {(isCustom ? customAmount : amount).toLocaleString()}</span> has been received.
-                            Your support means the world to our widows and their families.
-                        </p>
-                        <button
-                            onClick={() => navigate('/')}
-                            className="raffle-cta-btn w-full justify-center"
-                        >
-                            Return Home
-                        </button>
-                    </div>
-                </div>
+            <Layout isFullWidth look27>
+                <PageHero
+                    photo={DONATE27} position={FACES}
+                    eyebrow="Donation received"
+                    title={<>Thank <Em>you!</Em></>}
+                    lead="Your gift supports soldiers' mental health."
+                    aside={(
+                        <Card edge>
+                            <Eyebrow>We received</Eyebrow>
+                            <p className="f27-given">KES {given}</p>
+                            <TagLink to="/" full>Return home</TagLink>
+                        </Card>
+                    )}
+                />
             </Layout>
         );
     }
 
     return (
-        <Layout isFullWidth>
-            <div className="min-h-screen pt-32 pb-20 px-6 bg-[var(--page-bg)] transition-colors duration-300">
-                <div className="max-w-3xl mx-auto">
-                    <div className="flex items-center gap-3 mb-8">
-                        <div className="h-px w-12 bg-amber-500" />
-                        <span className="section-label" style={{ color: '#f59e0b' }}>Support The Cause</span>
-                    </div>
+        <Layout isFullWidth look27>
+            <PageHero
+                photo={DONATE27} position={FACES}
+                eyebrow="Donate"
+                title={<>Give to the <Em>ride</Em></>}
+                lead="Your gift supports soldiers' mental health."
+                tape={['Pay by M-Pesa', 'No account needed']}
+            />
 
-                    <h1 className="display-heading text-[clamp(2.5rem,7vw,5.5rem)] mb-6 text-[var(--text-1)]">
-                        Giving Back to <br />
-                        Our <span className="text-amber-500">Heroes' Families.</span>
-                    </h1>
-
-                    <p className="text-lg text-[var(--text-2)] mb-12 leading-relaxed max-w-2xl font-light">
-                        Every contribution helps us provide essential support, education, and welfare
-                        for the widows and children of our fallen KDF Airborne paratroopers.
-                        Your generosity ensures they are never forgotten.
-                    </p>
-
-                    <div className="bg-[var(--raised-bg)] border border-[var(--border-1)] p-8 md:p-12 relative overflow-hidden"
-                        style={{ clipPath: 'polygon(0 0, calc(100% - 30px) 0, 100% 30px, 100% 100%, 30px 100%, 0 calc(100% - 30px))' }}>
-
-                        <div className="absolute top-0 right-0 p-8 text-amber-500 opacity-10 pointer-events-none">
-                            <AiOutlineHeart size={140} />
-                        </div>
-
+            <div className="k-root">
+                <Section className="f27" label="Donate">
+                    <div ref={card} className="f27-in">
                         {paymentStatus === 'pending' ? (
-                            <div className="py-20 text-center animate-in fade-in zoom-in duration-500">
-                                <div className="w-20 h-20 border-4 border-amber-500/20 border-t-amber-500 rounded-full animate-spin mx-auto mb-8" />
-                                <h3 className="font-['Bebas_Neue'] text-4xl text-white mb-4 tracking-widest">Awaiting Confirmation</h3>
-                                <p className="text-[var(--text-2)] max-w-sm mx-auto font-light mb-4">
-                                    Check your phone for the M-Pesa prompt and enter your PIN to complete the donation.
-                                </p>
-                                <p className="text-[var(--text-3)] text-xs uppercase tracking-widest font-bold">
-                                    Donation ID: {donationId}
-                                </p>
-                            </div>
+                            <Card edge>
+                                <div className="f27-wait" role="status">
+                                    <Eyebrow>Waiting for M-Pesa</Eyebrow>
+                                    <Headline size="card"><WaitDot /> Check your phone</Headline>
+                                    <p>Enter your <span className="k-nowrap">M-Pesa</span> PIN to give <strong className="k-nowrap">KES {given}</strong>. Keep this page open.</p>
+                                    <p className="f27-id">Donation ID: {donationId}</p>
+                                </div>
+                            </Card>
                         ) : (
-                            <>
-                                <h3 className="font-['Barlow_Condensed'] text-xl font-extrabold uppercase tracking-widest text-[var(--text-1)] mb-8">
-                                    1. Select Amount (KES)
-                                </h3>
-
-                                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-                                    {presetAmounts.map((amt) => (
-                                        <button
-                                            key={amt}
-                                            onClick={() => handleAmountSelect(amt)}
-                                            className={`py-6 px-4 font-['Bebas_Neue'] text-3xl tracking-wider border transition-all duration-300 ${amount === amt
-                                                ? 'bg-amber-500 border-amber-500 text-black shadow-[0_0_20px_rgba(245,158,11,0.3)]'
-                                                : 'bg-transparent border-[var(--border-1)] text-[var(--text-1)] hover:border-amber-500/50'
-                                                }`}
-                                        >
-                                            {amt}
-                                        </button>
-                                    ))}
-                                </div>
-
-                                <div className="mb-10">
-                                    <button
-                                        onClick={() => handleAmountSelect('custom')}
-                                        className={`w-full py-4 mb-4 font-['Barlow_Condensed'] text-lg font-bold uppercase tracking-widest border transition-all duration-300 ${isCustom
-                                            ? 'bg-[var(--text-1)] border-[var(--text-1)] text-[var(--page-bg)]'
-                                            : 'bg-transparent border-[var(--border-1)] text-[var(--text-1)] hover:border-[var(--text-1)]/30'
-                                            }`}
-                                    >
-                                        Custom Amount
-                                    </button>
-
-                                    {isCustom && (
-                                        <div className="relative animate-in fade-in slide-in-from-top-2 duration-300">
-                                            <span className="absolute left-6 top-1/2 -translate-y-1/2 text-[var(--text-3)] font-bold">KES</span>
-                                            <input
-                                                type="number"
-                                                min="1"
-                                                value={customAmount}
-                                                onChange={(e) => handleCustomChange(e.target.value)}
-                                                placeholder="Enter amount..."
-                                                className="w-full bg-[var(--text-1)]/5 border border-[var(--border-1)] py-5 pl-16 pr-6 text-2xl text-[var(--text-1)] font-bold focus:outline-none focus:border-amber-500 transition-colors"
-                                            />
-
-                                        </div>
-                                    )}
-                                </div>
-
-                                <h3 className="font-['Barlow_Condensed'] text-xl font-extrabold uppercase tracking-widest text-[var(--text-1)] mb-8">
-                                    2. Your Information
-                                </h3>
-
-                                <div className="grid gap-6 mb-10">
-                                    <div className="grid md:grid-cols-2 gap-6">
-                                        <div>
-                                            <label className="block text-[10px] uppercase tracking-widest text-[var(--text-3)] font-bold mb-2">Full Name</label>
-                                            <input
-                                                type="text"
-                                                value={name}
-                                                onChange={e => setName(e.target.value)}
-                                                placeholder="John Doe"
-                                                className="w-full bg-[var(--text-1)]/5 border border-[var(--border-1)] py-4 px-6 text-[var(--text-1)] focus:outline-none focus:border-amber-500/50 transition-colors"
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="block text-[10px] uppercase tracking-widest text-[var(--text-3)] font-bold mb-2">Email Address</label>
-                                            <input
-                                                type="email"
-                                                value={email}
-                                                onChange={e => setEmail(e.target.value)}
-                                                placeholder="john@example.com"
-                                                className="w-full bg-[var(--text-1)]/5 border border-[var(--border-1)] py-4 px-6 text-[var(--text-1)] focus:outline-none focus:border-amber-500/50 transition-colors"
-                                            />
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <label className="block text-[10px] uppercase tracking-widest text-[var(--text-3)] font-bold mb-2">M-Pesa Phone Number</label>
-                                        <input
-                                            type="tel"
-                                            value={phone}
-                                            onChange={e => setPhone(e.target.value)}
-                                            placeholder="07XX XXX XXX"
-                                            className="w-full bg-[var(--text-1)]/5 border border-[var(--border-1)] py-4 px-6 text-[var(--text-1)] focus:outline-none focus:border-amber-500/50 transition-colors"
-                                        />
-                                    </div>
-                                </div>
-
-                                {error && (
-                                    <div className="mb-8 p-4 bg-red-500/10 border border-red-500/20 text-red-500 flex items-center gap-3 animate-in fade-in slide-in-from-top-2">
-                                        <AiOutlineWarning size={20} />
-                                        <span className="text-sm font-medium">{error}</span>
+                            <Card edge className="f27-form">
+                                {paymentStatus === 'error' && error && (
+                                    <div className="f27-alert" role="alert">
+                                        <strong>Payment not confirmed</strong>
+                                        <p>{error}</p>
+                                        {donationId && <p className="f27-id">Donation ID: {donationId}</p>}
                                     </div>
                                 )}
 
-                                <button
-                                    onClick={handleDonate}
-                                    disabled={isProcessing}
-                                    className="shimmer-btn shimmer-btn--amber w-full py-6 text-xl justify-center font-black disabled:opacity-50"
-                                >
-                                    {isProcessing ? 'Processing...' : 'Complete Donation'}
-                                </button>
-                            </>
+                                <fieldset>
+                                    <legend>Choose an amount (KES)</legend>
+                                    <div className="f27-amounts">
+                                        {presetAmounts.map((amt) => (
+                                            <OptionCard key={amt} name="amount" value={amt} checked={!isCustom && amount === amt} onChange={handleAmountSelect} title={money(amt)} />
+                                        ))}
+                                        <OptionCard name="amount" value="custom" checked={isCustom} onChange={handleAmountSelect} title="Other amount" />
+                                    </div>
+                                    {isCustom && (
+                                        <div className="k-field f27-custom">
+                                            <label htmlFor="custom-amount">Your amount</label>
+                                            <span>
+                                                <span aria-hidden="true">KES</span>
+                                                <input
+                                                    id="custom-amount" className="k-input" type="number" min="1" inputMode="numeric"
+                                                    value={customAmount} onChange={(e) => handleCustomChange(e.target.value)} placeholder="Enter amount..."
+                                                />
+                                            </span>
+                                        </div>
+                                    )}
+                                </fieldset>
+
+                                <fieldset>
+                                    <legend>Your details</legend>
+                                    <div className="f27-grid">
+                                        <TextField label="Full name" value={name} onChange={setName} placeholder="John Doe" autoComplete="name" />
+                                        <TextField label="Email address" type="email" value={email} onChange={setEmail} placeholder="john@example.com" autoComplete="email" />
+                                    </div>
+                                    <TextField label="M-Pesa phone number" type="tel" inputMode="tel" value={phone} onChange={setPhone} placeholder="07XX XXX XXX" autoComplete="tel" helper="We'll send the M-Pesa prompt here." />
+                                </fieldset>
+
+                                {paymentStatus !== 'error' && <ErrorNote message={error ?? ''} />}
+
+                                <TagButton full waiting={isProcessing} onClick={handleDonate}>
+                                    {isProcessing ? 'Sending prompt…' : given ? `Donate KES ${given}` : 'Donate'}
+                                </TagButton>
+                            </Card>
                         )}
                     </div>
-                </div>
+                </Section>
             </div>
         </Layout>
     );

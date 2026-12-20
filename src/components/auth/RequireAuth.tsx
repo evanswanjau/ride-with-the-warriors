@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import '../../styles/account.css';
 
 /** Sends logged-out visitors to /login, then back here once they've signed in. */
 const RequireAuth = ({ children }: { children: ReactNode }) => {

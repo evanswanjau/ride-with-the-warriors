@@ -99,7 +99,7 @@ const App = () => {
         <Route path="/raffle-winners" element={<Layout isFullWidth><RaffleWinnersPage /></Layout>} />
 
         {/* Participant accounts */}
-        <Route path="/login" element={<Layout isFullWidth><LoginPage /></Layout>} />
+        <Route path="/login" element={<Layout isFullWidth look27><LoginPage /></Layout>} />
         <Route path="/account" element={<RequireAuth><PortalLayout /></RequireAuth>}>
           <Route index element={<HomeScreen />} />
           <Route path="entries" element={<EntriesScreen />} />

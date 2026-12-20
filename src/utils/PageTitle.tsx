@@ -18,6 +18,8 @@ const metaFor = (name: string): Record<string, { title: string, description: str
     '/feedback': { title: 'Event Feedback', description: 'Share your experience of Ride With The Warriors — as a cyclist, attendee, sponsor or organiser — and help us make the next ride even better.' },
     '/terms-and-conditions': { title: 'Terms & Conditions', description: `Review the terms and conditions for participating in ${name}.` },
     '/privacy-policy': { title: 'Privacy Policy', description: 'Read our privacy policy and understand how we protect your personal data.' },
+    '/donate': { title: 'Donate', description: `Give to ${name} by M-Pesa. Your gift supports soldiers' mental health.` },
+    '/login': { title: 'Log in', description: `Log in to your ${name} rider account with a one-time code.` },
     '/admin': { title: 'Admin Dashboard', description: 'Ride With The Warriors Admin Dashboard.' },
 });
 
