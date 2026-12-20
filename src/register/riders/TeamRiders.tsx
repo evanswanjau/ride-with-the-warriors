@@ -8,7 +8,7 @@ import { useCurrentEvent } from '../../hooks/useCurrentEvent';
 import { Chip, TagButton } from '../../kit';
 import { entriesApi, meApi, type InviteMember, type PastEntry, type TeamInvite } from '../../publicApi';
 import { useDraft } from '../DraftContext';
-import { fullName, headerChange } from '../fields';
+import { fullName, headerChange, isKenyanPhone } from '../fields';
 import { Card, LinkButton, TextField } from '../ui';
 import { AddRider, RiderCard } from './RiderCard';
 import { SavedRiders } from './SavedRiders';
@@ -69,6 +69,11 @@ function InviteRow({ invite }: { invite: TeamInvite }) {
 
 const blankMember = () => ({ name: '', contact: '' });
 
+const CONTACT_HINT = 'Enter a Kenyan phone number, e.g. 0712 345 678, or an email address.';
+
+/** A phone number the server would refuse; blank rows are not sent, and emails are left to it. */
+const isBadPhone = (contact: string) => contact.trim() !== '' && !contact.includes('@') && !isKenyanPhone(contact);
+
 /** "Jane, 0712…" rows → invites; a contact with @ is an email, anything else a phone number. */
 function toMember({ name, contact }: { name: string; contact: string }): InviteMember {
     const [firstName = '', ...rest] = name.trim().split(/\s+/);
@@ -80,12 +85,16 @@ function Invites() {
     const { draft, save, busy } = useDraft();
     const teams = useLastYearsTeams();
     const [rows, setRows] = useState([blankMember()]);
+    const [checked, setChecked] = useState(false);
     const invites = draft?.invites ?? [];
     const unsent = invites.filter(i => !i.sentAt && !i.joined);
     const filled = rows.filter(r => r.contact.trim());
 
     const send = async (e: FormEvent) => {
         e.preventDefault();
+        const bad = rows.some(r => isBadPhone(r.contact));
+        setChecked(bad);
+        if (bad) return;
         if (filled.length && await save(() => entriesApi.invite(filled.map(toMember), true))) setRows([blankMember()]);
     };
     const setRow = (i: number, k: 'name' | 'contact', v: string) => setRows(prev => prev.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
@@ -109,7 +118,7 @@ function Invites() {
                 {rows.map((r, i) => (
                     <div key={i} className="r27-fields">
                         <TextField label={`Member ${invites.length + i + 1} name`} value={r.name} onChange={v => setRow(i, 'name', v)} placeholder="Jane Doe" />
-                        <TextField label={`Member ${invites.length + i + 1} phone or email`} value={r.contact} onChange={v => setRow(i, 'contact', v)} placeholder="0712 345 678 or jane@example.com" />
+                        <TextField label={`Member ${invites.length + i + 1} phone or email`} value={r.contact} onChange={v => setRow(i, 'contact', v)} placeholder="0712 345 678 or jane@example.com" error={checked && isBadPhone(r.contact) ? CONTACT_HINT : undefined} />
                     </div>
                 ))}
                 <div className="r27-actions">

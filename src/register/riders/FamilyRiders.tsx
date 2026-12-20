@@ -8,7 +8,7 @@ import { useAuth } from '../../context/AuthContext';
 import { TagButton } from '../../kit';
 import { entriesApi, publicApi, type DraftRider, type Gender } from '../../publicApi';
 import { useDraft } from '../DraftContext';
-import { CHILD_TSHIRT_SIZES, childCategoriesOf, fullName, GENDERS, headerChange, isFamilyChild, RELATIONSHIPS, splitName } from '../fields';
+import { CHILD_TSHIRT_SIZES, childCategoriesOf, fullName, GENDERS, headerChange, isFamilyChild, isKenyanPhone, PHONE_HINT, RELATIONSHIPS, splitName } from '../fields';
 import { Card, ErrorNote, LinkButton, MissingList, SelectField, TextField } from '../ui';
 import { AddRider, CategoryChip, RiderCard } from './RiderCard';
 import { SavedRiders } from './SavedRiders';
@@ -18,11 +18,15 @@ function GuardianCard() {
     const { draft, save, busy } = useDraft();
     const [relationship, setRelationship] = useState(draft?.guardian?.relationship ?? '');
     const [phone, setPhone] = useState(draft?.guardian?.phone ?? account?.phone ?? '');
+    const [phoneError, setPhoneError] = useState('');
     const saved = draft?.guardian?.relationship === (relationship || null) && draft?.guardian?.phone === (phone.replace(/\s+/g, '') || null);
 
     const submit = (e: FormEvent) => {
         e.preventDefault();
         if (!draft) return;
+        const badPhone = phone.trim() !== '' && !isKenyanPhone(phone);
+        setPhoneError(badPhone ? PHONE_HINT : '');
+        if (badPhone) return;
         void save(() => entriesApi.saveHeader(headerChange(draft, { guardian: { relationship: relationship || null, phone: phone.replace(/\s+/g, '') || null } })));
     };
 
@@ -33,7 +37,7 @@ function GuardianCard() {
             <form className="r27-stack" onSubmit={submit}>
                 <div className="r27-fields">
                     <SelectField label="Relationship to the children" value={relationship} onChange={setRelationship} options={RELATIONSHIPS} required />
-                    <TextField label="Your phone number" type="tel" inputMode="tel" value={phone} onChange={setPhone} placeholder="0712 345 678" required />
+                    <TextField label="Your phone number" type="tel" inputMode="tel" value={phone} onChange={setPhone} placeholder="0712 345 678" error={phoneError} required />
                 </div>
                 <div className="r27-actions">
                     <TagButton type="submit" variant="outline" disabled={busy || saved}>{saved ? 'Saved' : 'Save guardian'}</TagButton>
