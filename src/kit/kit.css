@@ -128,6 +128,9 @@
 .k-tag--wait::before, .k-tag:disabled::before { background: var(--color-muted); }
 .k-dark .k-tag--wait, .k-dark .k-tag:disabled { color: var(--color-paper); border-color: var(--color-paper); }
 .k-dark .k-tag--wait::before, .k-dark .k-tag:disabled::before { background: var(--color-paper); }
+/* A card on a dark section is paper again. */
+.k-dark .k-card .k-tag--wait, .k-dark .k-card .k-tag:disabled { color: var(--color-muted); border-color: var(--color-muted); }
+.k-dark .k-card .k-tag--wait::before, .k-dark .k-card .k-tag:disabled::before { background: var(--color-muted); }
 
 .k-link {
     color: var(--color-ink); font-weight: 600; text-decoration: none;

@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { getErrorMessage } from '../utils/registration';
 import { useSearchParams } from 'react-router-dom';
 import Layout from '../components/layout/Layout';
-import { DONATE27 } from '../data/highlights';
+import { PAGES27 } from '../data/highlights';
 import { Card, Em, ErrorNote, Eyebrow, Headline, OptionCard, Section, TagButton, TagLink, TextField, WaitDot } from '../kit';
 import { publicApi } from '../publicApi';
 import PageHero from './page27/PageHero';
@@ -185,7 +185,7 @@ const DonatePage = () => {
         return (
             <Layout isFullWidth look27>
                 <PageHero
-                    photo={DONATE27} position={FACES}
+                    photo={PAGES27.medal} position="50% 25%"
                     eyebrow="Donation received"
                     title={<>Thank <Em>you!</Em></>}
                     lead="Your gift supports soldiers' mental health."
@@ -204,9 +204,9 @@ const DonatePage = () => {
     return (
         <Layout isFullWidth look27>
             <PageHero
-                photo={DONATE27} position={FACES}
+                photo={PAGES27.give} position={FACES}
                 eyebrow="Donate"
-                title={<>Give to the <Em>ride</Em></>}
+                title={<>Give to <br />the <Em>ride</Em></>}
                 lead="Your gift supports soldiers' mental health."
                 tape={['Pay by M-Pesa', 'No account needed']}
             />
@@ -217,8 +217,8 @@ const DonatePage = () => {
                         {paymentStatus === 'pending' ? (
                             <Card edge>
                                 <div className="f27-wait" role="status">
-                                    <Eyebrow>Waiting for M-Pesa</Eyebrow>
-                                    <Headline size="card"><WaitDot /> Check your phone</Headline>
+                                    <Eyebrow><WaitDot /> Waiting for M-Pesa</Eyebrow>
+                                    <Headline size="card">Check your phone</Headline>
                                     <p>Enter your <span className="k-nowrap">M-Pesa</span> PIN to give <strong className="k-nowrap">KES {given}</strong>. Keep this page open.</p>
                                     <p className="f27-id">Donation ID: {donationId}</p>
                                 </div>
@@ -234,7 +234,7 @@ const DonatePage = () => {
                                 )}
 
                                 <fieldset>
-                                    <legend>Choose an amount (KES)</legend>
+                                    <legend>Amount in KES</legend>
                                     <div className="f27-amounts">
                                         {presetAmounts.map((amt) => (
                                             <OptionCard key={amt} name="amount" value={amt} checked={!isCustom && amount === amt} onChange={handleAmountSelect} title={money(amt)} />

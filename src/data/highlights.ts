@@ -103,6 +103,7 @@ export const PAGES27 = {
     peloton: photo2026Album('circuit-races/8c3a9301', 'A group of riders rounding a bend together'),
     valley: photo2026Album('circuit-races/8c3a9244', 'Riders on a long road through the valley'),
     smiles: photo2026Album('circuit-races/dsc-9104', 'Riders smiling on their bikes at the start'),
+    give: photo2026Album('podium-medals/8c3a0185', 'A soldier and two smiling riders, one showing her medal'),
     medal: photo2026Album('podium-medals/8c3a0293', 'A laughing rider with a medal beside a soldier'),
 };
 
