@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react';
-import { AiOutlineSearch } from 'react-icons/ai';
-import { FaCarSide } from 'react-icons/fa';
-import '../styles/raffle.css';
-import '../styles/pages.css';
+/** Every raffle winner of the last finished ride, with the car at the top. */
+import { useMemo, useRef, useState } from 'react';
 import raffleData from '../assets/raffle.json';
+import { PAST_EDITION } from '../config/edition';
+import { PAST27 } from '../data/highlights';
+import { Chip, Em, Section, TagButton, TextField } from '../kit';
 import { displayName } from '../utils/maskName';
+import PageHero from './page27/PageHero';
+import { GrandPrize, Pager, PastLinks } from './page27/past';
 
 /** The car: shown in the Grand Prize card and highlighted in the table. */
 const GRAND_PRIZE_TICKET = 'AA130';
@@ -41,153 +43,67 @@ const RaffleWinnersPage = () => {
 
     const totalPages = Math.max(1, Math.ceil(filteredWinners.length / itemsPerPage));
 
+    const list = useRef<HTMLDivElement>(null);
+    const goToPage = (page: number) => {
+        setCurrentPage(page);
+        list.current?.scrollIntoView();
+    };
+
     return (
-        <div className="page">
-            <div className="page-inner">
-                {/* Header */}
-                <div className="page-section">
-                    <div className="page-label-row">
-                        <div className="page-label-line" />
-                        <span className="page-eyebrow">Raffle Winners</span>
-                    </div>
-                    <h1 className="page-display page-title">Raffle <span className="page-accent">Winners.</span></h1>
-                    <p className="page-subtitle">
-                        View the lucky winners from our raffle draw
-                    </p>
-                </div>
+        <>
+            <PageHero
+                photo={PAST27.raffle}
+                position="60% 40%"
+                eyebrow={`${PAST_EDITION.year} ride`}
+                title={<>Raffle <Em>winners</Em></>}
+                lead="Find your name, your ticket or a prize."
+                tape={[PAST_EDITION.dateLabel, `${raffleData.length} winners`]}
+            />
+            <div className="k-root h27-page">
+                {grandPrize && <GrandPrize item={grandPrize.item} ticket={grandPrize.raffle_number} winner={displayName(grandPrize.name)} />}
 
-                {/* Grand prize (the car) */}
-                {grandPrize && (
-                    <div className="page-section">
-                        <section className="grand-prize" data-testid="grand-prize" aria-label="Grand prize">
-                            <div className="grand-prize-label">
-                                <FaCarSide aria-hidden="true" className="grand-prize-icon" />
-                                <span>Grand Prize · Car</span>
-                            </div>
-                            <div className="grand-prize-body">
-                                <div className="grand-prize-main">
-                                    <h2 className="grand-prize-title">{grandPrize.item}</h2>
-                                    <p className="grand-prize-sub">A brand-new car</p>
-                                </div>
-                                <div className="grand-prize-ticket">
-                                    <span className="grand-prize-ticket-label">Ticket</span>
-                                    <span className="grand-prize-ticket-no">{grandPrize.raffle_number}</span>
-                                </div>
-                                <p className="grand-prize-winner">
-                                    Won by <strong>{displayName(grandPrize.name)}</strong>
-                                </p>
-                            </div>
-                        </section>
-                    </div>
-                )}
-
-                {/* Search Section */}
-                <div className="page-section">
-                    <div className="search-section">
-                        <div className="search-form">
-                            <div className="search-input-wrapper">
-                                <AiOutlineSearch className="search-icon" />
-                                <input
-                                    type="text"
-                                    placeholder="Search by name, raffle number, or item..."
-                                    value={searchQuery}
-                                    onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
-                                    className="search-input clip-md"
-                                />
-                            </div>
-
-                            <button
-                                onClick={handleReset}
-                                className="search-button search-button-reset clip-md"
-                            >
-                                Reset
-                            </button>
+                <Section label="All winners">
+                    <div className="k-wrap">
+                        <div className="p27-filters p27-filters--one" role="search">
+                            <TextField label="Search" placeholder="Search name, ticket or prize" value={searchQuery} onChange={(v) => { setSearchQuery(v); setCurrentPage(1); }} />
+                            <TagButton variant="outline" onClick={handleReset}>Reset</TagButton>
                         </div>
-                    </div>
-                </div>
 
-                {/* Results Table */}
-                <div className="page-section">
-                    <div className="winners-table-section clip-md">
-                        {filteredWinners.length === 0 ? (
-                            <div className="no-results">
-                                <p>No winners found matching your search criteria.</p>
-                            </div>
-                        ) : (
-                            <>
-                                <div className="table-wrapper">
-                                    <table className="winners-table">
-                                        <colgroup>
-                                            <col className="col-serial" />
-                                            <col className="col-item" />
-                                            <col className="col-raffle" />
-                                            <col className="col-name" />
-                                        </colgroup>
-                                        <thead>
-                                            <tr>
-                                                <th>S/N</th>
-                                                <th>Item</th>
-                                                <th>Raffle No</th>
-                                                <th>Name</th>
-                                            </tr>
+                        <div ref={list} className="p27-list">
+                            {filteredWinners.length === 0 ? (
+                                <p className="p27-none">No winners found. Try another name or ticket.</p>
+                            ) : (
+                                <>
+                                    {/* Laid out as blocks on phones (past27.css); the roles keep it a table for screen readers. */}
+                                    <table className="p27-table winners-table" role="table" aria-label="Raffle winners">
+                                        <thead role="rowgroup">
+                                            <tr role="row">{['No.', 'Prize', 'Ticket', 'Name'].map((h) => <th key={h} role="columnheader" scope="col">{h}</th>)}</tr>
                                         </thead>
-                                        <tbody>
+                                        <tbody role="rowgroup">
                                             {filteredWinners
                                                 .slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
-                                                .map((winner, index) => (
-                                                    <tr
-                                                        key={winner.serial_number}
-                                                        className={winner.raffle_number === GRAND_PRIZE_TICKET ? 'row-grand' : index % 2 === 0 ? 'row-even' : 'row-odd'}
-                                                    >
-                                                        <td className="serial-cell">{winner.serial_number}</td>
-                                                        <td className="item-cell">
-                                                            {winner.item}
-                                                            {winner.raffle_number === GRAND_PRIZE_TICKET && (
-                                                                <span className="grand-badge">🚗 Car · Grand prize</span>
-                                                            )}
-                                                        </td>
-                                                        <td className="raffle-cell">{winner.raffle_number}</td>
-                                                        <td className="name-cell" title={displayName(winner.name)}>{displayName(winner.name)}</td>
-                                                    </tr>
-                                                ))}
+                                                .map((winner) => {
+                                                    const grand = winner.raffle_number === GRAND_PRIZE_TICKET;
+                                                    return (
+                                                        <tr key={winner.serial_number} role="row" className={grand ? 'row-grand' : undefined}>
+                                                            <td role="cell" className="serial-cell">{winner.serial_number}</td>
+                                                            <td role="cell" className="item-cell">{winner.item}{grand && <span className="grand-badge"> <Chip>Car</Chip></span>}</td>
+                                                            <td role="cell" className="raffle-cell">{winner.raffle_number}</td>
+                                                            <td role="cell" className="name-cell">{displayName(winner.name)}</td>
+                                                        </tr>
+                                                    );
+                                                })}
                                         </tbody>
                                     </table>
-                                </div>
-
-                                {/* Footer: results count (left) + pagination (right) */}
-                                <div className="table-footer">
-                                    <div className="results-count">
-                                        Showing {Math.min(currentPage * itemsPerPage, filteredWinners.length)} of {filteredWinners.length} winners
-                                    </div>
-
-                                    {filteredWinners.length > itemsPerPage && (
-                                        <div className="pagination">
-                                            <button
-                                                onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                                                disabled={currentPage === 1}
-                                                className="pagination-button clip-sm"
-                                            >
-                                                Previous
-                                            </button>
-                                            <div className="pagination-info">
-                                                Page {currentPage} of {totalPages}
-                                            </div>
-                                            <button
-                                                onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                                                disabled={currentPage === totalPages}
-                                                className="pagination-button clip-sm"
-                                            >
-                                                Next
-                                            </button>
-                                        </div>
-                                    )}
-                                </div>
-                            </>
-                        )}
+                                    <Pager page={currentPage} pages={totalPages} shown={Math.min(currentPage * itemsPerPage, filteredWinners.length)} total={filteredWinners.length} noun="winners" onPage={goToPage} />
+                                </>
+                            )}
+                        </div>
                     </div>
-                </div>
+                </Section>
+                <PastLinks current="/raffle-winners" />
             </div>
-        </div>
+        </>
     );
 };
 

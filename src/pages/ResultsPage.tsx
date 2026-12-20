@@ -1,9 +1,16 @@
-import { useState, useMemo } from 'react';
-import { AiOutlineSearch } from 'react-icons/ai';
-import '../styles/results.css';
-import '../styles/pages.css';
+/** Race results of the last finished ride: search and filter riders or teams. */
+import { useMemo, useRef, useState } from 'react';
+import { PAST_EDITION } from '../config/edition';
+import { PAST27 } from '../data/highlights';
+import { Em, Section, SelectField, TagButton, TextField } from '../kit';
+import PageHero from './page27/PageHero';
+import { Pager, PastLinks } from './page27/past';
 import { getCategoryGender, getCircuitFromCategory, parseResults, type CircuitFilter, type GenderFilter, type ResultType, type RiderResult, type TeamRosterRider, type TeamStanding } from './results/data';
 import { IndividualTable, TeamRosterTable, TeamStandingsTable } from './results/ResultsTables';
+
+const CIRCUITS = [['Blitz', 'Blitz'], ['Recon', 'Recon'], ['Corporate', 'Corporate'], ['Kids', 'Kids']] as const;
+/** The select's first, empty choice stands for the default filter. */
+const pick = (value: string, normal: string) => (value === normal ? '' : value);
 
 const ResultsPage = () => {
     const [searchQuery, setSearchQuery] = useState('');
@@ -123,174 +130,67 @@ const ResultsPage = () => {
     const totalPages = Math.max(1, Math.ceil(activeList.length / itemsPerPage));
     const pageSlice = activeList.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
+    const list = useRef<HTMLDivElement>(null);
+    const goToPage = (page: number) => {
+        setCurrentPage(page);
+        list.current?.scrollIntoView();
+    };
+    const noTeams = selectedCircuit === 'Corporate' || selectedCircuit === 'Kids' || (selectedCircuit === 'All' && circuitsWithTeams.size === 0);
+
     return (
-        <div className="page">
-            <div className="page-inner">
-                {/* Header */}
-                <div className="page-section">
-                    <div className="page-label-row">
-                        <div className="page-label-line" />
-                        <span className="page-eyebrow">Race Results</span>
-                    </div>
-                    <h1 className="page-display page-title">Event <span className="page-accent">Results.</span></h1>
-                    <p className="page-subtitle">
-                        Search and view rider and team results from the 2026 edition
-                    </p>
-                </div>
-
-                {/* Search Section */}
-                <div className="page-section">
-                    <div className="search-section">
-                        <div className="search-form">
-                            <div className="search-input-wrapper">
-                                <AiOutlineSearch className="search-icon" />
-                                <input
-                                    type="text"
-                                    placeholder={isTeamView ? 'Search by team or rider name...' : 'Search by name or bib number...'}
-                                    value={searchQuery}
-                                    onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
-                                    className="search-input clip-md"
-                                />
-                            </div>
-
-                            <div className="filters-right">
-                                <div className="filter-group">
-                                    <span className="filter-label">Circuit</span>
-                                    <select
-                                        value={selectedCircuit}
-                                        onChange={(e) => handleCircuitChange(e.target.value as CircuitFilter)}
-                                        className="filter-select clip-sm"
-                                    >
-                                        <option value="All">All Circuits</option>
-                                        <option value="Blitz">Blitz</option>
-                                        <option value="Recon">Recon</option>
-                                        <option value="Corporate">Corporate</option>
-                                        <option value="Kids">Kids</option>
-                                    </select>
-                                </div>
-
-                                <div className="filter-group">
-                                    <span className="filter-label">Type</span>
-                                    <select
-                                        value={selectedType}
-                                        onChange={(e) => handleTypeChange(e.target.value as ResultType)}
-                                        className="filter-select clip-sm"
-                                        disabled={selectedCircuit === 'Corporate' || selectedCircuit === 'Kids' || (selectedCircuit === 'All' && circuitsWithTeams.size === 0)}
-                                    >
-                                        <option value="Individual">Individual</option>
-                                        <option value="Team">Team</option>
-                                    </select>
-                                </div>
-
-                                {!isTeamView && (
-                                    <>
-                                        {selectedCircuit !== 'Kids' && (
-                                        <div className="filter-group">
-                                            <span className="filter-label">Gender</span>
-                                            <select
-                                                value={selectedGender}
-                                                onChange={(e) => handleGenderChange(e.target.value as GenderFilter)}
-                                                className="filter-select clip-sm"
-                                            >
-                                                <option value="All">All</option>
-                                                <option value="Male">Men</option>
-                                                <option value="Female">Women</option>
-                                            </select>
-                                        </div>
-                                        )}
-
-                                        <div className="filter-group">
-                                            <span className="filter-label">Category</span>
-                                            <select
-                                                value={selectedCategory}
-                                                onChange={(e) => { setSelectedCategory(e.target.value); setCurrentPage(1); }}
-                                                className="filter-select clip-sm"
-                                            >
-                                                <option value="All">All Categories</option>
-                                                {visibleCategories.map((category) => (
-                                                    <option key={category} value={category}>
-                                                        {category}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
-                                    </>
-                                )}
-
-                                {isTeamView && (
-                                    <div className="filter-group">
-                                        <span className="filter-label">View</span>
-                                        <select
-                                            value={teamView}
-                                            onChange={(e) => handleTeamViewChange(e.target.value as 'Overall' | 'Detailed')}
-                                            className="filter-select clip-sm"
-                                        >
-                                            <option value="Overall">Overall Standings</option>
-                                            <option value="Detailed">Detailed Summary</option>
-                                        </select>
-                                    </div>
-                                )}
-
-                                <button
-                                    onClick={handleReset}
-                                    className="search-button search-button-reset clip-md"
-                                >
-                                    Reset
-                                </button>
-                            </div>
+        <>
+            <PageHero
+                photo={PAST27.results}
+                position="55% 40%"
+                eyebrow={`${PAST_EDITION.year} ride`}
+                title={<>Race <Em>results</Em></>}
+                lead="Find a rider, a bib number or a team."
+                tape={[PAST_EDITION.dateLabel, 'Riders', 'Teams']}
+            />
+            <div className="k-root h27-page">
+                <Section label="Results">
+                    <div className="k-wrap">
+                        <div className="p27-filters" role="search">
+                            <TextField
+                                label="Search"
+                                placeholder={isTeamView ? 'Search team or rider name' : 'Search name or bib number'}
+                                value={searchQuery}
+                                onChange={(v) => { setSearchQuery(v); setCurrentPage(1); }}
+                            />
+                            <SelectField label="Circuit" placeholder="All circuits" options={CIRCUITS} value={pick(selectedCircuit, 'All')} onChange={(v) => handleCircuitChange((v || 'All') as CircuitFilter)} />
+                            <fieldset disabled={noTeams}>
+                                <SelectField label="Type" placeholder="Individual" options={[['Team', 'Team']]} value={pick(selectedType, 'Individual')} onChange={(v) => handleTypeChange((v || 'Individual') as ResultType)} />
+                            </fieldset>
+                            {isTeamView ? (
+                                <SelectField label="View" placeholder="Standings" options={[['Detailed', 'Each rider']]} value={pick(teamView, 'Overall')} onChange={(v) => handleTeamViewChange((v || 'Overall') as 'Overall' | 'Detailed')} />
+                            ) : (
+                                <>
+                                    {selectedCircuit !== 'Kids' && (
+                                        <SelectField label="Gender" placeholder="All" options={[['Male', 'Men'], ['Female', 'Women']]} value={pick(selectedGender, 'All')} onChange={(v) => handleGenderChange((v || 'All') as GenderFilter)} />
+                                    )}
+                                    <SelectField label="Category" placeholder="All" options={visibleCategories.map((c) => [c, c] as const)} value={pick(selectedCategory, 'All')} onChange={(v) => { setSelectedCategory(v || 'All'); setCurrentPage(1); }} />
+                                </>
+                            )}
+                            <TagButton variant="outline" onClick={handleReset}>Reset</TagButton>
                         </div>
-                    </div>
-                </div>
 
-                {/* Results Table */}
-                <div className="page-section">
-                    <div className="results-table-section clip-md">
-                        {activeList.length === 0 ? (
-                            <div className="no-results">
-                                <p>No results found matching your search criteria.</p>
-                            </div>
-                        ) : (
-                            <>
-                                <div className="table-wrapper">
+                        <div ref={list} className="p27-list">
+                            {activeList.length === 0 ? (
+                                <p className="p27-none">No results found. Try another name or filter.</p>
+                            ) : (
+                                <>
                                     {showTeamStandings && <TeamStandingsTable rows={pageSlice as TeamStanding[]} />}
                                     {showTeamRoster && <TeamRosterTable rows={pageSlice as TeamRosterRider[]} />}
                                     {!isTeamView && <IndividualTable rows={pageSlice as RiderResult[]} />}
-                                </div>
-
-                                {/* Footer: results count (left) + pagination (right) */}
-                                <div className="table-footer">
-                                    <div className="results-count">
-                                        Showing {Math.min(currentPage * itemsPerPage, activeList.length)} of {activeList.length} results
-                                    </div>
-
-                                    {activeList.length > itemsPerPage && (
-                                        <div className="pagination">
-                                            <button
-                                                onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                                                disabled={currentPage === 1}
-                                                className="pagination-button clip-sm"
-                                            >
-                                                Previous
-                                            </button>
-                                            <div className="pagination-info">
-                                                Page {currentPage} of {totalPages}
-                                            </div>
-                                            <button
-                                                onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                                                disabled={currentPage === totalPages}
-                                                className="pagination-button clip-sm"
-                                            >
-                                                Next
-                                            </button>
-                                        </div>
-                                    )}
-                                </div>
-                            </>
-                        )}
+                                    <Pager page={currentPage} pages={totalPages} shown={Math.min(currentPage * itemsPerPage, activeList.length)} total={activeList.length} noun="results" onPage={goToPage} />
+                                </>
+                            )}
+                        </div>
                     </div>
-                </div>
+                </Section>
+                <PastLinks current="/results" />
             </div>
-        </div>
+        </>
     );
 };
 
