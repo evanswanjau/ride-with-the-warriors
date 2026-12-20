@@ -55,6 +55,12 @@ const ContactUs = () => {
                                 <li><Eyebrow>Complaints</Eyebrow><a href="mailto:info@airbornefraternity.org">info@airbornefraternity.org</a></li>
                             </ul>
                             <p><strong>Emergency on ride day?</strong> Call <a className="k-nowrap" href="tel:0703752118"><strong>0703 752 118</strong></a>.</p>
+                            <Card edge className="h27-stack">
+                                <Eyebrow>Where we ride</Eyebrow>
+                                <Headline size="card">Ulinzi Sports Complex</Headline>
+                                <p>Lang'ata, Nairobi</p>
+                                <div><a className="k-tag k-tag--line" href="https://maps.app.goo.gl/FqXgWrtojwBmY5GJA" target="_blank" rel="noopener noreferrer">Get directions</a></div>
+                            </Card>
                         </div>
 
                         <Card edge>
@@ -85,19 +91,6 @@ const ContactUs = () => {
                     </div>
                 </Section>
 
-                <section className="p27-map" aria-label="Where to find us">
-                    <iframe
-                        title="Map to Ulinzi Sports Complex"
-                        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3988.7438949984935!2d36.787552375827794!3d-1.329716135676906!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x182f117e8b602a2d%3A0xcbadd496b3d4d07d!2sUlinzi%20Sports%20Complex%20-%20Langata!5e0!3m2!1sen!2ske!4v1770886515720!5m2!1sen!2ske"
-                        allowFullScreen loading="lazy" referrerPolicy="no-referrer-when-downgrade"
-                    />
-                    <Card edge className="h27-stack">
-                        <Eyebrow>Where we ride</Eyebrow>
-                        <Headline size="card">Ulinzi Sports Complex</Headline>
-                        <p>Lang'ata, Nairobi</p>
-                        <div><a className="k-tag k-tag--line" href="https://maps.app.goo.gl/FqXgWrtojwBmY5GJA" target="_blank" rel="noopener noreferrer">Get directions</a></div>
-                    </Card>
-                </section>
             </div>
         </>
     );
