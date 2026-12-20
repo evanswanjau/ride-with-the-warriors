@@ -13,6 +13,7 @@ import { Card, LinkButton, TextField } from '../ui';
 import { AddRider, RiderCard } from './RiderCard';
 import { SavedRiders } from './SavedRiders';
 import { useAddMyself } from './useAddMyself';
+import { useOwnForm } from './useOwnForm';
 import { useSavedRiders } from './useSavedRiders';
 
 function TeamName() {
@@ -136,13 +137,14 @@ const TeamRiders = () => {
     const { draft } = useDraft();
     const saved = useSavedRiders();
     useAddMyself(saved);
+    const me = useOwnForm(saved);
     const riders = draft?.riders ?? [];
     return (
         <div className="r27-stack">
             <TeamName />
             <SavedRiders riders={saved} title="Riders you can add yourself" />
             {riders.map(r => <RiderCard key={r.id} rider={r} />)}
-            <AddRider />
+            {riders.length === 0 && me ? <AddRider key="me" label="Add your details" initial={me} /> : <AddRider key="other" />}
             <Invites />
         </div>
     );

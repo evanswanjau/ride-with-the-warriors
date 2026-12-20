@@ -12,6 +12,7 @@ import { CHILD_TSHIRT_SIZES, childCategoriesOf, fullName, GENDERS, headerChange,
 import { Card, ErrorNote, LinkButton, MissingList, SelectField, TextField } from '../ui';
 import { AddRider, CategoryChip, RiderCard } from './RiderCard';
 import { SavedRiders } from './SavedRiders';
+import { useOwnForm } from './useOwnForm';
 import { useSavedRiders } from './useSavedRiders';
 
 function GuardianCard() {
@@ -99,6 +100,7 @@ function ChildCard({ child, onDone }: { child?: DraftRider; onDone?: () => void 
 const FamilyRiders = () => {
     const { draft } = useDraft();
     const saved = useSavedRiders();
+    const me = useOwnForm(saved);
     const [adding, setAdding] = useState(false);
     const [childCategories, setChildCategories] = useState<string[] | null>(null);
     useEffect(() => {
@@ -119,7 +121,7 @@ const FamilyRiders = () => {
             {adding ? <ChildCard onDone={() => setAdding(false)} /> : (
                 <div className="r27-actions">
                     <TagButton variant="outline" onClick={() => setAdding(true)}>+ Add a child</TagButton>
-                    <AddRider label="Add an adult rider" />
+                    <AddRider label="Add an adult rider" initial={adults.length === 0 ? me : undefined} />
                 </div>
             )}
         </div>
