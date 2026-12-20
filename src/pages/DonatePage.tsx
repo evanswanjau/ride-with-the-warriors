@@ -20,6 +20,9 @@ function formatKenyanPhone(raw: string): string {
 /** "5000" as "5,000"; anything that is not a number yet as ''. */
 const money = (v: string) => (v && !isNaN(Number(v)) ? Number(v).toLocaleString('en-US') : '');
 
+/** The server refuses less (KES). */
+const MIN_DONATION = 10;
+
 /** Keeps the faces in view and the bib, which carries a past year, out. */
 const FACES = '50% 12%';
 
@@ -28,6 +31,8 @@ const DonatePage = () => {
     const presetAmounts = ['100', '500', '1000', '5000'];
     const [amount, setAmount] = useState<string>(searchParams.get('amount') || '100');
     const [customAmount, setCustomAmount] = useState<string>('');
+    const [amountChecked, setAmountChecked] = useState(false);
+    const amountInput = useRef<HTMLInputElement>(null);
     const [isCustom, setIsCustom] = useState(searchParams.get('amount') ? !presetAmounts.includes(searchParams.get('amount')!) : false);
 
 
@@ -135,8 +140,11 @@ const DonatePage = () => {
     const handleDonate = async () => {
         setPaymentStatus('initial');
         const finalAmount = isCustom ? customAmount : amount;
-        if (!finalAmount || isNaN(Number(finalAmount)) || Number(finalAmount) < 1) {
-            setError('Please enter a donation amount of at least KES 1.');
+        if (!(Number(finalAmount) >= MIN_DONATION)) {
+            // Only a typed amount can be too low; the message is beside its field.
+            setAmountChecked(true);
+            setError(null);
+            amountInput.current?.focus();
             return;
         }
 
@@ -180,6 +188,7 @@ const DonatePage = () => {
     };
 
     const given = money(isCustom ? customAmount : amount);
+    const amountTooLow = amountChecked && !(Number(customAmount) >= MIN_DONATION);
 
     if (paymentStatus === 'success') {
         return (
@@ -242,15 +251,17 @@ const DonatePage = () => {
                                         <OptionCard name="amount" value="custom" checked={isCustom} onChange={handleAmountSelect} title="Other amount" />
                                     </div>
                                     {isCustom && (
-                                        <div className="k-field f27-custom">
+                                        <div className={`k-field f27-custom ${amountTooLow ? 'k-field--err' : ''}`}>
                                             <label htmlFor="custom-amount">Your amount</label>
                                             <span>
                                                 <span aria-hidden="true">KES</span>
                                                 <input
-                                                    id="custom-amount" className="k-input" type="number" min="1" inputMode="numeric"
+                                                    ref={amountInput} id="custom-amount" className="k-input" type="number" min={MIN_DONATION} inputMode="numeric"
+                                                    aria-invalid={amountTooLow || undefined} aria-describedby="custom-amount-note"
                                                     value={customAmount} onChange={(e) => handleCustomChange(e.target.value)} placeholder="Enter amount..."
                                                 />
                                             </span>
+                                            <small id="custom-amount-note" role={amountTooLow ? 'alert' : undefined}>{amountTooLow ? `Enter KES ${MIN_DONATION} or more.` : `Minimum KES ${MIN_DONATION}.`}</small>
                                         </div>
                                     )}
                                 </fieldset>
