@@ -1,14 +1,13 @@
-import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { AiOutlineTeam, AiOutlineTrophy } from 'react-icons/ai';
-import Countdown from '../components/common/Countdown';
 import RecapPhotos from '../components/common/RecapPhotos';
-import { ARCHIVE, PAST_EDITION, THEME } from '../config/edition';
+import { ARCHIVE, PAST_EDITION } from '../config/edition';
 import { primaryCta } from '../config/cta';
 import { useCurrentEvent } from '../hooks/useCurrentEvent';
 import { useEdition } from '../hooks/useEdition';
+import Hero from './home27/Hero';
 import TestimonialsSection from './home/Testimonials';
-import { HERO_HIGHLIGHT, HOME_COLLAGE, highlightImgProps } from '../data/highlights';
+import { HOME_COLLAGE, highlightImgProps } from '../data/highlights';
 import kdfLogo from '../assets/logos/web/kdf.webp';
 import logo from '../assets/logos/web/logo.webp';
 import equity from '../assets/logos/web/equity.webp';
@@ -24,30 +23,8 @@ import '../styles/home.css';
 
 /* ─── Main Component ─────────────────────────────────────────────────────── */
 const HomePage = () => {
-    const heroRef = useRef<HTMLImageElement>(null);
     const cta = primaryCta(useCurrentEvent());
     const edition = useEdition();
-
-    useEffect(() => {
-        let ticking = false;
-        const updateParallax = () => {
-            if (heroRef.current) {
-                const scrollY = window.scrollY;
-                if (scrollY < 1200) {
-                    heroRef.current.style.transform = `translateY(${scrollY * 0.35}px)`;
-                }
-            }
-            ticking = false;
-        };
-        const onScroll = () => {
-            if (!ticking) {
-                window.requestAnimationFrame(updateParallax);
-                ticking = true;
-            }
-        };
-        window.addEventListener('scroll', onScroll, { passive: true });
-        return () => window.removeEventListener('scroll', onScroll);
-    }, []);
 
     const keyDates = [
         { title: 'Pre-register now', detail: 'Be first to know' },
@@ -70,55 +47,7 @@ const HomePage = () => {
         <>
             <div className="rwtw-page min-h-screen">
 
-                {/* ── Hero ─────────────────────────────────────────────── */}
-                <section className="relative h-screen min-h-[600px] flex items-end overflow-hidden">
-                    <div className="absolute inset-0">
-                        <img
-                            ref={heroRef}
-                            {...highlightImgProps(HERO_HIGHLIGHT, '100vw')}
-                            fetchPriority="high"
-                            data-testid="home-hero-img"
-                            className="w-full h-[130%] -top-[15%] absolute object-cover object-top will-change-transform"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/50 to-black/30" />
-                        <div className="absolute inset-0 bg-gradient-to-r from-neutral-950/60 via-transparent to-transparent" />
-                    </div>
-                    <div className="grid-line absolute top-0 left-[33%] w-px h-full" />
-                    <div className="grid-line absolute top-0 left-[66%] w-px h-full" />
-
-                    <div className="relative z-10 w-full pb-20 pt-32">
-                        <div className="max-w-7xl mx-auto px-6 lg:px-12">
-                            <div className="flex items-center gap-3 mb-8">
-                                <div className="h-px w-12 bg-[var(--color-primary)]" />
-                                <span className="section-label" style={{ color: '#4caf50' }}>{`${edition.ordinal ? `${edition.ordinal} Edition — ` : ''}KDF Airborne Fraternity`}</span>
-                            </div>
-                            <h1 className="display-heading text-[clamp(3.2rem,10vw,8rem)] text-white mb-2">
-                                Ride for the<br />
-                                <span style={{ color: 'var(--color-primary-light)' }}>Warrior Within.</span>
-                            </h1>
-                            <div className="flex flex-col md:flex-row md:items-end gap-10 mt-8">
-                                <div className="flex flex-col gap-8">
-                                    <p className="text-white/60 text-lg max-w-xl leading-relaxed font-light">
-                                        {THEME.theme}
-                                    </p>
-                                    <Countdown className="text-white" />
-                                </div>
-                                <div className="flex flex-wrap gap-4 md:ml-auto md:pb-1">
-                                    <Link to={cta.to} className="shimmer-btn shimmer-btn--primary">{cta.label}</Link>
-                                    <Link to={ARCHIVE.recap} className="shimmer-btn shimmer-btn--ghost" style={{ color: '#fff', borderColor: 'rgba(255,255,255,0.5)' }}>See {PAST_EDITION.year} highlights</Link>
-                                </div>
-                            </div>
-                            <div className="mt-12 flex items-center gap-4 min-h-5">
-                                <div className="flex items-center gap-2 text-white/40 text-sm font-semibold tracking-widest uppercase">
-                                    <span className="inline-block w-2 h-2 bg-[var(--color-primary-light)]" />
-                                    {edition.rideDay}
-                                </div>
-                                <div className="h-px flex-1 max-w-[200px] bg-white/10" />
-                                <div className="text-white/40 text-sm font-semibold tracking-widest uppercase">{edition.venue}</div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
+                <Hero />
 
                 {/* ── Ticker ───────────────────────────────────────────── */}
                 <div className="ticker-wrap py-3">

@@ -23,10 +23,9 @@ export interface Highlight {
  * top-left corner, so each crop trims the frame and keeps the logo out.
  */
 const CROP_TILE = 'c_crop,x_0.15,y_0.02,w_0.84,h_0.96';
-const CROP_HERO = 'c_crop,x_0.012,y_0.19,w_0.976,h_0.79';
 
 /** Fractions of width/height kept by each crop, to give <img> its intrinsic size. */
-const CROP_SIZE: Record<string, [number, number]> = { [CROP_TILE]: [0.84, 0.96], [CROP_HERO]: [0.976, 0.79] };
+const CROP_SIZE: Record<string, [number, number]> = { [CROP_TILE]: [0.84, 0.96] };
 
 const WIDTHS = [600, 1200, 1920];
 
@@ -62,8 +61,8 @@ const photo2025 = (file: string, alt: string): Highlight => {
     };
 };
 
-/** Homepage hero: the whole festival dancing in front of the main marquee. */
-export const HERO_HIGHLIGHT = photo2026(17, 'Riders and families dancing in front of the main marquee at RWTW 2026', CROP_HERO);
+/** Homepage hero: one rider up close. */
+export const HERO_HIGHLIGHT = photo2026(28, 'A finisher in a helmet and sunglasses laughing, her medal around her neck');
 
 /** Homepage "Our Mission" collage, in grid order (left column, then right). */
 export const HOME_COLLAGE: Highlight[] = [

@@ -140,7 +140,7 @@ const Navbar = () => {
     return (
         <>
             {/* ── Main nav ── */}
-            <header className={`rwtw-nav ${isTransparent ? 'is-transparent' : 'is-solid'}`}>
+            <header className={`rwtw-nav ${isTransparent ? 'is-transparent is-over-hero' : 'is-solid'}`}>
                 <div className="nav-inner">
                     {/* Logo */}
                     <Link to="/" className="nav-logo">
