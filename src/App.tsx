@@ -128,6 +128,7 @@ const App = () => {
         <Route path="/profile/:id" element={<Navigate to="/account" replace />} />
 
         {/* Raffle: the ticket form while the server says it is open; payments for existing tickets stay reachable */}
+        <Route path="/raffle" element={<KeepQuery to="/raffle/step/1" />} />
         <Route path="/raffle/step/*" element={<RaffleFlow />} />
         <Route path="/raffle/payment/:id" element={<RequireAuth><RafflePaymentPageRoute /></RequireAuth>} />
         <Route path="/raffle/success/:id" element={<RequireAuth><RaffleSuccessPage /></RequireAuth>} />

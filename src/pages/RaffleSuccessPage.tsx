@@ -39,7 +39,7 @@ const RaffleSuccessPage = () => {
                         <div className="r27-codes">{(numbers.length ? numbers : ['Assigning…']).map(n => <b key={n}>{n}</b>)}</div>
                         <p className="r27-text">Keep it: this is your entry number. It is also in your account.</p>
                     </Card>
-                    <TagButton variant="gold" full onClick={() => navigate(`/raffle/profile/${id}`)}>View My Raffle Ticket</TagButton>
+                    <TagButton variant="gold" full onClick={() => navigate('/account/tickets')}>View My Raffle Ticket</TagButton>
                     <TagButton variant="outline" full onClick={() => navigate('/')}>Back to Home</TagButton>
                 </>
             )}

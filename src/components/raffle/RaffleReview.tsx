@@ -34,7 +34,7 @@ const RaffleReview = ({ data, price, error, unpaidEmail }: RaffleReviewProps) =>
                 <div className="r27-error r27-stack" role="alert">
                     <p className="k-error">{error}</p>
                     {unpaidEmail && (
-                        <TagLink to={`/raffle/profile/email/${encodeURIComponent(unpaidEmail)}`} variant="outline" full>View &amp; pay your tickets</TagLink>
+                        <TagLink to="/account/tickets" variant="outline" full>View &amp; pay your tickets</TagLink>
                     )}
                 </div>
             )}
