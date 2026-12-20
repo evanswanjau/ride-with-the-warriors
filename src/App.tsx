@@ -90,13 +90,13 @@ const App = () => {
         <Route path="/about" element={<Layout isFullWidth look27><AboutUs /></Layout>} />
         <Route path="/circuits" element={<Layout isFullWidth look27><Circuits /></Layout>} />
         <Route path="/contact" element={<Layout isFullWidth look27><ContactUs /></Layout>} />
-        <Route path="/gallery" element={<Layout isFullWidth><Gallery /></Layout>} />
+        <Route path="/gallery" element={<Layout isFullWidth look27><Gallery /></Layout>} />
         <Route path="/faqs" element={<Layout isFullWidth look27><Faqs /></Layout>} />
         <Route path="/donate" element={<FeatureRoute feature="donate"><DonatePage /></FeatureRoute>} />
-        <Route path="/feedback" element={<FeedbackPage />} />
-        <Route path="/results" element={<Layout isFullWidth><ResultsPage /></Layout>} />
-        <Route path={ARCHIVE.recap} element={<Layout isFullWidth><Recap2026Page /></Layout>} />
-        <Route path="/raffle-winners" element={<Layout isFullWidth><RaffleWinnersPage /></Layout>} />
+        <Route path="/feedback" element={<Layout isFullWidth look27><FeedbackPage /></Layout>} />
+        <Route path="/results" element={<Layout isFullWidth look27><ResultsPage /></Layout>} />
+        <Route path={ARCHIVE.recap} element={<Layout isFullWidth look27><Recap2026Page /></Layout>} />
+        <Route path="/raffle-winners" element={<Layout isFullWidth look27><RaffleWinnersPage /></Layout>} />
 
         {/* Participant accounts */}
         <Route path="/login" element={<Layout isFullWidth look27><LoginPage /></Layout>} />

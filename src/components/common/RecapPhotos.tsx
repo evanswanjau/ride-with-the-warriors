@@ -8,7 +8,7 @@ import { PAST_EDITION } from '../../config/edition';
  */
 const RecapPhotos = ({ count }: { count: number }) => (
     <div
-        className="grid grid-cols-2 lg:grid-cols-4 gap-3"
+        className="p27-shots"
         data-testid="recap-photos"
     >
         {hosted.recap.slice(0, count).map((p) => (
@@ -19,7 +19,6 @@ const RecapPhotos = ({ count }: { count: number }) => (
                 alt={`Ride With The Warriors ${PAST_EDITION.year} race day`}
                 loading="lazy"
                 decoding="async"
-                className="w-full aspect-[4/3] object-cover"
             />
         ))}
     </div>
