@@ -12,6 +12,8 @@ import { fullName, headerChange, isKenyanPhone } from '../fields';
 import { Card, LinkButton, TextField } from '../ui';
 import { AddRider, RiderCard } from './RiderCard';
 import { SavedRiders } from './SavedRiders';
+import { useAddMyself } from './useAddMyself';
+import { useSavedRiders } from './useSavedRiders';
 
 function TeamName() {
     const { draft, save, busy } = useDraft();
@@ -132,11 +134,13 @@ function Invites() {
 
 const TeamRiders = () => {
     const { draft } = useDraft();
+    const saved = useSavedRiders();
+    useAddMyself(saved);
     const riders = draft?.riders ?? [];
     return (
         <div className="r27-stack">
             <TeamName />
-            <SavedRiders title="Riders you can add yourself" />
+            <SavedRiders riders={saved} title="Riders you can add yourself" />
             {riders.map(r => <RiderCard key={r.id} rider={r} />)}
             <AddRider />
             <Invites />

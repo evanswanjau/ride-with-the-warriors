@@ -1,21 +1,53 @@
+import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import { useCurrentEvent } from '../../hooks/useCurrentEvent';
+import { entriesApi } from '../../publicApi';
 import { useDraft } from '../DraftContext';
+import { EMPTY_RIDER } from '../fields';
 import type { CopyNote } from '../RegisterFlow';
 import StepFrame from '../StepFrame';
-import { ErrorNote, MissingList, StepFooter } from '../ui';
+import { ErrorNote, LinkButton, MissingList, StepFooter } from '../ui';
 import FamilyRiders from './FamilyRiders';
 import { AddRider, RiderCard } from './RiderCard';
 import { SavedRiders } from './SavedRiders';
 import TeamRiders from './TeamRiders';
+import { useAddMyself } from './useAddMyself';
+import { useSavedRiders } from './useSavedRiders';
 
+/**
+ * One rider, most often the account holder: their saved details go on by themselves. Someone who
+ * never rode gets the form with their account's details in it.
+ */
 function IndividualRiders() {
-    const { draft } = useDraft();
+    const { draft, save, busy } = useDraft();
+    const { account } = useAuth();
+    const saved = useSavedRiders();
+    const adding = useAddMyself(saved);
+    const [someoneElse, setSomeoneElse] = useState(false);
     const rider = draft?.riders[0];
+    const first = saved?.length === 0 && !someoneElse;
+
+    const changeRider = async () => {
+        if (rider && await save(() => entriesApi.removeRider(rider.id))) setSomeoneElse(true);
+    };
+
     return (
         <div className="r27-stack">
-            <SavedRiders single />
-            {rider ? <RiderCard key={rider.id} rider={rider} /> : <AddRider label="Add the rider" />}
+            <SavedRiders riders={saved} single />
+            {rider ? (
+                <>
+                    <RiderCard key={rider.id} rider={rider} canRemove={false} />
+                    <div><LinkButton disabled={busy} onClick={() => void changeRider()}>Register someone new instead</LinkButton></div>
+                </>
+            ) : saved && !adding && (
+                <AddRider
+                    key={someoneElse ? 'new' : 'me'}
+                    label={first ? 'Your details' : 'Add the rider'}
+                    startOpen={first || someoneElse}
+                    initial={first && account ? { ...EMPTY_RIDER, firstName: account.firstName, lastName: account.lastName, email: account.email ?? '', phoneNumber: account.phone ?? '' } : undefined}
+                />
+            )}
         </div>
     );
 }

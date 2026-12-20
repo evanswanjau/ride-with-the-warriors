@@ -29,6 +29,7 @@ div:has(> main .r27) { overflow-x: clip; }
 .r27-text { font-size: 16px; color: var(--color-body-2); overflow-wrap: anywhere; }
 .r27-name { font-weight: 600; overflow-wrap: anywhere; }
 .r27-fields { display: grid; gap: 16px; }
+.r27-stack--tight { display: grid; gap: 4px; min-width: 0; }
 .r27-fields > * { min-width: 0; }
 .r27 input[type="date"].k-input { -webkit-appearance: none; appearance: none; min-width: 0; }
 .r27 ::placeholder { color: var(--color-muted); opacity: 1; }

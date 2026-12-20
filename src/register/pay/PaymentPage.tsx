@@ -7,6 +7,7 @@
  */
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import { Card, Em, TagLink, TextLink } from '../../kit';
 import { entriesApi, registrationsApi, type Draft, type RegistrationView } from '../../publicApi';
 import { isPaid } from '../../portal/format';
@@ -32,6 +33,7 @@ async function draftHolding(regId: string): Promise<Draft | null> {
 
 const PaymentPage = () => {
     const { regId = '' } = useParams();
+    const { account } = useAuth();
     const navigate = useNavigate();
     const stateEntryId = (useLocation().state as { entryId?: string } | null)?.entryId;
     const [reg, setReg] = useState<RegistrationView | null>(null);
@@ -118,7 +120,7 @@ const PaymentPage = () => {
             ) : (
                 <MpesaPrompt
                     amount={reg.pricing.totalAmount}
-                    defaultPhone={reg.phoneNumber || draft?.guardian?.phone}
+                    defaultPhone={reg.phoneNumber || draft?.guardian?.phone || account?.phone}
                     send={phone => registrationsApi.pay(regId, phone)}
                     check={check}
                     onPaid={() => void paid()}

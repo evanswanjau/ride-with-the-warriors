@@ -2,8 +2,10 @@ import { useState, useEffect, useRef } from 'react';
 import { getErrorMessage } from '../utils/registration';
 import { useSearchParams } from 'react-router-dom';
 import Layout from '../components/layout/Layout';
+import { useMyDetails } from '../auth/useMyDetails';
+import { useAuth } from '../context/AuthContext';
 import { PAGES27 } from '../data/highlights';
-import { Card, Em, ErrorNote, Eyebrow, Headline, OptionCard, Section, TagButton, TagLink, TextField, WaitDot } from '../kit';
+import { Card, Em, ErrorNote, Eyebrow, Headline, OptionCard, Section, TagButton, TagLink, TextField, TextLink, WaitDot } from '../kit';
 import { publicApi } from '../publicApi';
 import { mpesaPhone, mpesaPhoneProblem } from '../register/fields';
 import PageHero from './page27/PageHero';
@@ -28,11 +30,20 @@ const DonatePage = () => {
     const [isCustom, setIsCustom] = useState(searchParams.get('amount') ? !presetAmounts.includes(searchParams.get('amount')!) : false);
 
 
-    // Donor Info
-    const [name, setName] = useState('');
-    const [email, setEmail] = useState('');
-    const [phone, setPhone] = useState('');
+    // Donor Info: a logged-in donor's own details, until they type others (null: nothing typed)
+    const { account, loading: accountLoading } = useAuth();
+    const me = useMyDetails();
+    const [typedName, setName] = useState<string | null>(null);
+    const [typedEmail, setEmail] = useState<string | null>(null);
+    const [typedPhone, setPhone] = useState<string | null>(null);
+    const [editing, setEditing] = useState(false);
+    const name = typedName ?? (me ? `${me.firstName} ${me.lastName}`.trim() : '');
+    const email = typedEmail ?? me?.email ?? '';
+    const phone = typedPhone ?? me?.phoneNumber ?? '';
+    // Shown in place of the boxes when the account has both.
+    const known = !editing && typedName === null && typedEmail === null && !!name && !!me?.email;
     const [phoneError, setPhoneError] = useState('');
+    const phoneNote = phoneError || (typedPhone === null && phone ? mpesaPhoneProblem(phone) : '');
 
     // Payment State
     const [isProcessing, setIsProcessing] = useState(false);
@@ -265,11 +276,23 @@ const DonatePage = () => {
 
                                 <fieldset>
                                     <legend>Your details</legend>
-                                    <div className="f27-grid">
-                                        <TextField label="Full name" value={name} onChange={setName} placeholder="John Doe" autoComplete="name" />
-                                        <TextField label="Email address" type="email" value={email} onChange={setEmail} placeholder="john@example.com" autoComplete="email" />
-                                    </div>
-                                    <TextField label="M-Pesa phone number" type="tel" inputMode="tel" value={phone} onChange={v => { setPhone(v); setPhoneError(''); }} error={phoneError} placeholder="07XX XXX XXX" autoComplete="tel" helper="We'll send the M-Pesa prompt here." />
+                                    {known ? (
+                                        <div className="f27-known">
+                                            <p><strong>{name}</strong><br />{email}</p>
+                                            <button type="button" className="f27-link" aria-label="Change your details" onClick={() => setEditing(true)}>Change</button>
+                                        </div>
+                                    ) : (
+                                        <>
+                                            {!account && !accountLoading && (
+                                                <p><TextLink to={`/login?next=${encodeURIComponent(`/donate?${searchParams}`)}`}>Log in</TextLink> to fill these in, or type them below.</p>
+                                            )}
+                                            <div className="f27-grid">
+                                                <TextField label="Full name" value={name} onChange={setName} placeholder="John Doe" autoComplete="name" />
+                                                <TextField label="Email address" type="email" value={email} onChange={setEmail} placeholder="john@example.com" autoComplete="email" />
+                                            </div>
+                                        </>
+                                    )}
+                                    <TextField label="M-Pesa phone number" type="tel" inputMode="tel" value={phone} onChange={v => { setPhone(v); setPhoneError(''); }} error={phoneNote} placeholder="07XX XXX XXX" autoComplete="tel" helper="We'll send the M-Pesa prompt here." />
                                 </fieldset>
 
                                 {paymentStatus !== 'error' && <ErrorNote message={error ?? ''} />}

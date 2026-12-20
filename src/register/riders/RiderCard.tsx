@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Chip, TagButton } from '../../kit';
 import { entriesApi, type DraftRider } from '../../publicApi';
 import { useDraft } from '../DraftContext';
-import { formOf, fullName } from '../fields';
+import { formOf, fullName, type RiderForm } from '../fields';
 import { LinkButton, MissingList } from '../ui';
 import { RiderFormPanel } from './RiderForm';
 
@@ -54,15 +54,16 @@ export function RiderCard({ rider, canRemove = true }: { rider: DraftRider; canR
     );
 }
 
-/** "Add a rider": an empty form that adds a new rider (saved to My riders too). */
-export function AddRider({ label = 'Add a rider' }: { label?: string }) {
+/** "Add a rider": a form that adds a new rider (saved to My riders too). `initial`: what is already known. */
+export function AddRider({ label = 'Add a rider', startOpen = false, initial }: { label?: string; startOpen?: boolean; initial?: RiderForm }) {
     const { military, save, busy } = useDraft();
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState(startOpen);
     if (!open) return <TagButton variant="outline" onClick={() => setOpen(true)}>+ {label}</TagButton>;
     return (
         <section className="k-card r27-card" aria-label={label}>
             <p className="r27-title">{label}</p>
             <RiderFormPanel
+                initial={initial}
                 military={military}
                 saveLabel="Add rider"
                 busy={busy}

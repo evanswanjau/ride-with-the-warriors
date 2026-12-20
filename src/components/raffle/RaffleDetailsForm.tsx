@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CheckRow, TextField } from '../../kit';
 import { kes } from '../../register/fields';
-import { Card, Choice } from '../../register/ui';
+import { Card, Choice, LinkButton } from '../../register/ui';
 
 export interface RaffleDetails {
     firstName: string;
@@ -22,11 +22,15 @@ interface RaffleDetailsFormProps {
     /** One ticket, from the event the server sends. */
     price: number;
     hasStoredRef?: boolean;
+    /** The buyer's details are all there and valid. */
+    known: boolean;
 }
 
 /** Step 1: how many tickets, and who they are for. */
-const RaffleDetailsForm = ({ data, onChange, errors, price, hasStoredRef = false }: RaffleDetailsFormProps) => {
+const RaffleDetailsForm = ({ data, onChange, errors, price, hasStoredRef = false, known }: RaffleDetailsFormProps) => {
     const box = useRef<HTMLDivElement>(null);
+    // Details we already have are shown, not asked for again. Decided once: the form must not close while someone types.
+    const [editing, setEditing] = useState(!known);
     const set = (field: keyof RaffleDetails) => (value: string) => onChange({ ...data, [field]: value });
 
     // The button pressed is at the bottom of the screen; the first thing to fix may be far above it.
@@ -70,23 +74,39 @@ const RaffleDetailsForm = ({ data, onChange, errors, price, hasStoredRef = false
             </Card>
 
             <Card label="Your details">
-                <p className="r27-title">Your details</p>
-                <div className="r27-fields">
-                    <TextField label="First name" required autoComplete="given-name" value={data.firstName} error={errors.firstName} onChange={set('firstName')} />
-                    <TextField label="Last name" required autoComplete="family-name" value={data.lastName} error={errors.lastName} onChange={set('lastName')} />
-                    <TextField label="Email address" required type="email" inputMode="email" autoComplete="email" placeholder="name@example.com" value={data.email} error={errors.email} onChange={set('email')} />
-                    <TextField label="Phone number" required type="tel" inputMode="tel" autoComplete="tel" placeholder="0712 345 678" value={data.phoneNumber} error={errors.phoneNumber} onChange={set('phoneNumber')} />
-                    <TextField label="National ID or passport" required value={data.idNumber} error={errors.idNumber} onChange={set('idNumber')} />
-                    {/* Only when no code came with the link */}
-                    {!hasStoredRef && (
-                        <TextField label="Referral code (optional)" value={data.referralCode} onChange={v => set('referralCode')(v.toUpperCase())} />
-                    )}
-                </div>
-                <fieldset className="r27-opts r27-opts--pair">
-                    <legend className="r27-name">Gender <span aria-hidden="true">*</span></legend>
-                    <Choice name="gender" title="Male" checked={data.gender === 'male'} onChange={() => set('gender')('male')} />
-                    <Choice name="gender" title="Female" checked={data.gender === 'female'} onChange={() => set('gender')('female')} />
-                </fieldset>
+                {!editing ? (
+                    <div className="r27-row">
+                        <div className="r27-stack--tight">
+                            <p className="r27-title">Your details</p>
+                            <p className="r27-name">{data.firstName} {data.lastName}</p>
+                            <p className="r27-text">{data.phoneNumber}</p>
+                            <p className="r27-text">{data.email}</p>
+                            <p className="r27-text">ID {data.idNumber}</p>
+                        </div>
+                        <LinkButton onClick={() => setEditing(true)} label="Change your details">Change</LinkButton>
+                    </div>
+                ) : (
+                    <>
+                        <p className="r27-title">Your details</p>
+                        <div className="r27-fields">
+                            <TextField label="First name" required autoComplete="given-name" value={data.firstName} error={errors.firstName} onChange={set('firstName')} />
+                            <TextField label="Last name" required autoComplete="family-name" value={data.lastName} error={errors.lastName} onChange={set('lastName')} />
+                            <TextField label="Email address" required type="email" inputMode="email" autoComplete="email" placeholder="name@example.com" value={data.email} error={errors.email} onChange={set('email')} />
+                            <TextField label="Phone number" required type="tel" inputMode="tel" autoComplete="tel" placeholder="0712 345 678" value={data.phoneNumber} error={errors.phoneNumber} onChange={set('phoneNumber')} />
+                            <TextField label="National ID or passport" required value={data.idNumber} error={errors.idNumber} onChange={set('idNumber')} />
+                        </div>
+                        <fieldset className="r27-opts r27-opts--pair">
+                            <legend className="r27-name">Gender <span aria-hidden="true">*</span></legend>
+                            <Choice name="gender" title="Male" checked={data.gender === 'male'} onChange={() => set('gender')('male')} />
+                            <Choice name="gender" title="Female" checked={data.gender === 'female'} onChange={() => set('gender')('female')} />
+                        </fieldset>
+                        {errors.gender && <p className="k-error" role="alert">{errors.gender}</p>}
+                    </>
+                )}
+                {/* Only when no code came with the link */}
+                {!hasStoredRef && (
+                    <TextField label="Referral code (optional)" value={data.referralCode} onChange={v => set('referralCode')(v.toUpperCase())} />
+                )}
             </Card>
 
             <div>

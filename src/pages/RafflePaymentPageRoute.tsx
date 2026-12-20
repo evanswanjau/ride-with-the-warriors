@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useParams, useLocation, Navigate } from 'react-router-dom';
 import RafflePaymentPage from '../components/raffle/RafflePaymentPage';
+import { useAuth } from '../context/AuthContext';
 import { refreshCurrentEvent, useCurrentEvent } from '../hooks/useCurrentEvent';
 import { Card, Em, ErrorNote, TagButton } from '../kit';
 import { Frame27 } from '../register/Frame27';
@@ -40,6 +41,7 @@ const RafflePaymentPageRoute = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const { status, event } = useCurrentEvent();
+    const { account } = useAuth();
 
     if (!id) return <Navigate to="/raffle/step/1" replace />;
 
@@ -71,7 +73,7 @@ const RafflePaymentPageRoute = () => {
             firstName={firstName}
             lastName={lastName}
             email={email}
-            phoneNumber={phoneNumber}
+            phoneNumber={phoneNumber || account?.phone || ''}
             amount={amountDue}
             onBack={() => navigate('/raffle/step/1', { state: location.state })}
             onSuccess={() => navigate(`/raffle/success/${id === 'bulk' ? ticketIdsToUse[0] : id}`, { state: { ticketIds: ticketIdsToUse } })}

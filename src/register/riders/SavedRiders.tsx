@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { entriesApi, meApi, type SavedRider } from '../../publicApi';
+import { entriesApi, type SavedRider } from '../../publicApi';
 import { useDraft } from '../DraftContext';
 import { fullName } from '../fields';
 import { Card } from '../ui';
@@ -9,21 +8,9 @@ import { Card } from '../ui';
  * them), untick to take them off. `single` swaps the one rider of an individual entry: the new
  * rider is added first, so a refused add leaves the entry with its rider.
  */
-export function SavedRiders({ single, title = 'Who is riding?', only }: {
-    single?: boolean; title?: string; only?: (r: SavedRider) => boolean;
-}) {
+export function SavedRiders({ riders, single, title = 'Who is riding?' }: { riders: SavedRider[] | null; single?: boolean; title?: string }) {
     const { draft, save, busy } = useDraft();
-    const [riders, setRiders] = useState<SavedRider[] | null>(null);
-
-    useEffect(() => {
-        let live = true;
-        meApi.savedRiders().then(r => { if (live) setRiders(r.riders); }).catch(() => { if (live) setRiders([]); });
-        return () => { live = false; };
-    }, []);
-
-    const shown = (riders ?? []).filter(r => !r.archived && (!only || only(r)))
-        .sort((a, b) => Number(b.isOwnAccount) - Number(a.isOwnAccount));
-    if (shown.length === 0) return null;
+    if (!riders?.length) return null;
 
     const onEntry = (p: SavedRider) => draft?.riders.find(r => r.riderProfileId === p.id);
 
@@ -38,9 +25,9 @@ export function SavedRiders({ single, title = 'Who is riding?', only }: {
     return (
         <Card label={title}>
             <p className="r27-title">{title}</p>
-            <p className="r27-text">Tick your saved riders. Their details come with them.</p>
+            <p className="r27-text">{single ? 'Choose a saved rider.' : 'Tick your saved riders.'} Their details come with them.</p>
             <ul className="r27-list">
-                {shown.map(p => (
+                {riders.map(p => (
                     <li key={p.id}>
                         <label className="k-check">
                             <input type={single ? 'radio' : 'checkbox'} name="saved-rider" checked={!!onEntry(p)} disabled={busy} onChange={() => void toggle(p)} />

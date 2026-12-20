@@ -12,6 +12,7 @@ import { CHILD_TSHIRT_SIZES, childCategoriesOf, fullName, GENDERS, headerChange,
 import { Card, ErrorNote, LinkButton, MissingList, SelectField, TextField } from '../ui';
 import { AddRider, CategoryChip, RiderCard } from './RiderCard';
 import { SavedRiders } from './SavedRiders';
+import { useSavedRiders } from './useSavedRiders';
 
 function GuardianCard() {
     const { account } = useAuth();
@@ -97,6 +98,7 @@ function ChildCard({ child, onDone }: { child?: DraftRider; onDone?: () => void 
 
 const FamilyRiders = () => {
     const { draft } = useDraft();
+    const saved = useSavedRiders();
     const [adding, setAdding] = useState(false);
     const [childCategories, setChildCategories] = useState<string[] | null>(null);
     useEffect(() => {
@@ -111,7 +113,7 @@ const FamilyRiders = () => {
     return (
         <div className="r27-stack">
             <GuardianCard />
-            <SavedRiders title="Riders from before" />
+            <SavedRiders riders={saved} title="Riders from before" />
             {adults.map(r => <RiderCard key={r.id} rider={r} />)}
             {children.map(c => <ChildCard key={`${c.id}-${c.firstName}-${c.dob ?? ''}`} child={c} />)}
             {adding ? <ChildCard onDone={() => setAdding(false)} /> : (

@@ -5,12 +5,16 @@ import RaffleDetailsForm, { type RaffleDetails } from '../components/raffle/Raff
 import RaffleReview from '../components/raffle/RaffleReview';
 import { API_BASE_URL } from '../config';
 import { authHeaders } from '../auth/session';
+import { useMyDetails, type MyDetails } from '../auth/useMyDetails';
 import { getStoredReferralCode } from '../utils/referral';
 import { useCurrentEvent } from '../hooks/useCurrentEvent';
 import { RouteProgress } from '../kit';
 import { isKenyanPhone, kes, PHONE_HINT } from '../register/fields';
 import { Top27 } from '../register/Frame27';
 import { StepFooter } from '../register/ui';
+
+/** The buyer's own details; the rest of step 1 is the tickets and the terms. */
+const DETAILS = ['firstName', 'lastName', 'email', 'phoneNumber', 'idNumber', 'gender'];
 
 /** What is missing or wrong on step 1, by field; empty when the details are ready to review. */
 function detailProblems(formData: RaffleDetails): Record<string, string> {
@@ -26,6 +30,7 @@ function detailProblems(formData: RaffleDetails): Record<string, string> {
     }
     if (!formData.phoneNumber.trim()) errs['phoneNumber'] = 'Phone number is required';
     else if (!isKenyanPhone(formData.phoneNumber)) errs['phoneNumber'] = PHONE_HINT;
+    if (!formData.gender) errs['gender'] = 'Choose one';
     const qty = parseInt(formData.quantity);
     if (isNaN(qty) || qty < 1) {
         errs['quantity'] = 'Must be at least 1 ticket';
@@ -33,7 +38,20 @@ function detailProblems(formData: RaffleDetails): Record<string, string> {
     return errs;
 }
 
+/** Waits for what the account already knows, so the form opens filled in. */
 const RafflePage = () => {
+    const me = useMyDetails();
+    if (me) return <RaffleForm me={me} />;
+    return (
+        <Layout isFullWidth look27>
+            <div className="k-root r27" style={{ minHeight: '100vh' }} role="status" aria-label="Loading">
+                <div className="k-dark r27-top" style={{ minHeight: 260 }} />
+            </div>
+        </Layout>
+    );
+};
+
+const RaffleForm = ({ me }: { me: MyDetails }) => {
     const { stepId } = useParams();
     const asked = parseInt(stepId || '1', 10);
     const navigate = useNavigate();
@@ -46,12 +64,12 @@ const RafflePage = () => {
     const storedRef = getStoredReferralCode();
 
     const [formData, setFormData] = useState({
-        firstName: location.state?.firstName || '',
-        lastName: location.state?.lastName || '',
-        email: location.state?.email || '',
-        phoneNumber: location.state?.phoneNumber || '',
-        idNumber: location.state?.idNumber || '',
-        gender: location.state?.gender || 'male',
+        firstName: location.state?.firstName || me.firstName,
+        lastName: location.state?.lastName || me.lastName,
+        email: location.state?.email || me.email,
+        phoneNumber: location.state?.phoneNumber || me.phoneNumber,
+        idNumber: location.state?.idNumber || me.idNumber,
+        gender: location.state?.gender || me.gender,
         quantity: location.state?.quantity || '1',
         acceptedTerms: location.state?.acceptedTerms || false,
         referralCode: location.state?.referralCode || storedRef || '',
@@ -152,7 +170,7 @@ const RafflePage = () => {
                 <div className="r27-body">
                     <div className="r27-in">
                         {step === 1
-                            ? <RaffleDetailsForm data={formData} onChange={setFormData} errors={errors} price={price} hasStoredRef={!!storedRef} />
+                            ? <RaffleDetailsForm known={!DETAILS.some(k => k in detailProblems(formData))} data={formData} onChange={setFormData} errors={errors} price={price} hasStoredRef={!!storedRef} />
                             : <RaffleReview data={formData} price={price} error={submitError} unpaidEmail={unpaidEmail} />}
                     </div>
                 </div>

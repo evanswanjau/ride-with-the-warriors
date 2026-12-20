@@ -7,14 +7,34 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import Layout from '../components/layout/Layout';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, type Account } from '../context/AuthContext';
 import { TagLink } from '../kit';
 import { invitesApi, meApi, type InviteInfo, type RiderFields } from '../publicApi';
 import { rideDayLabel } from '../utils/eventDates';
-import { EMPTY_RIDER } from './fields';
+import { EMPTY_RIDER, formOf } from './fields';
 import { Top27 } from './Frame27';
 import { RiderFormPanel } from './riders/RiderForm';
+import { useSavedRiders } from './riders/useSavedRiders';
 import { Card, ErrorNote } from './ui';
+
+/** The member's details, filled in from their own saved rider when they rode before. */
+function JoinForm({ account, invite, busy, error, onSave }: {
+    account: Account; invite: InviteInfo; busy: boolean; error: string; onSave: (fields: RiderFields) => Promise<unknown>;
+}) {
+    const saved = useSavedRiders();
+    if (!saved) return <p role="status">Loading your details…</p>;
+    // An invite in another name (a shared account) is for someone else.
+    const own = saved.find(p => p.isOwnAccount && (!invite.firstName || invite.firstName.trim().toLowerCase() === p.firstName.toLowerCase()));
+    const known = own ? formOf(own) : { ...EMPTY_RIDER, firstName: invite.firstName ?? account.firstName, lastName: invite.lastName ?? account.lastName };
+    const initial = { ...known, email: known.email || (account.email ?? ''), phoneNumber: known.phoneNumber || (account.phone ?? '') };
+    return (
+        <Card label="Your details">
+            <p className="r27-title">Your details</p>
+            {own && <p className="r27-text">We filled these in from your account. Check them, then join.</p>}
+            <RiderFormPanel initial={initial} military={false} main saveLabel="Join the team" busy={busy} error={error} onSave={onSave} />
+        </Card>
+    );
+}
 
 const JoinPage = () => {
     const { token = '' } = useParams();
@@ -58,13 +78,6 @@ const JoinPage = () => {
 
     const team = invite?.teamName ?? 'the team';
     const day = rideDayLabel(invite?.rideDate ?? null, false);
-    const initial = {
-        ...EMPTY_RIDER,
-        firstName: invite?.firstName ?? account?.firstName ?? '',
-        lastName: invite?.lastName ?? account?.lastName ?? '',
-        email: account?.email ?? '',
-        phoneNumber: account?.phone ?? '',
-    };
 
     let body;
     if (!invite) body = <ErrorNote message={error} />;
@@ -96,12 +109,7 @@ const JoinPage = () => {
             </Card>
         );
     } else {
-        body = (
-            <Card label="Your details">
-                <p className="r27-title">Your details</p>
-                <RiderFormPanel key={account.id} initial={initial} military={false} main saveLabel="Join the team" busy={busy} error={error} onSave={accept} />
-            </Card>
-        );
+        body = <JoinForm key={account.id} account={account} invite={invite} busy={busy} error={error} onSave={accept} />;
     }
 
     return (
