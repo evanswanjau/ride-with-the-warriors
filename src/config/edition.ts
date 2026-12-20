@@ -15,7 +15,7 @@ export const editionOrdinal = (year: number): string => ordinal(year - FIRST_EDI
 export const shortName = (year: number): string => `RWTW ${String(year).slice(-2)}`;
 
 /** Riders start at this time (Nairobi) on ride day; the countdown counts to it. */
-export const RIDE_START_TIME = '06:00';
+export const RIDE_START_TIME = '07:00';
 
 export const THEME = {
     theme: "Riding for the Warrior Within: Supporting Soldiers' Mental Health",

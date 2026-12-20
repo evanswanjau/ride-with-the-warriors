@@ -1,3 +1,5 @@
+import { RIDE_START_TIME } from '../config/edition';
+
 /**
  * The next event. `date` is the first start on ride day, in Nairobi time; with null the
  * portal says "Date to be announced" instead of a countdown.
@@ -5,7 +7,7 @@
 export const NEXT_EVENT: { year: number; name: string; date: string | null; venue: string | null } = {
     year: 2027,
     name: 'Ride With The Warriors 2027',
-    date: '2027-05-09T07:00:00+03:00',
+    date: `2027-05-09T${RIDE_START_TIME}:00+03:00`,
     venue: 'Ulinzi Sports Complex',
 };
 

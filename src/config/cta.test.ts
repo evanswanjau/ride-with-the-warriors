@@ -64,7 +64,7 @@ describe('dates and editions', () => {
 
 describe('countdown', () => {
     const opensAt = new Date('2027-02-10T00:00:00+03:00');
-    const rideStartsAt = new Date('2027-05-09T06:00:00+03:00');
+    const rideStartsAt = new Date('2027-05-09T07:00:00+03:00');
     it('counts to registration opening, then to the start on ride day', () => {
         expect(countdownTarget(new Date('2027-01-01T00:00:00+03:00'), { opensAt, rideStartsAt })).toEqual({ label: 'Registration opens in', at: opensAt });
         expect(countdownTarget(new Date('2027-03-01T00:00:00+03:00'), { opensAt, rideStartsAt })).toEqual({ label: 'Race day in', at: rideStartsAt });
