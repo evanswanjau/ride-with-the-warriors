@@ -40,7 +40,7 @@ export const DEFAULT_DESCRIPTION = "A cycling event uniting civilians and soldie
 export interface PageMeta {
     title: string;
     description: string;
-    /** Null on a page that does not exist. */
+    /** Null on a page that does not exist, and on a private page. */
     canonical: string | null;
     noindex: boolean;
     siteName: string;
@@ -95,5 +95,7 @@ function titleOf(path: string, name: string): { title: string; description: stri
 export function pageMeta(path: string, year: number | null): PageMeta {
     const siteName = year ? `Ride With The Warriors ${year}` : 'Ride With The Warriors';
     if (!isKnownPath(path)) return { title: 'Page Not Found', description: DEFAULT_DESCRIPTION, canonical: null, noindex: true, siteName };
-    return { ...titleOf(path, siteName), canonical: publicUrl(path), noindex: isPrivatePath(path), siteName };
+    // A private page gets no canonical: its address may hold a pay or join token.
+    const noindex = isPrivatePath(path);
+    return { ...titleOf(path, siteName), canonical: noindex ? null : publicUrl(path), noindex, siteName };
 }
