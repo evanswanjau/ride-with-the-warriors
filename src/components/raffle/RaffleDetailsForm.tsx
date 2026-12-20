@@ -3,7 +3,7 @@ import { CheckRow, TextField } from '../../kit';
 import { kes } from '../../register/fields';
 import { Card, Choice } from '../../register/ui';
 
-interface RaffleDetails {
+export interface RaffleDetails {
     firstName: string;
     lastName: string;
     email: string;

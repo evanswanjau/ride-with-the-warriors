@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams, Navigate, useLocation } from 'react-router-dom';
 import Layout from '../components/layout/Layout';
-import RaffleDetailsForm from '../components/raffle/RaffleDetailsForm';
+import RaffleDetailsForm, { type RaffleDetails } from '../components/raffle/RaffleDetailsForm';
 import RaffleReview from '../components/raffle/RaffleReview';
 import { API_BASE_URL } from '../config';
 import { authHeaders } from '../auth/session';
@@ -12,9 +12,30 @@ import { isKenyanPhone, kes, PHONE_HINT } from '../register/fields';
 import { Top27 } from '../register/Frame27';
 import { StepFooter } from '../register/ui';
 
+/** What is missing or wrong on step 1, by field; empty when the details are ready to review. */
+function detailProblems(formData: RaffleDetails): Record<string, string> {
+    const errs: Record<string, string> = {};
+    if (!formData.firstName.trim()) errs['firstName'] = 'First name is required';
+    if (!formData.lastName.trim()) errs['lastName'] = 'Last name is required';
+    if (!formData.idNumber.trim()) errs['idNumber'] = 'National ID is required';
+    if (!formData.acceptedTerms) errs['acceptedTerms'] = 'You must accept the terms and conditions';
+    if (!formData.email.trim()) {
+        errs['email'] = 'Email is required';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+        errs['email'] = 'Please enter a valid email address';
+    }
+    if (!formData.phoneNumber.trim()) errs['phoneNumber'] = 'Phone number is required';
+    else if (!isKenyanPhone(formData.phoneNumber)) errs['phoneNumber'] = PHONE_HINT;
+    const qty = parseInt(formData.quantity);
+    if (isNaN(qty) || qty < 1) {
+        errs['quantity'] = 'Must be at least 1 ticket';
+    }
+    return errs;
+}
+
 const RafflePage = () => {
     const { stepId } = useParams();
-    const step = parseInt(stepId || '1', 10);
+    const asked = parseInt(stepId || '1', 10);
     const navigate = useNavigate();
 
     const location = useLocation();
@@ -40,32 +61,27 @@ const RafflePage = () => {
     const [submitError, setSubmitError] = useState<string | null>(null);
     const [unpaidEmail, setUnpaidEmail] = useState<string | null>(null);
 
-    const validate = () => {
-        const errs: Record<string, string> = {};
-        if (!formData.firstName.trim()) errs['firstName'] = 'First name is required';
-        if (!formData.lastName.trim()) errs['lastName'] = 'Last name is required';
-        if (!formData.idNumber.trim()) errs['idNumber'] = 'National ID is required';
-        if (!formData.acceptedTerms) errs['acceptedTerms'] = 'You must accept the terms and conditions';
-        if (!formData.email.trim()) {
-            errs['email'] = 'Email is required';
-        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-            errs['email'] = 'Please enter a valid email address';
-        }
-        if (!formData.phoneNumber.trim()) errs['phoneNumber'] = 'Phone number is required';
-        else if (!isKenyanPhone(formData.phoneNumber)) errs['phoneNumber'] = PHONE_HINT;
-        const qty = parseInt(formData.quantity);
-        if (isNaN(qty) || qty < 1) {
-            errs['quantity'] = 'Must be at least 1 ticket';
-        }
-        setErrors(errs);
-        return Object.keys(errs).length === 0;
-    };
+    // The review needs complete details. Opened without them (a link, a refresh, the browser's
+    // Forward button), the details step shows in its place with what is missing marked.
+    const blocked = asked === 2 && Object.keys(detailProblems(formData)).length > 0;
+    const step = blocked ? 1 : asked;
+    const [wasBlocked, setWasBlocked] = useState(false);
+    if (blocked !== wasBlocked) {
+        setWasBlocked(blocked);
+        if (blocked) setErrors(detailProblems(formData));
+    }
+    useEffect(() => { if (blocked) navigate('/raffle/step/1', { replace: true }); }, [blocked, navigate]);
 
     const handleNext = () => {
-        if (step === 1) {
-            if (!validate()) return;
-        }
-        navigate(`/raffle/step/${step + 1}`);
+        const problems = detailProblems(formData);
+        setErrors(problems);
+        if (Object.keys(problems).length === 0) navigate('/raffle/step/2');
+    };
+
+    /** The step labels: Review opens only as Continue does. */
+    const openStep = (n: number) => {
+        if (n === 1) navigate('/raffle/step/1');
+        else if (step === 1) handleNext();
     };
 
     const handleBack = () => {
@@ -74,8 +90,6 @@ const RafflePage = () => {
     };
 
     const handleSubmit = async () => {
-        // The step labels open step 2 without the check in handleNext.
-        if (!validate()) { navigate('/raffle/step/1'); return; }
         setIsSubmitting(true);
         setSubmitError(null);
         try {
@@ -133,7 +147,7 @@ const RafflePage = () => {
                         ? "Raffle money supports soldiers' mental health."
                         : <>Check the details, then pay with <span className="k-nowrap">M-Pesa</span>.</>}
                 >
-                    <RouteProgress step={step === 1 ? 1 : 2} labels={['Details', 'Review']} onStep={n => navigate(`/raffle/step/${n}`)} />
+                    <RouteProgress step={step === 1 ? 1 : 2} labels={['Details', 'Review']} onStep={openStep} />
                 </Top27>
                 <div className="r27-body">
                     <div className="r27-in">
