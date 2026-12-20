@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import indexHtml from '../../index.html?raw';
 import app from '../App.tsx?raw';
-import { isKnownPath, ROUTE_PATHS } from './seo';
+import { isKnownPath, OG_IMAGE, pageMeta, ROUTE_PATHS } from './seo';
 
 describe('known addresses', () => {
     it('lists every top-level route in App.tsx', () => {
@@ -14,5 +15,39 @@ describe('known addresses', () => {
             expect(isKnownPath(p), p).toBe(true);
         }
         for (const p of ['/no-such-page', '/sponsors', '/faq', '/pay']) expect(isKnownPath(p), p).toBe(false);
+    });
+});
+
+describe('page tags', () => {
+    it('index.html holds one set: one canonical, one description, one preview picture', () => {
+        const count = (re: RegExp) => (indexHtml.match(re) ?? []).length;
+        expect(count(/rel="canonical"/g)).toBe(1);
+        expect(count(/name="description"/g)).toBe(1);
+        expect(count(/property="og:image"/g)).toBe(1);
+        expect(indexHtml).toContain(`<meta property="og:image" content="${OG_IMAGE.url}" />`);
+        expect(indexHtml).toContain('<meta property="og:image:width" content="1200" />');
+        expect(indexHtml).toContain('<meta property="og:image:height" content="630" />');
+    });
+
+    it('the preview picture is the approved home hero, cut to 1200x630', () => {
+        expect(OG_IMAGE.url).toContain('rwtw-2026-028');
+        expect(OG_IMAGE.url).toContain('w_1200,h_630');
+    });
+
+    it('keeps private pages out of search', () => {
+        for (const p of ['/account', '/account/tickets', '/payment/r1', '/pay/tok', '/join/tok', '/success/r1', '/admin', '/admin/bibs']) {
+            expect(pageMeta(p, 2027).noindex, p).toBe(true);
+        }
+        for (const p of ['/', '/faqs', '/register', '/circuits', '/privacy-policy']) expect(pageMeta(p, 2027).noindex, p).toBe(false);
+    });
+
+    it('gives each page its own canonical and title', () => {
+        expect(pageMeta('/faqs', 2027)).toMatchObject({
+            title: 'Frequently Asked Questions',
+            canonical: 'https://airbornefraternity.com/ride-with-the-warriors/faqs',
+            siteName: 'Ride With The Warriors 2027',
+        });
+        expect(pageMeta('/', 2027)).toMatchObject({ title: 'Ride With The Warriors 2027', canonical: 'https://airbornefraternity.com/ride-with-the-warriors/' });
+        expect(pageMeta('/register/riders', null).title).toBe('Register – Who Is Riding');
     });
 });

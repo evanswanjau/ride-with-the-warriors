@@ -10,17 +10,15 @@ vi.hoisted(() => {
 });
 
 import { prerenderToNodeStream } from 'react-dom/static';
-import { HelmetProvider } from 'react-helmet-async';
 import { MemoryRouter } from 'react-router-dom';
 import App from '../App';
 import { AuthProvider } from '../context/AuthContext';
+import { pageMeta } from '../utils/seo';
 
 async function render(path: string) {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')));
     const { prelude } = await prerenderToNodeStream(
-        <HelmetProvider>
-            <MemoryRouter initialEntries={[path]}><AuthProvider><App /></AuthProvider></MemoryRouter>
-        </HelmetProvider>,
+        <MemoryRouter initialEntries={[path]}><AuthProvider><App /></AuthProvider></MemoryRouter>,
     );
     let html = '';
     for await (const chunk of prelude) html += String(chunk);
@@ -33,10 +31,8 @@ describe('an address the site does not have', () => {
         const { html } = await render('/no-such-page');
         expect(html).toContain('data-testid="not-found"');
         expect(html).toContain('This page does not exist.');
-        // React 19: Helmet renders the head tags where they stand, and React moves them to <head>.
-        expect(html.match(/<title>[^<]*<\/title>/g)).toEqual(['<title>Page Not Found</title>']);
-        expect(html).not.toContain('rel="canonical"');
-        expect(html).toMatch(/<meta name="robots" content="noindex/);
+        const meta = pageMeta('/no-such-page', 2027);
+        expect(meta).toMatchObject({ title: 'Page Not Found', noindex: true, canonical: null });
     }, 20000);
 
     it('leaves real pages alone', async () => {

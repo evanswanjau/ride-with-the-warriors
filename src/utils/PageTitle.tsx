@@ -1,116 +1,57 @@
+import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
 import { useCurrentEvent } from '../hooks/useCurrentEvent';
-import { registerTitle } from './registerTitle';
-import { publicUrl } from '../config/site';
-import { isKnownPath } from './seo';
+import { OG_IMAGE, pageMeta } from './seo';
 
-/** `name`: "Ride With The Warriors <year>" once the current event is known. */
-const metaFor = (name: string): Record<string, { title: string, description: string }> => ({
-    '/': { title: 'Home', description: `Join ${name}, a premier multi-national cycling event. Experience the Blitz, Recon, Corporate Challenge, and Family Fun circuits.` },
-    '/about': { title: 'About Us', description: 'The story of Ride With The Warriors, the KDF Airborne Fraternity cycling event for soldiers\' mental health.' },
-    '/circuits': { title: 'Circuits', description: `The four routes of ${name}: 120, 60, 30 and 5 km, with start times and fees.` },
-    '/contact': { title: 'Contact Us', description: 'Get in touch with the Ride With The Warriors support team for any inquiries or assistance.' },
-    '/gallery': { title: 'Photos', description: 'Photos from past Ride With The Warriors events, by year and album.' },
-    '/results': { title: 'Race Results', description: `Rider and team results of ${name}.` },
-    '/raffle-winners': { title: 'Raffle Winners', description: `The raffle winners of ${name}.` },
-    '/faqs': { title: 'Frequently Asked Questions', description: `Find answers to common questions about ${name} registration, routes, and more.` },
-    '/feedback': { title: 'Event Feedback', description: 'Tell us how Ride With The Warriors went for you, and help us make the next ride better.' },
-    '/terms-and-conditions': { title: 'Terms & Conditions', description: `Review the terms and conditions for participating in ${name}.` },
-    '/privacy-policy': { title: 'Privacy Policy', description: 'Read our privacy policy and understand how we protect your personal data.' },
-    '/donate': { title: 'Donate', description: `Give to ${name} by M-Pesa. Your gift supports soldiers' mental health.` },
-    '/login': { title: 'Log in', description: `Log in to your ${name} rider account with a one-time code.` },
-    '/admin': { title: 'Admin Dashboard', description: 'Ride With The Warriors Admin Dashboard.' },
-});
+/** The <meta> or <link> found by `selector`, made from `attrs` when index.html has none. */
+function headTag(selector: string, tag: 'meta' | 'link', attrs: Record<string, string>): HTMLElement {
+    let el = document.head.querySelector<HTMLElement>(selector);
+    if (!el) {
+        el = document.createElement(tag);
+        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+        document.head.appendChild(el);
+    }
+    return el;
+}
 
+const setMeta = (key: 'name' | 'property', id: string, content: string) =>
+    headTag(`meta[${key}="${id}"]`, 'meta', { [key]: id }).setAttribute('content', content);
+
+/**
+ * Keeps the one set of head tags from index.html in step with the page: title, description,
+ * link preview, canonical and robots (see seo.ts). Renders nothing.
+ */
 const PageTitle = () => {
-    const location = useLocation();
-    const path = location.pathname;
+    const path = useLocation().pathname;
     const { event } = useCurrentEvent();
-    const BRAND_NAME = event ? `Ride With The Warriors ${event.year}` : 'Ride With The Warriors';
-    const metaMap = metaFor(BRAND_NAME);
+    const meta = pageMeta(path, event?.year ?? null);
 
-    const notFound = !isKnownPath(path);
-    let title = BRAND_NAME;
-    let description = 'A cycling event uniting civilians and soldiers, riding for soldiers\' mental health.';
+    useEffect(() => {
+        document.title = meta.title;
+        setMeta('name', 'description', meta.description);
+        setMeta('property', 'og:title', meta.title);
+        setMeta('property', 'og:description', meta.description);
+        setMeta('property', 'og:site_name', meta.siteName);
+        setMeta('property', 'og:image', OG_IMAGE.url);
+        setMeta('name', 'twitter:title', meta.title);
+        setMeta('name', 'twitter:description', meta.description);
 
-    // An address the site does not have (NotFoundPage): kept out of search
-    if (notFound) {
-        title = 'Page Not Found';
-    }
-    // Home page — brand name only
-    else if (path === '/') {
-        description = metaMap['/'].description;
-    }
-    // Exact route match — page title only, no brand suffix
-    else if (metaMap[path]) {
-        title = metaMap[path].title;
-        description = metaMap[path].description;
-    }
-    // Dynamic routes
-    else if (registerTitle(path)) {
-        title = registerTitle(path)!;
-        description = `Register for ${BRAND_NAME}.`;
-    }
-    else if (path.startsWith('/raffle/step/')) {
-        title = 'Raffle';
-        description = `Raffle tickets for ${BRAND_NAME}.`;
-    }
-    else if (path.startsWith('/payment/')) {
-        title = 'Payment';
-    }
-    else if (path.startsWith('/success/')) {
-        title = 'Registration Successful';
-    }
-    else if (path.startsWith('/profile/')) {
-        title = 'Participant Profile';
-    }
-    else if (path.startsWith('/raffle/payment/')) {
-        title = 'Raffle Payment';
-    }
-    else if (path.startsWith('/raffle/success/')) {
-        title = 'Raffle Success';
-    }
-    else if (path.startsWith('/raffle/profile/')) {
-        title = 'Raffle Ticket';
-    }
-    // Military Routes — not indexed
-    else if (path.startsWith('/military')) {
-        title = 'Register';
-        description = `Register for ${BRAND_NAME}.`;
-    }
-    // Admin Routes
-    else if (path.startsWith('/admin')) {
-        const adminViews: Record<string, string> = {
-            'overview': 'Overview',
-            'analytics': 'Analytics',
-            'registrations': 'Registrations',
-            'bibs': 'Bibs',
-            'payments': 'Payments',
-            'raffle': 'Raffle',
-            'feedback': 'Feedback',
-            'pricing': 'Pricing'
-        };
-        const view = path.split('/')[2] || 'overview';
-        title = `${adminViews[view] || 'Dashboard'}`;
-        description = 'Restricted access admin portal.';
-    }
+        const canonical = document.head.querySelector('link[rel="canonical"]');
+        const ogUrl = document.head.querySelector('meta[property="og:url"]');
+        if (meta.canonical) {
+            headTag('link[rel="canonical"]', 'link', { rel: 'canonical' }).setAttribute('href', meta.canonical);
+            setMeta('property', 'og:url', meta.canonical);
+        } else {
+            canonical?.remove();
+            ogUrl?.remove();
+        }
 
-    return (
-        <Helmet>
-            <title>{title}</title>
-            {(notFound || path.startsWith('/admin') || path.startsWith('/military')) && <meta name="robots" content="noindex, nofollow" />}
-            <meta name="description" content={description} />
-            <meta property="og:title" content={title} />
-            <meta property="og:description" content={description} />
-            <meta property="og:type" content="website" />
-            <meta property="og:site_name" content={BRAND_NAME} />
-            <meta name="twitter:card" content="summary_large_image" />
-            <meta name="twitter:title" content={title} />
-            <meta name="twitter:description" content={description} />
-            {!notFound && <link rel="canonical" href={publicUrl(path)} />}
-        </Helmet>
-    );
+        const robots = document.head.querySelector('meta[name="robots"]');
+        if (meta.noindex) setMeta('name', 'robots', 'noindex, nofollow');
+        else robots?.remove();
+    }, [meta.title, meta.description, meta.siteName, meta.canonical, meta.noindex]);
+
+    return null;
 };
 
 export default PageTitle;
