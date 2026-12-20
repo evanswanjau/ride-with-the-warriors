@@ -5,10 +5,11 @@
  */
 import { useEffect, useState, type FormEvent } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { TagButton } from '../../kit';
 import { entriesApi, publicApi, type DraftRider, type Gender } from '../../publicApi';
 import { useDraft } from '../DraftContext';
 import { CHILD_TSHIRT_SIZES, childCategoriesOf, fullName, GENDERS, headerChange, isFamilyChild, RELATIONSHIPS, splitName } from '../fields';
-import { Card, ErrorNote, MissingList, SelectField, TextField } from '../ui';
+import { Card, ErrorNote, LinkButton, MissingList, SelectField, TextField } from '../ui';
 import { AddRider, CategoryChip, RiderCard } from './RiderCard';
 import { SavedRiders } from './SavedRiders';
 
@@ -27,15 +28,15 @@ function GuardianCard() {
 
     return (
         <Card label="Guardian">
-            <p className="rg-card-title">Guardian: {draft?.guardian?.name || `${account?.firstName ?? ''} ${account?.lastName ?? ''}`}</p>
-            <p className="rg-text">You are the children's emergency contact on ride day.</p>
-            <form className="rg-stack" onSubmit={submit}>
-                <div className="rd4-grid">
+            <p className="r27-title">Guardian: {draft?.guardian?.name || `${account?.firstName ?? ''} ${account?.lastName ?? ''}`}</p>
+            <p className="r27-text">You are the children's emergency contact on ride day.</p>
+            <form className="r27-stack" onSubmit={submit}>
+                <div className="r27-fields">
                     <SelectField label="Relationship to the children" value={relationship} onChange={setRelationship} options={RELATIONSHIPS} required />
                     <TextField label="Your phone number" type="tel" inputMode="tel" value={phone} onChange={setPhone} placeholder="0712 345 678" required />
                 </div>
-                <div className="rg-actions">
-                    <button type="submit" className="rd4-cta-btn" disabled={busy || saved}><span className="rd4-cta-shimmer" /><span>{saved ? 'Saved' : 'Save guardian'}</span></button>
+                <div className="r27-actions">
+                    <TagButton type="submit" variant="outline" disabled={busy || saved}>{saved ? 'Saved' : 'Save guardian'}</TagButton>
                 </div>
             </form>
         </Card>
@@ -65,25 +66,25 @@ function ChildCard({ child, onDone }: { child?: DraftRider; onDone?: () => void 
     };
 
     return (
-        <article className="rd4-card rg-card" aria-label={label}>
-            <div className="rg-row">
-                <p className="rg-text rg-strong">{label}</p>
+        <article className="k-card r27-card" aria-label={label}>
+            <div className="r27-row">
+                <p className="r27-name">{label}</p>
                 {child && <CategoryChip rider={child} />}
             </div>
             <MissingList missing={missing} title={`${child?.firstName ?? 'This child'} still needs`} />
-            <form className="rg-stack" onSubmit={submit}>
-                <div className="rd4-grid">
+            <form className="r27-stack" onSubmit={submit}>
+                <div className="r27-fields">
                     <TextField label="Child's name" value={name} onChange={setName} placeholder={`e.g. Amani ${account?.lastName ?? ''}`.trim()} required />
                     <TextField label="Date of birth" type="date" value={dob} onChange={setDob} max={new Date().toISOString().slice(0, 10)} required />
                     <SelectField label="Gender" value={gender} onChange={setGender} options={GENDERS} required />
                     <SelectField label="T-shirt size" value={tshirtSize} onChange={setTshirtSize} options={CHILD_TSHIRT_SIZES} required />
                 </div>
                 <ErrorNote message={localError} />
-                <div className="rg-actions">
-                    <button type="submit" className="rd4-cta-btn" disabled={busy}><span className="rd4-cta-shimmer" /><span>{child ? 'Save child' : 'Add child'}</span></button>
+                <div className="r27-actions">
+                    <TagButton type="submit" variant="outline" disabled={busy}>{child ? 'Save child' : 'Add child'}</TagButton>
                     {child
-                        ? <button type="button" className="rg-link" disabled={busy} onClick={() => void save(() => entriesApi.removeRider(child.id))}>Remove</button>
-                        : <button type="button" className="rd4-back-btn" onClick={onDone}>Cancel</button>}
+                        ? <LinkButton disabled={busy} onClick={() => void save(() => entriesApi.removeRider(child.id))}>Remove</LinkButton>
+                        : <LinkButton onClick={onDone}>Cancel</LinkButton>}
                 </div>
             </form>
         </article>
@@ -104,14 +105,14 @@ const FamilyRiders = () => {
     const adults = riders.filter(r => !isFamilyChild(r, childCategories));
 
     return (
-        <div className="rg-stack">
+        <div className="r27-stack">
             <GuardianCard />
             <SavedRiders title="Riders from before" />
             {adults.map(r => <RiderCard key={r.id} rider={r} />)}
             {children.map(c => <ChildCard key={`${c.id}-${c.firstName}-${c.dob ?? ''}`} child={c} />)}
             {adding ? <ChildCard onDone={() => setAdding(false)} /> : (
-                <div className="rg-actions">
-                    <button type="button" className="rd4-back-btn" onClick={() => setAdding(true)}>+ Add a child</button>
+                <div className="r27-actions">
+                    <TagButton variant="outline" onClick={() => setAdding(true)}>+ Add a child</TagButton>
                     <AddRider label="Add an adult rider" />
                 </div>
             )}

@@ -10,19 +10,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import Layout from '../components/layout/Layout';
-import ProgressBar from '../components/layout/ProgressBar';
 import { entriesApi } from '../publicApi';
 import CircuitStep from './CircuitStep';
-import CivilianSwitch from './CivilianSwitch';
 import { DraftProvider, useDraft } from './DraftContext';
 import ReviewStep from './ReviewStep';
 import RidersStep from './riders/RidersStep';
 import TypeStep from './TypeStep';
+import './register27.css';
 
-const STEPS = ['circuit', 'type', 'riders', 'review'] as const;
-const TITLES = ['CHOOSE YOUR CIRCUIT', 'REGISTRATION TYPE', 'WHO IS RIDING', 'REVIEW REGISTRATION'];
-
-const Loading = () => <div className="min-h-screen" role="status" aria-label="Loading" />;
+/** The menu is white text on the dark top, so the top shows while the entry loads. */
+const Loading = () => (
+    <div className="k-root r27" style={{ minHeight: '100vh' }} role="status" aria-label="Loading">
+        <div className="k-dark r27-top" style={{ minHeight: 260 }} />
+    </div>
+);
 
 /** Note shown on the riders step after starting from last year's entry. */
 export interface CopyNote { invited: number; skipped: { firstName: string; lastName: string; reason: string }[] }
@@ -54,22 +55,11 @@ function Start() {
 
 function Steps() {
     const { loading, draft, base } = useDraft();
-    const { pathname, search } = useLocation();
-    const navigate = useNavigate();
-    const step = STEPS.findIndex(s => pathname.endsWith(`/${s}`));
+    const { search } = useLocation();
     const needsDraft = (el: React.ReactElement) => (loading ? <Loading /> : draft ? el : <Navigate to={`${base}/circuit`} replace />);
 
     return (
-        <Layout maxWidth="max-w-5xl">
-            {step >= 0 && (
-                <ProgressBar
-                    currentStep={step + 1}
-                    stepTitle={TITLES[step]}
-                    labels={['CIRCUIT', 'TYPE', 'RIDERS', 'REVIEW']}
-                    onStepClick={n => { if (n <= 1 || draft) navigate(`${base}/${STEPS[n - 1]}`); }}
-                />
-            )}
-            {step >= 0 && <CivilianSwitch />}
+        <Layout isFullWidth look27>
             <Routes>
                 <Route index element={<Start />} />
                 <Route path="circuit" element={loading ? <Loading /> : <CircuitStep />} />

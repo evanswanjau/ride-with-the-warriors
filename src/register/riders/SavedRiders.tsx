@@ -37,12 +37,12 @@ export function SavedRiders({ single, title = 'Who is riding?', only }: {
 
     return (
         <Card label={title}>
-            <p className="rg-card-title">{title}</p>
-            <p className="rg-text">Tick your saved riders. Their details come with them; you can change them below.</p>
-            <ul className="rg-stack" style={{ gap: 0 }}>
+            <p className="r27-title">{title}</p>
+            <p className="r27-text">Tick your saved riders. Their details come with them.</p>
+            <ul className="r27-list">
                 {shown.map(p => (
-                    <li key={p.id} className="rg-row">
-                        <label className="rg-check">
+                    <li key={p.id}>
+                        <label className="k-check">
                             <input type={single ? 'radio' : 'checkbox'} name="saved-rider" checked={!!onEntry(p)} disabled={busy} onChange={() => void toggle(p)} />
                             <span>{fullName(p)}{p.isOwnAccount ? ' (you)' : ''}</span>
                         </label>

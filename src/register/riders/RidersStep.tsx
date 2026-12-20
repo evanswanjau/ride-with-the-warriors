@@ -1,8 +1,8 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import RegistrationStepLayout from '../../components/registration/ui/RegistrationStepLayout';
 import { useCurrentEvent } from '../../hooks/useCurrentEvent';
 import { useDraft } from '../DraftContext';
 import type { CopyNote } from '../RegisterFlow';
+import StepFrame from '../StepFrame';
 import { ErrorNote, MissingList, StepFooter } from '../ui';
 import FamilyRiders from './FamilyRiders';
 import { AddRider, RiderCard } from './RiderCard';
@@ -13,7 +13,7 @@ function IndividualRiders() {
     const { draft } = useDraft();
     const rider = draft?.riders[0];
     return (
-        <div className="rg-stack">
+        <div className="r27-stack">
             <SavedRiders single />
             {rider ? <RiderCard key={rider.id} rider={rider} /> : <AddRider label="Add the rider" />}
         </div>
@@ -39,19 +39,22 @@ const RidersStep = () => {
     const general = draft.missing.filter(m => !m.riderId && m.code !== 'INVITE_PENDING');
 
     return (
-        <RegistrationStepLayout
-            stepLabel="Step 3 of 4"
+        <StepFrame
+            step={3}
             title={draft.type === 'team' ? 'Your Team' : draft.type === 'family' ? 'Your Family' : 'Rider Details'}
-            subtitle={`${circuit?.title ?? draft.circuitId.toUpperCase()} · ${draft.type === 'individual' ? 'Individual' : draft.type === 'team' ? 'Team' : 'Family'} entry. Everything is saved as you go.`}
-            footer={<StepFooter onBack={() => navigate(typeCount > 1 ? `${base}/type?circuit=${draft.circuitId}` : `${base}/circuit`)} next={() => navigate(`${base}/review`)} nextLabel="Review" />}
+            lead={`${circuit?.title ?? draft.circuitId.toUpperCase()} · ${draft.type === 'individual' ? 'Individual' : draft.type === 'team' ? 'Team' : 'Family'} entry. Saved as you go.`}
+            footer={(
+                <StepFooter
+                    summary={draft.riders.length ? `${draft.riders.length} rider${draft.riders.length === 1 ? '' : 's'} on the entry` : 'No riders yet'}
+                    onBack={() => navigate(typeCount > 1 ? `${base}/type?circuit=${draft.circuitId}` : `${base}/circuit`)} next={() => navigate(`${base}/review`)} nextLabel="Review"
+                />
+            )}
         >
-            <div className="rg-stack">
-                {copied && <p className="rg-text" role="status">{copiedText(copied)}</p>}
-                <ErrorNote message={error} />
-                <MissingList missing={general} />
-                {draft.type === 'team' ? <TeamRiders /> : draft.type === 'family' ? <FamilyRiders /> : <IndividualRiders />}
-            </div>
-        </RegistrationStepLayout>
+            {copied && <p className="r27-text" role="status">{copiedText(copied)}</p>}
+            <ErrorNote message={error} />
+            <MissingList missing={general} />
+            {draft.type === 'team' ? <TeamRiders /> : draft.type === 'family' ? <FamilyRiders /> : <IndividualRiders />}
+        </StepFrame>
     );
 };
 

@@ -6,10 +6,12 @@
  * review step.
  */
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Card, Em, TagLink, TextLink } from '../../kit';
 import { entriesApi, registrationsApi, type Draft, type RegistrationView } from '../../publicApi';
 import { isPaid } from '../../portal/format';
 import { fullName } from '../fields';
+import { Frame27 } from '../Frame27';
 import { ErrorNote } from '../ui';
 import { WaitlistPanel } from '../WaitlistPanel';
 import { MpesaPrompt, type PayCheck } from './MpesaPrompt';
@@ -91,43 +93,42 @@ const PaymentPage = () => {
     const review = refusal || (free ? 'NO_PAYMENT_NEEDED' : each && draft ? 'SPLIT_PAYMENT' : '');
 
     return (
-        <div className="py-page">
-            <div className="py-inner">
-                <div className="py-header">
-                    <div className="py-label-row" style={{ justifyContent: 'center' }}>
-                        <div className="py-label-line" /><span className="py-eyebrow">Payment</span><div className="py-label-line" />
-                    </div>
-                    <h1 className="py-header-title">Complete <span>Payment!</span></h1>
-                    {reg && <p className="py-reg-id">{reg.circuitId.toUpperCase()} · {who}</p>}
-                    {each && !review && rider && <p className="py-reg-id">{fullName(rider)}'s share</p>}
-                </div>
-                <ErrorNote message={loadError} />
-                {reg && reg.status === 'CANCELLED' && (
-                    <p className="py-reg-id" role="status">This entry was cancelled, so it cannot be paid. See <Link to="/account" className="py-back-link">My account</Link>.</p>
-                )}
-                {reg && review && (
-                    <p className="py-reg-id" role="status">
-                        {TO_REVIEW[review]}{' '}
-                        <Link to={reviewPath} className="py-back-link">{review === 'NO_PAYMENT_NEEDED' ? 'Confirm entry' : review === 'SPLIT_PAYMENT' ? 'Send payment links' : 'Finish your entry'}</Link>
-                    </p>
-                )}
-                {reg && reg.status === 'UNPAID' && !review && draftChecked && (full && draft ? (
-                    <WaitlistPanel draft={draft} busy={busy} error={waitError} onChange={call => void waitlist(call)} />
-                ) : (
-                    <MpesaPrompt
-                        amount={reg.pricing.totalAmount}
-                        defaultPhone={reg.phoneNumber || draft?.guardian?.phone}
-                        send={phone => registrationsApi.pay(regId, phone)}
-                        check={check}
-                        onPaid={() => void paid()}
-                        onRefused={refused}
-                    >
-                        {entryId && <PayLater entryId={entryId} />}
-                    </MpesaPrompt>
-                ))}
-                <p style={{ textAlign: 'center', marginTop: 16 }}><Link to="/account" className="py-back-link">My account</Link></p>
-            </div>
-        </div>
+        <Frame27
+            eyebrow="Payment"
+            title={<>Complete <Em>Payment!</Em></>}
+            lead={reg && (
+                <>
+                    <p>{reg.circuitId.toUpperCase()} · {who}</p>
+                    {each && !review && rider && <p>{fullName(rider)}'s share</p>}
+                </>
+            )}
+        >
+            <ErrorNote message={loadError} />
+            {reg && reg.status === 'CANCELLED' && (
+                <Card className="r27-card"><p role="status">This entry was cancelled, so it cannot be paid.</p></Card>
+            )}
+            {reg && review && (
+                <Card edge className="r27-card">
+                    <p role="status">{TO_REVIEW[review]}</p>
+                    <TagLink to={reviewPath} full>{review === 'NO_PAYMENT_NEEDED' ? 'Confirm entry' : review === 'SPLIT_PAYMENT' ? 'Send payment links' : 'Finish your entry'}</TagLink>
+                </Card>
+            )}
+            {reg && reg.status === 'UNPAID' && !review && draftChecked && (full && draft ? (
+                <WaitlistPanel draft={draft} busy={busy} error={waitError} onChange={call => void waitlist(call)} />
+            ) : (
+                <MpesaPrompt
+                    amount={reg.pricing.totalAmount}
+                    defaultPhone={reg.phoneNumber || draft?.guardian?.phone}
+                    send={phone => registrationsApi.pay(regId, phone)}
+                    check={check}
+                    onPaid={() => void paid()}
+                    onRefused={refused}
+                >
+                    {entryId && <PayLater entryId={entryId} />}
+                </MpesaPrompt>
+            ))}
+            <p className="r27-foot"><TextLink to="/account">My account</TextLink></p>
+        </Frame27>
     );
 };
 

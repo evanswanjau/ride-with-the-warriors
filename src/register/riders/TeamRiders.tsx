@@ -5,10 +5,11 @@
  */
 import { useEffect, useState, type FormEvent } from 'react';
 import { useCurrentEvent } from '../../hooks/useCurrentEvent';
+import { Chip, TagButton } from '../../kit';
 import { entriesApi, meApi, type InviteMember, type PastEntry, type TeamInvite } from '../../publicApi';
 import { useDraft } from '../DraftContext';
 import { fullName, headerChange } from '../fields';
-import { Card, TextField } from '../ui';
+import { Card, LinkButton, TextField } from '../ui';
 import { AddRider, RiderCard } from './RiderCard';
 import { SavedRiders } from './SavedRiders';
 
@@ -22,10 +23,10 @@ function TeamName() {
     };
     return (
         <Card label="Team name">
-            <form className="rg-stack" onSubmit={submit}>
+            <form className="r27-stack" onSubmit={submit}>
                 <TextField label="Team name" value={name} onChange={setName} placeholder="e.g. Rift Riders" required />
-                <div className="rg-actions">
-                    <button type="submit" className="rd4-cta-btn" disabled={busy || saved || !name.trim()}><span className="rd4-cta-shimmer" /><span>{saved && name ? 'Saved' : 'Save team name'}</span></button>
+                <div className="r27-actions">
+                    <TagButton type="submit" variant="outline" disabled={busy || saved || !name.trim()}>{saved && name ? 'Saved' : 'Save team name'}</TagButton>
                 </div>
             </form>
         </Card>
@@ -52,15 +53,15 @@ function InviteRow({ invite }: { invite: TeamInvite }) {
     const { save, busy } = useDraft();
     const name = fullName(invite) || invite.phone || invite.email || 'Member';
     return (
-        <li className="rg-row" aria-label={name}>
-            <div className="rg-row-main">
-                <p className="rg-text rg-strong">{name}</p>
-                <p className="rg-text">{invite.phone ?? invite.email}</p>
+        <li className="r27-row" aria-label={name}>
+            <div className="r27-row__main">
+                <p className="r27-name">{name}</p>
+                <p className="r27-text">{invite.phone ?? invite.email}</p>
             </div>
-            <div className="rg-actions">
-                {invite.joined ? <span className="rg-chip">Joined</span> : <span className="rg-chip rg-chip--wait">{invite.sentAt ? 'Invite sent' : 'Not sent yet'}</span>}
-                {!invite.joined && invite.sentAt && <button type="button" className="rg-link" disabled={busy} onClick={() => void save(() => entriesApi.sendInvites([invite.id]))}>Send again</button>}
-                <button type="button" className="rg-link" disabled={busy} aria-label={`Withdraw ${name}`} onClick={() => void save(() => entriesApi.withdrawInvite(invite.id))}>Withdraw</button>
+            <div className="r27-actions">
+                {invite.joined ? <Chip>Joined</Chip> : <Chip>{invite.sentAt ? 'Invite sent' : 'Not sent yet'}</Chip>}
+                {!invite.joined && invite.sentAt && <LinkButton disabled={busy} onClick={() => void save(() => entriesApi.sendInvites([invite.id]))}>Send again</LinkButton>}
+                <LinkButton disabled={busy} label={`Withdraw ${name}`} onClick={() => void save(() => entriesApi.withdrawInvite(invite.id))}>Withdraw</LinkButton>
             </div>
         </li>
     );
@@ -91,29 +92,29 @@ function Invites() {
 
     return (
         <Card label="Team members">
-            <p className="rg-card-title">Team members</p>
-            <p className="rg-text">Add each member's phone number or email. They get a link to fill in their own details.</p>
+            <p className="r27-title">Team members</p>
+            <p className="r27-text">Add each member's phone number or email. They get a link to fill in their own details.</p>
             {invites.length === 0 && teams.map(t => (
-                <button key={t.groupId} type="button" className="rd4-back-btn" disabled={busy} onClick={() => void save(() => entriesApi.copyFrom(t.groupId))}>
+                <TagButton key={t.groupId} variant="outline" disabled={busy} onClick={() => void save(() => entriesApi.copyFrom(t.groupId))}>
                     Same team as last year{t.teamName ? `: ${t.teamName}` : ''}
-                </button>
+                </TagButton>
             ))}
-            {invites.length > 0 && <ul aria-label="Invited members">{invites.map(i => <InviteRow key={i.id} invite={i} />)}</ul>}
+            {invites.length > 0 && <ul aria-label="Invited members" className="r27-list">{invites.map(i => <InviteRow key={i.id} invite={i} />)}</ul>}
             {unsent.length > 0 && (
-                <button type="button" className="rd4-cta-btn" disabled={busy} onClick={() => void save(() => entriesApi.sendInvites())}>
-                    <span className="rd4-cta-shimmer" /><span>Send {unsent.length} invite{unsent.length === 1 ? '' : 's'}</span>
-                </button>
+                <TagButton variant="outline" disabled={busy} onClick={() => void save(() => entriesApi.sendInvites())}>
+                    Send {unsent.length} invite{unsent.length === 1 ? '' : 's'}
+                </TagButton>
             )}
-            <form className="rg-stack" onSubmit={send}>
+            <form className="r27-stack" onSubmit={send}>
                 {rows.map((r, i) => (
-                    <div key={i} className="rd4-grid">
+                    <div key={i} className="r27-fields">
                         <TextField label={`Member ${invites.length + i + 1} name`} value={r.name} onChange={v => setRow(i, 'name', v)} placeholder="Jane Doe" />
                         <TextField label={`Member ${invites.length + i + 1} phone or email`} value={r.contact} onChange={v => setRow(i, 'contact', v)} placeholder="0712 345 678 or jane@example.com" />
                     </div>
                 ))}
-                <div className="rg-actions">
-                    <button type="button" className="rd4-back-btn" onClick={() => setRows(prev => [...prev, blankMember()])}>+ Another member</button>
-                    <button type="submit" className="rd4-cta-btn" disabled={busy || filled.length === 0}><span className="rd4-cta-shimmer" /><span>Send invites</span></button>
+                <div className="r27-actions">
+                    <TagButton variant="outline" onClick={() => setRows(prev => [...prev, blankMember()])}>+ Another member</TagButton>
+                    <TagButton type="submit" variant="outline" disabled={busy || filled.length === 0}>Send invites</TagButton>
                 </div>
             </form>
         </Card>
@@ -124,7 +125,7 @@ const TeamRiders = () => {
     const { draft } = useDraft();
     const riders = draft?.riders ?? [];
     return (
-        <div className="rg-stack">
+        <div className="r27-stack">
             <TeamName />
             <SavedRiders title="Riders you can add yourself" />
             {riders.map(r => <RiderCard key={r.id} rider={r} />)}

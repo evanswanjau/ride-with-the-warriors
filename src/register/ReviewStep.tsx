@@ -1,10 +1,11 @@
 import { useNavigate } from 'react-router-dom';
-import RegistrationStepLayout from '../components/registration/ui/RegistrationStepLayout';
 import { useCurrentEvent } from '../hooks/useCurrentEvent';
+import { CheckRow } from '../kit';
 import { entriesApi } from '../publicApi';
 import { useDraft } from './DraftContext';
 import { fullName, headerChange, kes } from './fields';
 import { CategoryChip } from './riders/RiderCard';
+import StepFrame from './StepFrame';
 import { Card, ErrorNote, MissingList, StepFooter } from './ui';
 import { PayModeChoice } from './PayModeChoice';
 import { clock } from './pay/promptFlow';
@@ -43,44 +44,48 @@ const ReviewStep = () => {
     };
 
     return (
-        <RegistrationStepLayout
-            stepLabel="Step 4 of 4"
+        <StepFrame
+            step={4}
             title="Review Registration"
-            subtitle="Check the details, then pay with M-Pesa."
-            footer={<StepFooter onBack={() => navigate(`${base}/riders`)} backLabel="Change details"
+            lead={total === 0 ? 'Check the details, then confirm.' : <>Check the details, then pay with <span className="k-nowrap">M-Pesa</span>.</>}
+            footer={<StepFooter summary={`${draft.riders.length} rider${draft.riders.length === 1 ? '' : 's'} · ${circuit?.title ?? draft.circuitId}`} total={kes(total)}
+                onBack={() => navigate(`${base}/riders`)} backLabel="Change details"
                 next={full ? undefined : pay} busy={busy} disabled={!draft.ready || wait > 0}
                 nextLabel={wait > 0 ? `Try again in ${clock(wait)}` : total === 0 ? 'Confirm entry' : split ? 'Send payment links' : 'Continue to payment'} />}
         >
-            <div className="rg-stack">
-                <ErrorNote message={errorCode === 'RIDER_CAP_REACHED' ? '' : error} />
-                <Card label="Your entry">
-                    <p className="rg-card-title">{circuit?.title ?? draft.circuitId} · {draft.type}{draft.teamName ? ` · ${draft.teamName}` : ''}</p>
-                    <ul aria-label="Riders">
+            <ErrorNote message={errorCode === 'RIDER_CAP_REACHED' ? '' : error} />
+            <Card label="Your entry">
+                <div>
+                    <p className="r27-title">{draft.teamName || (circuit?.title ?? draft.circuitId)}</p>
+                    <p className="r27-text">{draft.teamName ? `${circuit?.title ?? draft.circuitId} · ` : ''}{circuit ? `${circuit.distanceKm} KM · ` : ''}{draft.type[0].toUpperCase() + draft.type.slice(1)} entry</p>
+                </div>
+                {draft.riders.length > 0 && (
+                    <ul aria-label="Riders" className="r27-list">
                         {draft.riders.map(r => (
-                            <li key={r.id} className="rg-row">
-                                <div className="rg-row-main">
-                                    <span className="rg-text rg-strong">{fullName(r)}</span>
+                            <li key={r.id} className="r27-row">
+                                <div className="r27-row__main">
+                                    <span className="r27-name">{fullName(r)}</span>
                                     <CategoryChip rider={r} />
                                 </div>
-                                <span className="rg-text">{kes(r.amount)}</span>
+                                <span className="k-nowrap">{kes(r.amount)}</span>
                             </li>
                         ))}
                     </ul>
-                    {canHire && (
-                        <label className="rg-check">
-                            <input type="checkbox" checked={draft.hireBike} disabled={busy}
-                                onChange={e => void save(() => entriesApi.saveHeader(headerChange(draft, { hireBike: e.target.checked })))} />
-                            <span>Hire a bike for ride day ({kes(event!.bikeHirePrice)})</span>
-                        </label>
-                    )}
-                    <p className="rg-total"><span>Total</span><span>{kes(total)}</span></p>
-                    {draft.isMilitary && total === 0 && <p className="rg-text">Military entry: no payment.</p>}
-                </Card>
-                {draft.type === 'team' && total > 0 && <PayModeChoice draft={draft} busy={busy} onChange={call => void save(call)} />}
-                <MissingList missing={draft.missing} title="Before you can pay" />
-                {full && <WaitlistPanel draft={draft} busy={busy} onChange={call => void save(call)} />}
-            </div>
-        </RegistrationStepLayout>
+                )}
+                {canHire && (
+                    <fieldset disabled={busy} style={{ border: 0, margin: 0, padding: 0 }}>
+                        <CheckRow checked={draft.hireBike} onChange={hireBike => void save(() => entriesApi.saveHeader(headerChange(draft, { hireBike })))}>
+                            Hire a bike for ride day ({kes(event!.bikeHirePrice)})
+                        </CheckRow>
+                    </fieldset>
+                )}
+                <p className="r27-total"><span>Total</span><b>{kes(total)}</b></p>
+                {draft.isMilitary && total === 0 && <p className="r27-text">Military entry: no payment.</p>}
+            </Card>
+            {draft.type === 'team' && total > 0 && <PayModeChoice draft={draft} busy={busy} onChange={call => void save(call)} />}
+            <MissingList missing={draft.missing} title="Before you can pay" />
+            {full && <WaitlistPanel draft={draft} busy={busy} onChange={call => void save(call)} />}
+        </StepFrame>
     );
 };
 

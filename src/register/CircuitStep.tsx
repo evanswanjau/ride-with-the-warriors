@@ -1,16 +1,20 @@
-import '../styles/registration/Step2ChooseCircuit.css';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import CircuitCard from '../components/registration/CircuitCard';
-import RegistrationStepLayout from '../components/registration/ui/RegistrationStepLayout';
-import { CIRCUIT_HIGHLIGHTS, type Highlight } from '../data/highlights';
+import { highlightImgProps } from '../data/highlights';
 import { useCurrentEvent } from '../hooks/useCurrentEvent';
+import { ROUTES } from '../pages/home27/routes';
 import { entriesApi } from '../publicApi';
 import { useDraft } from './DraftContext';
 import { chosenHeader, typesFor } from './fields';
-import { ErrorNote } from './ui';
+import StepFrame from './StepFrame';
+import { Choice, ErrorNote, StepFooter } from './ui';
 
-const imageOf = (id: string): Highlight | undefined => (CIRCUIT_HIGHLIGHTS as Record<string, Highlight | undefined>)[id];
+/** The photo Home shows for this circuit. */
+function CircuitPhoto({ id }: { id: string }) {
+    const route = ROUTES.find(r => r.id === id);
+    if (!route) return null;
+    return <img {...highlightImgProps(route.photo, '84px')} alt="" className="r27-opt__photo" style={{ objectPosition: route.pos }} decoding="async" />;
+}
 
 /** Step 1: the circuit, from the current event. A circuit with one entry type skips step 2. */
 const CircuitStep = () => {
@@ -33,50 +37,31 @@ const CircuitStep = () => {
     };
 
     return (
-        <RegistrationStepLayout
-            stepLabel="Step 1 of 4"
+        <StepFrame
+            step={1}
             title="Choose Your Circuit"
-            subtitle="Select the course that matches your pace and ambition."
+            lead="Pick your distance. You can change it until you pay."
             footer={(
-                <>
-                    <div className="s2-selected-summary">
-                        {circuit ? (
-                            <>
-                                <div className="s2-summary-dot" />
-                                <span className="s2-summary-label">Selected:</span>
-                                <span className="s2-summary-value">{circuit.title}</span>
-                                <span className="s2-summary-dist">{circuit.distanceKm} KM</span>
-                            </>
-                        ) : <span className="s2-summary-none">No circuit selected</span>}
-                    </div>
-                    <button className={`s2-cta-btn${!circuit ? ' s2-cta-disabled' : ''}`} onClick={next} disabled={!circuit || busy} type="button">
-                        <span className="s2-cta-shimmer" />
-                        <span>{busy ? 'Saving…' : 'Continue to Registration'}</span>
-                    </button>
-                </>
+                <StepFooter
+                    summary={circuit ? `${circuit.title} · ${circuit.distanceKm} KM` : 'No circuit selected'}
+                    next={next} nextLabel="Continue to Registration" busy={busy} disabled={!circuit}
+                />
             )}
         >
             <ErrorNote message={error} />
-            <div className="s2-wrapper">
-                <div className="s2-grid" role="radiogroup" aria-label="Circuit">
-                    {circuits.map((c, i) => (
-                        <CircuitCard
-                            key={c.id}
-                            id={c.id}
-                            title={c.title}
-                            distance={`${c.distanceKm} KM`}
-                            subtitle={c.subtitle ?? ''}
-                            description={c.description ?? ''}
-                            image={imageOf(c.id)}
-                            eager={i < 2}
-                            isSelected={selected === c.id}
-                            onSelect={setSelected}
-                            isCompetitive={c.isCompetitive}
-                        />
-                    ))}
-                </div>
+            <div className="r27-opts r27-opts--two" role="radiogroup" aria-label="Circuit">
+                {circuits.map(c => (
+                    <Choice
+                        key={c.id} name="circuit" title={c.title} checked={selected === c.id} onChange={() => setSelected(c.id)}
+                        above={<span className="r27-km"><b>{c.distanceKm}</b> KM</span>}
+                        photo={<CircuitPhoto id={c.id} />}
+                    >
+                        {c.subtitle}
+                        {selected === c.id && c.description && <span className="r27-opt__more">{c.description}</span>}
+                    </Choice>
+                ))}
             </div>
-        </RegistrationStepLayout>
+        </StepFrame>
     );
 };
 

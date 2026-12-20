@@ -10,9 +10,11 @@ const PY = [26, 14, 28, 16];
 const DONE = [0, 134, 267, 400];
 const ROAD = `M${PX[0]} ${PY[0]} C 60 ${PY[0]}, 90 ${PY[1]}, ${PX[1]} ${PY[1]} S 190 ${PY[2]}, ${PX[2]} ${PY[2]} S 290 ${PY[3]}, ${PX[3]} ${PY[3]}`;
 
-export function RouteProgress({ step, labels = DEFAULT_LABELS }: {
+export function RouteProgress({ step, labels = DEFAULT_LABELS, onStep }: {
     step: 1 | 2 | 3 | 4;
     labels?: readonly [string, string, string, string];
+    /** Makes the labels buttons that open their step. */
+    onStep?: (step: number) => void;
 }) {
     const current = step - 1;
     return (
@@ -31,10 +33,13 @@ export function RouteProgress({ step, labels = DEFAULT_LABELS }: {
                     />
                 ))}
             </svg>
-            <div className="k-progress__labels" aria-hidden="true">
-                {labels.map((label, i) => (
-                    <span key={label} className={i === current ? 'k-progress__label k-progress__label--on' : 'k-progress__label'}>{label}</span>
-                ))}
+            <div className="k-progress__labels" aria-hidden={onStep ? undefined : true}>
+                {labels.map((label, i) => {
+                    const cls = i === current ? 'k-progress__label k-progress__label--on' : 'k-progress__label';
+                    return onStep
+                        ? <button key={label} type="button" className={cls} aria-label={`Go to step ${i + 1}: ${label}`} onClick={() => onStep(i + 1)}>{label}</button>
+                        : <span key={label} className={cls}>{label}</span>;
+                })}
             </div>
             <ol className="k-sr-only">
                 {labels.map((label, i) => <li key={label} aria-current={i === current ? 'step' : undefined}>{label}</li>)}

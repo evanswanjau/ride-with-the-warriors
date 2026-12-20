@@ -1,17 +1,18 @@
 import { useState } from 'react';
+import { Chip, TagButton } from '../../kit';
 import { entriesApi, type DraftRider } from '../../publicApi';
 import { useDraft } from '../DraftContext';
 import { formOf, fullName } from '../fields';
-import { MissingList } from '../ui';
+import { LinkButton, MissingList } from '../ui';
 import { RiderFormPanel } from './RiderForm';
 
 /** Category and age as the server worked them out; never typed in. */
 export function CategoryChip({ rider }: { rider: DraftRider }) {
     if (!rider.category && rider.ageOnRideDay === null) return null;
     return (
-        <span className="rg-chip">
+        <Chip>
             {rider.category ?? 'Category'}{rider.ageOnRideDay !== null ? ` · ${rider.ageOnRideDay} on ride day` : ''}
-        </span>
+        </Chip>
     );
 }
 
@@ -23,17 +24,17 @@ export function RiderCard({ rider, canRemove = true }: { rider: DraftRider; canR
     const name = fullName(rider);
 
     return (
-        <article className="rd4-card rg-card" aria-label={name}>
-            <div className="rg-row">
-                <div className="rg-row-main">
-                    <p className="rg-text rg-strong">{name}{rider.isCaptain ? ' (captain)' : ''}</p>
+        <article className="k-card r27-card" aria-label={name}>
+            <div className="r27-row">
+                <div className="r27-row__main">
+                    <p className="r27-name">{name}{rider.isCaptain ? ' (captain)' : ''}</p>
                     <CategoryChip rider={rider} />
                 </div>
-                <div className="rg-actions">
-                    {!editing && <button type="button" className="rg-link" onClick={() => setEditing(true)} aria-label={`Edit ${name}`}>Edit</button>}
+                <div className="r27-actions">
+                    {!editing && <LinkButton onClick={() => setEditing(true)} label={`Edit ${name}`}>Edit</LinkButton>}
                     {canRemove && (
-                        <button type="button" className="rg-link" disabled={busy} aria-label={`Remove ${name}`}
-                            onClick={() => void save(() => entriesApi.removeRider(rider.id))}>Remove</button>
+                        <LinkButton disabled={busy} label={`Remove ${name}`}
+                            onClick={() => void save(() => entriesApi.removeRider(rider.id))}>Remove</LinkButton>
                     )}
                 </div>
             </div>
@@ -57,10 +58,10 @@ export function RiderCard({ rider, canRemove = true }: { rider: DraftRider; canR
 export function AddRider({ label = 'Add a rider' }: { label?: string }) {
     const { military, save, busy } = useDraft();
     const [open, setOpen] = useState(false);
-    if (!open) return <button type="button" className="rd4-back-btn" onClick={() => setOpen(true)}>+ {label}</button>;
+    if (!open) return <TagButton variant="outline" onClick={() => setOpen(true)}>+ {label}</TagButton>;
     return (
-        <section className="rd4-card rg-card" aria-label={label}>
-            <p className="rg-card-title">{label}</p>
+        <section className="k-card r27-card" aria-label={label}>
+            <p className="r27-title">{label}</p>
             <RiderFormPanel
                 military={military}
                 saveLabel="Add rider"
