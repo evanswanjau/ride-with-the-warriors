@@ -110,7 +110,6 @@ export const PAGES27 = {
 /** The past-ride pages and the legal pages. */
 export const PAST27 = {
     gallery: photo2026Album('circuit-races/dsc-9144', 'A rider raising her arm in joy at the start'),
-    recap: photo2026Album('podium-medals/dsc-9619', 'A rider crossing the finish line with his arms wide'),
     results: photo2026Album('prize-giving/img-9364', 'A cycling team on stage with its trophy'),
     raffle: photo2026Album('prize-giving/8c3a0841', 'A man with a medal celebrating with both arms up'),
     feedback: photo2026Album('podium-medals/8c3a0276', 'A smiling rider holding up her medal'),

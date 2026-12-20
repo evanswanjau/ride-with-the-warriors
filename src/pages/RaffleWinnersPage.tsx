@@ -6,7 +6,7 @@ import { PAST27 } from '../data/highlights';
 import { Chip, Em, Section, TagButton, TextField } from '../kit';
 import { displayName } from '../utils/maskName';
 import PageHero from './page27/PageHero';
-import { GrandPrize, Pager, PastLinks } from './page27/past';
+import { GrandPrize, Pager } from './page27/past';
 
 /** The car: shown in the Grand Prize card and highlighted in the table. */
 const GRAND_PRIZE_TICKET = 'AA130';
@@ -101,7 +101,6 @@ const RaffleWinnersPage = () => {
                         </div>
                     </div>
                 </Section>
-                <PastLinks current="/raffle-winners" />
             </div>
         </>
     );

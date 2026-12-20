@@ -1,6 +1,5 @@
 import { useLocation } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { ARCHIVE, PAST_EDITION } from '../config/edition';
 import { useCurrentEvent } from '../hooks/useCurrentEvent';
 import { registerTitle } from './registerTitle';
 import { publicUrl } from '../config/site';
@@ -8,14 +7,13 @@ import { publicUrl } from '../config/site';
 /** `name`: "Ride With The Warriors <year>" once the current event is known. */
 const metaFor = (name: string): Record<string, { title: string, description: string }> => ({
     '/': { title: 'Home', description: `Join ${name}, a premier multi-national cycling event. Experience the Blitz, Recon, Corporate Challenge, and Family Fun circuits.` },
-    [ARCHIVE.recap]: { title: `${PAST_EDITION.year} Highlights`, description: `Photos, results and raffle winners from the ${PAST_EDITION.ordinal} Ride With The Warriors, ${PAST_EDITION.dateLabel}.` },
     '/about': { title: 'About Us', description: 'The story of Ride With The Warriors, the KDF Airborne Fraternity cycling event for soldiers\' mental health.' },
     '/circuits': { title: 'Circuits', description: `The four routes of ${name}: 120, 60, 30 and 5 km, with start times and fees.` },
     '/sponsors': { title: 'Sponsors', description: 'Discover the partners and sponsors making Ride With The Warriors possible.' },
     '/contact': { title: 'Contact Us', description: 'Get in touch with the Ride With The Warriors support team for any inquiries or assistance.' },
     '/gallery': { title: 'Photos', description: 'Photos from past Ride With The Warriors events, by year and album.' },
-    '/results': { title: `${PAST_EDITION.year} Race Results`, description: `Rider and team results from the ${PAST_EDITION.ordinal} Ride With The Warriors, ${PAST_EDITION.dateLabel}.` },
-    '/raffle-winners': { title: `${PAST_EDITION.year} Raffle Winners`, description: `Every raffle winner from the ${PAST_EDITION.ordinal} Ride With The Warriors, ${PAST_EDITION.dateLabel}.` },
+    '/results': { title: 'Race Results', description: `Rider and team results of ${name}.` },
+    '/raffle-winners': { title: 'Raffle Winners', description: `The raffle winners of ${name}.` },
     '/faqs': { title: 'Frequently Asked Questions', description: `Find answers to common questions about ${name} registration, routes, and more.` },
     '/feedback': { title: 'Event Feedback', description: 'Tell us how Ride With The Warriors went for you, and help us make the next ride better.' },
     '/terms-and-conditions': { title: 'Terms & Conditions', description: `Review the terms and conditions for participating in ${name}.` },

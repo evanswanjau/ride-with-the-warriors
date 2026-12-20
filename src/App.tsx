@@ -5,6 +5,7 @@ import HomePage from './pages/HomePage';
 import RequireAuth from './components/auth/RequireAuth';
 import { FeatureRoute } from './components/common/FeatureRoute';
 import EventGate from './components/common/EventGate';
+import AfterRide from './pages/page27/AfterRide';
 import { ARCHIVE } from './config/edition';
 
 import ScrollToTop from './utils/ScrollToTop';
@@ -44,7 +45,6 @@ const RafflePaymentPageRoute = lazy(() => import('./pages/RafflePaymentPageRoute
 const DonatePage = lazy(() => import('./pages/DonatePage'));
 const ResultsPage = lazy(() => import('./pages/ResultsPage'));
 const RaffleWinnersPage = lazy(() => import('./pages/RaffleWinnersPage'));
-const Recap2026Page = lazy(() => import('./pages/Recap2026Page'));
 // The Route kit page: development builds only, never in production.
 const KitPage = import.meta.env.MODE !== 'production' ? lazy(() => import('./kit/KitPage')) : null;
 
@@ -94,9 +94,10 @@ const App = () => {
         <Route path="/faqs" element={<Layout isFullWidth look27><Faqs /></Layout>} />
         <Route path="/donate" element={<FeatureRoute feature="donate"><DonatePage /></FeatureRoute>} />
         <Route path="/feedback" element={<Layout isFullWidth look27><FeedbackPage /></Layout>} />
-        <Route path="/results" element={<Layout isFullWidth look27><ResultsPage /></Layout>} />
-        <Route path={ARCHIVE.recap} element={<Layout isFullWidth look27><Recap2026Page /></Layout>} />
-        <Route path="/raffle-winners" element={<Layout isFullWidth look27><RaffleWinnersPage /></Layout>} />
+        <Route path="/results" element={<Layout isFullWidth look27><AfterRide page="results"><ResultsPage /></AfterRide></Layout>} />
+        {/* The 2026 highlights page is gone; its link opens the photos */}
+        <Route path={ARCHIVE.recap} element={<Navigate to="/gallery" replace />} />
+        <Route path="/raffle-winners" element={<Layout isFullWidth look27><AfterRide page="winners"><RaffleWinnersPage /></AfterRide></Layout>} />
 
         {/* Participant accounts */}
         <Route path="/login" element={<Layout isFullWidth look27><LoginPage /></Layout>} />

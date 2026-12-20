@@ -1,5 +1,4 @@
 /** Links of the 2027 menu and footer. */
-import { ARCHIVE } from '../../config/edition';
 import { isOn } from '../../config/features';
 
 interface NavItem { label: string; to: string }
@@ -24,6 +23,7 @@ export const FOOTER27: { title: string; links: NavItem[] }[] = [
             { label: 'Home', to: '/' },
             { label: 'About', to: '/about' },
             { label: 'Circuits', to: '/circuits' },
+            { label: 'Results', to: '/results' },
             { label: 'FAQs', to: '/faqs' },
             { label: 'Contact', to: '/contact' },
         ],
@@ -31,11 +31,8 @@ export const FOOTER27: { title: string; links: NavItem[] }[] = [
     {
         title: 'Past rides',
         links: [
-            { label: 'Highlights', to: ARCHIVE.recap },
-            { label: 'Photos', to: ARCHIVE.photos },
-            { label: 'Race results', to: '/results' },
-            { label: 'Raffle winners', to: '/raffle-winners' },
+            { label: 'Photo gallery', to: '/gallery' },
         ],
     },
-    { title: 'Get involved', links: [...donate, raffle, { label: 'Give feedback', to: '/feedback' }] },
+    { title: 'Get involved', links: [...donate, raffle] },
 ];

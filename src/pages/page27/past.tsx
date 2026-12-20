@@ -1,7 +1,7 @@
-/** Pieces the past-ride pages share: page buttons under a long list, the car winner, links to the other pages. */
+/** Pieces the past-ride pages share: page buttons under a long list, the car winner. */
 import type { ReactNode } from 'react';
-import { ARCHIVE, PAST_EDITION } from '../../config/edition';
-import { BibCard, Eyebrow, GiantType, Headline, Section, TagButton, TagLink } from '../../kit';
+import { PAST_EDITION } from '../../config/edition';
+import { BibCard, Eyebrow, GiantType, Headline, Section, TagButton } from '../../kit';
 import './past27.css';
 
 export const Pager = ({ page, pages, shown, total, noun, onPage }: {
@@ -31,25 +31,6 @@ export const GrandPrize = ({ item, ticket, winner, children }: { item: string; t
                 {children}
             </div>
             <div data-testid="car-ticket"><BibCard top="WINNING TICKET" number={ticket} caption={`RAFFLE ${PAST_EDITION.year}`} size="md" /></div>
-        </div>
-    </Section>
-);
-
-const PAGES = [
-    { to: ARCHIVE.recap, label: 'Highlights' },
-    { to: ARCHIVE.photos, label: 'Photos' },
-    { to: '/results', label: 'Race results' },
-    { to: '/raffle-winners', label: 'Raffle winners' },
-];
-
-/** The last band of a past-ride page: the other ones. */
-export const PastLinks = ({ current }: { current: string }) => (
-    <Section tone="dark" label={`More from ${PAST_EDITION.year}`}>
-        <div className="k-wrap h27-split">
-            <div className="h27-stack"><Eyebrow>Past rides</Eyebrow><Headline size="section">More from {PAST_EDITION.year}</Headline></div>
-            <div className="p27-go p27-go--row">
-                {PAGES.filter((p) => p.to !== current).map((p) => <TagLink key={p.to} to={p.to} variant="outline">{p.label}</TagLink>)}
-            </div>
         </div>
     </Section>
 );

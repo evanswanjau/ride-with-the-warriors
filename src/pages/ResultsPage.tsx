@@ -4,7 +4,7 @@ import { PAST_EDITION } from '../config/edition';
 import { PAST27 } from '../data/highlights';
 import { Em, Section, SelectField, TagButton, TextField } from '../kit';
 import PageHero from './page27/PageHero';
-import { Pager, PastLinks } from './page27/past';
+import { Pager } from './page27/past';
 import { getCategoryGender, getCircuitFromCategory, parseResults, type CircuitFilter, type GenderFilter, type ResultType, type RiderResult, type TeamRosterRider, type TeamStanding } from './results/data';
 import { IndividualTable, TeamRosterTable, TeamStandingsTable } from './results/ResultsTables';
 
@@ -188,7 +188,6 @@ const ResultsPage = () => {
                         </div>
                     </div>
                 </Section>
-                <PastLinks current="/results" />
             </div>
         </>
     );
