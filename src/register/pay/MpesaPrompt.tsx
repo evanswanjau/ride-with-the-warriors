@@ -14,6 +14,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { TagButton } from '../../kit';
 import { mpesaPhone, mpesaPhoneProblem } from '../fields';
 import { LinkButton } from '../ui';
+import { failText } from './failReason';
 import { PayAlert, PayCard, PhoneField, Waiting } from './parts';
 import { clock, FAST_POLLS, nextPollDelay, sendPrompt, type PayCheck } from './promptFlow';
 
@@ -71,7 +72,7 @@ export function MpesaPrompt({ amount, defaultPhone, send, check, onPaid, onRefus
         if (result.state === 'paid') { onPaid(); return; }
         if (result.state === 'failed') {
             setStatus('failed');
-            setError(`Payment not completed: ${result.reason}. Check your phone and try again.`);
+            setError(failText(result.reason));
             return;
         }
         // After the fast checks, offer a new prompt but keep checking slowly while the page is open.

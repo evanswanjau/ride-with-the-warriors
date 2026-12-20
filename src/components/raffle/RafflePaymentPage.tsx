@@ -4,6 +4,7 @@ import { authHeaders } from '../../auth/session';
 import { Em, TagButton } from '../../kit';
 import { mpesaPhone as toMpesaPhone, mpesaPhoneProblem } from '../../register/fields';
 import { Frame27 } from '../../register/Frame27';
+import { failText } from '../../register/pay/failReason';
 import { PayAlert, PayCard, PhoneField, Waiting } from '../../register/pay/parts';
 import { LinkButton } from '../../register/ui';
 
@@ -33,7 +34,7 @@ const RafflePaymentPage = ({ ticketId, ticketIds, firstName, lastName, amount, p
         const poll = async () => {
             if (attempts >= maxAttempts) {
                 setPaymentStatus('error');
-                setError('Payment confirmation timed out. If you have paid, please contact support with your Raffle Code.');
+                setError('Payment confirmation timed out. If you have paid, your ticket number will show in your account under Tickets.');
                 return;
             }
             try {
@@ -43,9 +44,8 @@ const RafflePaymentPage = ({ ticketId, ticketIds, firstName, lastName, amount, p
                     const t = data.ticket;
                     if (t?.status === 'PAID' || t?.status === 'CONFIRMED') { onSuccess(); return; }
                     if (t?.paymentFailed === true) {
-                        const reason = t?.failureReason || 'Payment was not completed.';
                         setPaymentStatus('error');
-                        setError(`Payment failed: ${reason}. Please try again.`);
+                        setError(failText(t.failureReason));
                         return;
                     }
                 }
@@ -98,7 +98,6 @@ const RafflePaymentPage = ({ ticketId, ticketIds, firstName, lastName, amount, p
             lead={<p>{ticketIds.length} raffle ticket{ticketIds.length === 1 ? '' : 's'}{name ? ` for ${name}` : ''}</p>}
         >
             <PayCard amount={amount}>
-                <p className="f27-id">{ticketIds.length > 1 ? 'Raffle codes:' : 'Raffle code:'} {ticketIds.join(', ')}</p>
                 {isPending ? (
                     <>
                         <Waiting title="Prompt Sent!">
