@@ -8,7 +8,7 @@ import { authHeaders } from '../auth/session';
 import { getStoredReferralCode } from '../utils/referral';
 import { useCurrentEvent } from '../hooks/useCurrentEvent';
 import { RouteProgress } from '../kit';
-import { kes } from '../register/fields';
+import { isKenyanPhone, kes, PHONE_HINT } from '../register/fields';
 import { Top27 } from '../register/Frame27';
 import { StepFooter } from '../register/ui';
 
@@ -51,6 +51,8 @@ const RafflePage = () => {
         } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
             errs['email'] = 'Please enter a valid email address';
         }
+        if (!formData.phoneNumber.trim()) errs['phoneNumber'] = 'Phone number is required';
+        else if (!isKenyanPhone(formData.phoneNumber)) errs['phoneNumber'] = PHONE_HINT;
         const qty = parseInt(formData.quantity);
         if (isNaN(qty) || qty < 1) {
             errs['quantity'] = 'Must be at least 1 ticket';
@@ -72,6 +74,8 @@ const RafflePage = () => {
     };
 
     const handleSubmit = async () => {
+        // The step labels open step 2 without the check in handleNext.
+        if (!validate()) { navigate('/raffle/step/1'); return; }
         setIsSubmitting(true);
         setSubmitError(null);
         try {

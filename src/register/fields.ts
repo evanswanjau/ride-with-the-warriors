@@ -69,6 +69,11 @@ export function mpesaPhone(raw: string): string {
 
 export const isMpesaPhone = (p: string) => /^254[17]\d{8}$/.test(p);
 
+/** The server's rule for a rider's phone: 07…, 01…, 254… or +254…, spaces allowed. */
+export const isKenyanPhone = (raw: string) => /^(?:254|\+254|0)?(7|1)\d{8}$/.test(raw.replace(/\s+/g, ''));
+
+export const PHONE_HINT = 'Enter a Kenyan phone number, e.g. 0712 345 678.';
+
 export const fullName = (r: { firstName: string | null; lastName: string | null }) => `${r.firstName ?? ''} ${r.lastName ?? ''}`.trim();
 
 export const kes = (n: number) => `KES ${n.toLocaleString('en-KE')}`;
