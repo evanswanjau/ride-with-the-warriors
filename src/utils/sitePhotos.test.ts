@@ -14,7 +14,7 @@ describe('site-photos.json', () => {
     });
 
     it('holds every highlight and entry-type photo', () => {
-        expect(HERO_HIGHLIGHT.src).toContain('rwtw-2026-017');
+        expect(HERO_HIGHLIGHT.src).toContain('rwtw-2026-028');
         expect(Object.keys(CIRCUIT_HIGHLIGHTS)).toHaveLength(4);
         for (const c of ['blitz', 'recon', 'corporate']) for (const t of ['individual', 'team']) {
             expect(() => galleryImage(`rwtw/2025/ride-with-the-warriors-2025/${c}-${t}`)).not.toThrow();
