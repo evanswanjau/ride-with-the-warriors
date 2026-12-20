@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { API_BASE_URL } from '../../config';
 import { authHeaders } from '../../auth/session';
 import { Em, TagButton } from '../../kit';
+import { isMpesaPhone, MPESA_PHONE_HINT, mpesaPhone as toMpesaPhone } from '../../register/fields';
 import { Frame27 } from '../../register/Frame27';
 import { PayAlert, PayCard, PhoneField, Waiting } from '../../register/pay/parts';
 import { LinkButton } from '../../register/ui';
@@ -18,20 +19,9 @@ interface RafflePaymentPageProps {
     onSuccess: () => void;
 }
 
-const BAD_PHONE = 'Please enter a valid Kenyan phone number (e.g. 0712345678 or 254712345678)';
-
-function formatKenyanPhone(raw: string): string {
-    let phone = raw.trim().replace(/\s+/g, '');
-    if (phone.startsWith('+')) phone = phone.slice(1);
-    if (phone.startsWith('07') || phone.startsWith('01')) {
-        phone = '254' + phone.slice(1);
-    }
-    return phone;
-}
-
 const RafflePaymentPage = ({ ticketId, ticketIds, firstName, lastName, amount, phoneNumber: prefilledPhone, onBack, onSuccess }: RafflePaymentPageProps) => {
     const [isProcessing, setIsProcessing] = useState(false);
-    const [mpesaPhone, setMpesaPhone] = useState(prefilledPhone ? formatKenyanPhone(prefilledPhone) : '');
+    const [mpesaPhone, setMpesaPhone] = useState(prefilledPhone ? toMpesaPhone(prefilledPhone) : '');
     const [error, setError] = useState<string | null>(null);
     const [paymentStatus, setPaymentStatus] = useState<'initial' | 'pending' | 'error'>('initial');
 
@@ -66,9 +56,9 @@ const RafflePaymentPage = ({ ticketId, ticketIds, firstName, lastName, amount, p
     };
 
     const handleConfirm = async () => {
-        const formatted = formatKenyanPhone(mpesaPhone);
-        if (!formatted || formatted.length < 12) {
-            setError(BAD_PHONE);
+        const formatted = toMpesaPhone(mpesaPhone);
+        if (!isMpesaPhone(formatted)) {
+            setError(MPESA_PHONE_HINT);
             return;
         }
         setIsProcessing(true);
@@ -99,7 +89,7 @@ const RafflePaymentPage = ({ ticketId, ticketIds, firstName, lastName, amount, p
     const isPending = paymentStatus === 'pending';
     const isError = paymentStatus === 'error';
 
-    const badPhone = error === BAD_PHONE;
+    const badPhone = error === MPESA_PHONE_HINT;
     const name = `${firstName} ${lastName}`.trim();
 
     return (
@@ -120,7 +110,7 @@ const RafflePaymentPage = ({ ticketId, ticketIds, firstName, lastName, amount, p
                 ) : (
                     <>
                         {error && !badPhone && <PayAlert>{error}</PayAlert>}
-                        <PhoneField value={mpesaPhone} onChange={setMpesaPhone} error={badPhone ? BAD_PHONE : undefined} />
+                        <PhoneField value={mpesaPhone} onChange={setMpesaPhone} error={badPhone ? error : undefined} />
                         <TagButton full onClick={handleConfirm} waiting={isProcessing}>
                             {isProcessing ? 'Sending Prompt…' : isError ? 'Retry Send Prompt' : 'Send M-Pesa Prompt'}
                         </TagButton>

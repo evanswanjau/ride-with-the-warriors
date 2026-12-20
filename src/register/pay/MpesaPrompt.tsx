@@ -12,7 +12,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { TagButton } from '../../kit';
-import { isMpesaPhone, mpesaPhone } from '../fields';
+import { isMpesaPhone, MPESA_PHONE_HINT, mpesaPhone } from '../fields';
 import { LinkButton } from '../ui';
 import { PayAlert, PayCard, PhoneField, Waiting } from './parts';
 import { clock, FAST_POLLS, nextPollDelay, sendPrompt, type PayCheck } from './promptFlow';
@@ -22,7 +22,6 @@ export type { PayCheck } from './promptFlow';
 type Status = 'idle' | 'sending' | 'waiting' | 'busy' | 'held' | 'failed';
 
 const LATE = "We haven't heard back from M-Pesa yet. If you entered your PIN, this page updates by itself when the payment arrives; otherwise send the prompt again.";
-const BAD_PHONE = 'Enter a Safaricom number, e.g. 0712345678 or 254712345678.';
 
 export function MpesaPrompt({ amount, defaultPhone, send, check, onPaid, onRefused, children }: {
     amount: number;
@@ -92,7 +91,7 @@ export function MpesaPrompt({ amount, defaultPhone, send, check, onPaid, onRefus
     const start = async () => {
         if (sending.current || wait > 0) return;
         const p = mpesaPhone(phone);
-        if (!isMpesaPhone(p)) { setError(BAD_PHONE); return; }
+        if (!isMpesaPhone(p)) { setError(MPESA_PHONE_HINT); return; }
         sending.current = true;
         setStatus('sending');
         setError('');
@@ -151,7 +150,7 @@ export function MpesaPrompt({ amount, defaultPhone, send, check, onPaid, onRefus
         );
     }
 
-    const badPhone = error === BAD_PHONE;
+    const badPhone = error === MPESA_PHONE_HINT;
     return (
         <PayCard amount={amount}>
             {error && !badPhone && (status === 'held'
