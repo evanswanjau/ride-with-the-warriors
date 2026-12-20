@@ -44,6 +44,7 @@ const RafflePaymentPageRoute = lazy(() => import('./pages/RafflePaymentPageRoute
 const DonatePage = lazy(() => import('./pages/DonatePage'));
 const ResultsPage = lazy(() => import('./pages/ResultsPage'));
 const RaffleWinnersPage = lazy(() => import('./pages/RaffleWinnersPage'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 // The Route kit page: development builds only, never in production.
 const KitPage = import.meta.env.MODE !== 'production' ? lazy(() => import('./kit/KitPage')) : null;
 
@@ -142,6 +143,9 @@ const App = () => {
         <Route path="/admin/*" element={<AdminPage />} />
 
         {KitPage && <Route path="/__kit" element={<KitPage />} />}
+
+        {/* Any other address */}
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
       </Suspense>
     </>

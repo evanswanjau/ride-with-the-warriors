@@ -3,13 +3,13 @@ import { Helmet } from 'react-helmet-async';
 import { useCurrentEvent } from '../hooks/useCurrentEvent';
 import { registerTitle } from './registerTitle';
 import { publicUrl } from '../config/site';
+import { isKnownPath } from './seo';
 
 /** `name`: "Ride With The Warriors <year>" once the current event is known. */
 const metaFor = (name: string): Record<string, { title: string, description: string }> => ({
     '/': { title: 'Home', description: `Join ${name}, a premier multi-national cycling event. Experience the Blitz, Recon, Corporate Challenge, and Family Fun circuits.` },
     '/about': { title: 'About Us', description: 'The story of Ride With The Warriors, the KDF Airborne Fraternity cycling event for soldiers\' mental health.' },
     '/circuits': { title: 'Circuits', description: `The four routes of ${name}: 120, 60, 30 and 5 km, with start times and fees.` },
-    '/sponsors': { title: 'Sponsors', description: 'Discover the partners and sponsors making Ride With The Warriors possible.' },
     '/contact': { title: 'Contact Us', description: 'Get in touch with the Ride With The Warriors support team for any inquiries or assistance.' },
     '/gallery': { title: 'Photos', description: 'Photos from past Ride With The Warriors events, by year and album.' },
     '/results': { title: 'Race Results', description: `Rider and team results of ${name}.` },
@@ -30,11 +30,16 @@ const PageTitle = () => {
     const BRAND_NAME = event ? `Ride With The Warriors ${event.year}` : 'Ride With The Warriors';
     const metaMap = metaFor(BRAND_NAME);
 
+    const notFound = !isKnownPath(path);
     let title = BRAND_NAME;
     let description = 'A cycling event uniting civilians and soldiers, riding for soldiers\' mental health.';
 
+    // An address the site does not have (NotFoundPage): kept out of search
+    if (notFound) {
+        title = 'Page Not Found';
+    }
     // Home page — brand name only
-    if (path === '/') {
+    else if (path === '/') {
         description = metaMap['/'].description;
     }
     // Exact route match — page title only, no brand suffix
@@ -94,7 +99,7 @@ const PageTitle = () => {
     return (
         <Helmet>
             <title>{title}</title>
-            {(path.startsWith('/admin') || path.startsWith('/military')) && <meta name="robots" content="noindex, nofollow" />}
+            {(notFound || path.startsWith('/admin') || path.startsWith('/military')) && <meta name="robots" content="noindex, nofollow" />}
             <meta name="description" content={description} />
             <meta property="og:title" content={title} />
             <meta property="og:description" content={description} />
@@ -103,7 +108,7 @@ const PageTitle = () => {
             <meta name="twitter:card" content="summary_large_image" />
             <meta name="twitter:title" content={title} />
             <meta name="twitter:description" content={description} />
-            <link rel="canonical" href={publicUrl(path)} />
+            {!notFound && <link rel="canonical" href={publicUrl(path)} />}
         </Helmet>
     );
 };

@@ -52,7 +52,7 @@ let focusListeners = 0;
 const onFocus = () => { void refreshCurrentEvent(); };
 
 export function useCurrentEvent(): CurrentEvent {
-    const current = useSyncExternalStore(subscribe, getCurrentEvent);
+    const current = useSyncExternalStore(subscribe, getCurrentEvent, getCurrentEvent);
 
     useEffect(() => {
         if (snapshot.status === 'loading') void refreshCurrentEvent();
