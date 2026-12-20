@@ -141,7 +141,7 @@ const TeamRiders = () => {
     const riders = draft?.riders ?? [];
     return (
         <div className="r27-stack">
-            <TeamName />
+            <TeamName key={draft?.teamName ?? ''} />
             <SavedRiders riders={saved} title="Riders you can add yourself" />
             {riders.map(r => <RiderCard key={r.id} rider={r} />)}
             {riders.length === 0 && me ? <AddRider key="me" label="Add your details" initial={me} /> : <AddRider key="other" />}
