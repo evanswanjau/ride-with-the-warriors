@@ -73,7 +73,7 @@ const CLAUSES: Clause[] = [
 ];
 
 /** Shown at the top of the page; update whenever the terms change. */
-const LAST_UPDATED = '10 November 2026';
+const LAST_UPDATED = '20 December 2026';
 
 const TermsPage = () => (
     <LegalPage
