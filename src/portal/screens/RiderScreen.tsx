@@ -7,8 +7,9 @@ import { ridersOf } from './RidersScreen';
 import { entryPath } from '../EntryCard';
 import { isPastYear } from '../event';
 import type { Rider } from '../types';
-import { circuitName, dobInput, fmtDob, fmtKes, fullName, initials } from '../format';
-import { Callout, ScreenHeader, Sheet, StatusChip } from '../ui';
+import { circuitName, dobInput, fmtDob, fmtKes, fullName } from '../format';
+import { ErrorNote, Sheet, TagButton, TagLink } from '../../kit';
+import { Callout, Empty, LoadState, ScreenHeader, StatusChip } from '../ui';
 
 type Field = 'dob' | 'gender' | 'tshirt' | 'emergency';
 
@@ -56,57 +57,57 @@ function EditSheet({ field, rider, profileId, onClose, onSaved }: {
     return (
         <Sheet title={titles[field]} onClose={onClose}>
             <form className="rp-stack" onSubmit={save}>
-                <p className="rp-muted rp-small">{fullName(rider)}</p>
+                <p className="rp-sub">{fullName(rider)}</p>
                 {field === 'dob' && (
                     <>
                         <Callout kind="warn">
                             <strong>This must match the date on the rider's ID or birth certificate.</strong> We check it at check-in, and riders whose details don't match won't be allowed to ride. Categories are set by age on race day.
                         </Callout>
-                        <div className="rp-field">
-                            <label className="rp-label" htmlFor="rp-dob">Date of birth</label>
-                            <input id="rp-dob" className="rp-input" type="date" max={new Date().toISOString().slice(0, 10)} value={dob} onChange={e => setDob(e.target.value)} required />
+                        <div className="k-field">
+                            <label htmlFor="rp-dob">Date of birth</label>
+                            <input id="rp-dob" className="k-input" type="date" max={new Date().toISOString().slice(0, 10)} value={dob} onChange={e => setDob(e.target.value)} required />
                         </div>
-                        <label className="rp-check">
+                        <label className="k-check">
                             <input type="checkbox" checked={dobConfirmed} onChange={e => setDobConfirmed(e.target.checked)} />
                             <span>I confirm this matches the rider's ID or birth certificate.</span>
                         </label>
                     </>
                 )}
                 {field === 'gender' && (
-                    <div className="rp-field">
-                        <label className="rp-label" htmlFor="rp-gender">Gender</label>
-                        <select id="rp-gender" className="rp-input" value={gender} onChange={e => setGender(e.target.value)} required>
+                    <div className="k-field">
+                        <label htmlFor="rp-gender">Gender</label>
+                        <span className="k-select"><select id="rp-gender" className="k-input" value={gender} onChange={e => setGender(e.target.value)} required>
                             <option value="" disabled>Choose</option>
                             <option value="male">Male</option>
                             <option value="female">Female</option>
-                        </select>
+                        </select></span>
                     </div>
                 )}
                 {field === 'tshirt' && (
-                    <div className="rp-field">
-                        <label className="rp-label" htmlFor="rp-tshirt">T-shirt size</label>
-                        <select id="rp-tshirt" className="rp-input" value={tshirt} onChange={e => setTshirt(e.target.value)} required>
+                    <div className="k-field">
+                        <label htmlFor="rp-tshirt">T-shirt size</label>
+                        <span className="k-select"><select id="rp-tshirt" className="k-input" value={tshirt} onChange={e => setTshirt(e.target.value)} required>
                             <option value="" disabled>Choose</option>
                             {[...new Set([...TSHIRT_SIZES, ...(rider.tshirtSize ? [rider.tshirtSize] : [])])].map(s => <option key={s} value={s}>{s}</option>)}
-                        </select>
+                        </select></span>
                     </div>
                 )}
                 {field === 'emergency' && (
                     <>
-                        <div className="rp-field">
-                            <label className="rp-label" htmlFor="rp-ec-name">Name</label>
-                            <input id="rp-ec-name" className="rp-input" autoComplete="off" value={ecName} onChange={e => setEcName(e.target.value)} />
+                        <div className="k-field">
+                            <label htmlFor="rp-ec-name">Name</label>
+                            <input id="rp-ec-name" className="k-input" autoComplete="off" value={ecName} onChange={e => setEcName(e.target.value)} />
                         </div>
-                        <div className="rp-field">
-                            <label className="rp-label" htmlFor="rp-ec-phone">Phone</label>
-                            <input id="rp-ec-phone" className="rp-input" type="tel" inputMode="tel" autoComplete="off" placeholder="0712 345 678" value={ecPhone} onChange={e => setEcPhone(e.target.value)} />
+                        <div className="k-field">
+                            <label htmlFor="rp-ec-phone">Phone</label>
+                            <input id="rp-ec-phone" className="k-input" type="tel" inputMode="tel" autoComplete="off" placeholder="0712 345 678" value={ecPhone} onChange={e => setEcPhone(e.target.value)} />
                         </div>
                     </>
                 )}
-                {error && <p className="rp-error" role="alert">{error}</p>}
-                <button type="submit" className="rp-btn rp-btn--primary rp-btn--block" disabled={busy || (field === 'dob' && !dobConfirmed)}>
+                <ErrorNote message={error} />
+                <TagButton type="submit" full waiting={busy} disabled={field === 'dob' && !dobConfirmed}>
                     {busy ? 'Saving…' : field === 'dob' ? 'Save date of birth' : 'Save'}
-                </button>
+                </TagButton>
             </form>
         </Sheet>
     );
@@ -114,10 +115,10 @@ function EditSheet({ field, rider, profileId, onClose, onSaved }: {
 
 function DetailRow({ label, value, onEdit, locked }: { label: string; value: React.ReactNode; onEdit?: () => void; locked?: boolean }) {
     return (
-        <li className="rp-detail">
-            <div className="rp-detail-main">
-                <p className="rp-detail-label">{label}</p>
-                <p className={`rp-detail-value${locked ? ' rp-detail-value--locked' : ''}`}>{value}</p>
+        <li className="rp-row">
+            <div className="rp-row-main">
+                <p className="rp-sub">{label}</p>
+                <p className="rp-row-title">{value}</p>
             </div>
             {locked ? (
                 <span className="rp-lock"><LuLock size={16} aria-hidden /> Locked</span>
@@ -146,7 +147,7 @@ function useSavedRider(profileId: string | null | undefined, skip: boolean) {
 
 const RiderScreen = () => {
     const { riderId } = useParams();
-    const { history, draft, loading, reload } = usePortalData();
+    const { history, draft, loading, error, reload } = usePortalData();
     const [editing, setEditing] = useState<Field | null>(null);
     const [toast, setToast] = useState('');
     const found = history ? ridersOf(history.registrations).find(r => r.rider.id === riderId) : undefined;
@@ -159,11 +160,12 @@ const RiderScreen = () => {
             <>
                 <ScreenHeader title="Rider" back="/account/riders" />
                 <div className="rp-page">
-                    {loading ? <p className="rp-muted">Loading…</p> : (
-                        <div className="rp-empty">
+                    <LoadState />
+                    {!loading && !error && (
+                        <Empty>
                             <p>We couldn't find that rider.</p>
-                            <Link to="/account/riders" className="rp-btn rp-btn--quiet">Back to riders</Link>
-                        </div>
+                            <TagLink to="/account/riders" variant="outline">Back to riders</TagLink>
+                        </Empty>
                     )}
                 </div>
             </>
@@ -192,24 +194,16 @@ const RiderScreen = () => {
 
     return (
         <>
-            <ScreenHeader title={fullName(rider)} back="/account/riders" />
+            <ScreenHeader title={fullName(rider)} back="/account/riders">
+                <p>RWTW {history!.year} · {circuitName(entry.circuitId)}{rider.category ? ` · ${rider.category}` : ''}{rider.bibNumber ? ` · Bib ${rider.bibNumber}` : ''}</p>
+                <StatusChip status={entry.status} />
+            </ScreenHeader>
             <div className="rp-page">
-                <div className="rp-person">
-                    <span className="rp-av rp-av--lg" aria-hidden>{initials(rider)}</span>
-                    <div>
-                        <p className="rp-person-name">{fullName(rider)}</p>
-                        <p className="rp-muted rp-small">
-                            RWTW {history!.year} · {circuitName(entry.circuitId)}{rider.category ? ` · ${rider.category}` : ''}{rider.bibNumber ? ` · Bib ${rider.bibNumber}` : ''}
-                        </p>
-                    </div>
-                    <StatusChip status={entry.status} />
-                </div>
-
                 {toast && <Callout kind="ok">{toast}</Callout>}
 
                 <section className="rp-stack" aria-labelledby="rp-details">
                     <h2 id="rp-details" className="rp-h2">Details</h2>
-                    <ul className="rp-card rp-details">
+                    <ul className="rp-list rp-details">
                         <DetailRow label="Name" value={fullName(rider)} />
                         <DetailRow label="National ID or passport number" value="On file" locked />
                         <DetailRow label="Date of birth" value={fmtDob(shown.dob)} onEdit={edit('dob')} />
@@ -226,13 +220,13 @@ const RiderScreen = () => {
                         If either is wrong, <Link to="/contact" className="rp-inline-link">contact the organisers</Link> with a photo of the ID.
                     </Callout>
                     {past ? (
-                        <p className="rp-muted rp-small">These are the details from the RWTW {entry.eventYear} entry, kept as they were. They can't be changed.</p>
+                        <p className="rp-sub">These are the details from the RWTW {entry.eventYear} entry, kept as they were. They can't be changed.</p>
                     ) : editable ? (
-                        <p className="rp-muted rp-small">These are {rider.firstName}'s saved details, used for every new entry. An unpaid entry takes the change too; an entry that is already paid keeps the details it was made with.</p>
-                    ) : checked && <p className="rp-muted rp-small">You can't change this rider's details. Ask the person who registered them.</p>}
+                        <p className="rp-sub">These are {rider.firstName}'s saved details, used for every new entry. An unpaid entry takes the change too; an entry that is already paid keeps the details it was made with.</p>
+                    ) : checked && <p className="rp-sub">You can't change this rider's details. Ask the person who registered them.</p>}
                 </section>
 
-                <Link to={entryPath(entry)} className="rp-btn rp-btn--ghost rp-btn--block">View entry</Link>
+                <TagLink to={entryPath(entry)} variant="outline" className="rp-start">View entry</TagLink>
             </div>
             {editing && profile && (
                 <EditSheet
