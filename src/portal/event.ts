@@ -1,12 +1,12 @@
 /**
- * The next event. Set `date` (local time, Nairobi) once the organisers confirm it;
- * until then the portal says "Date to be announced" instead of a countdown.
+ * The next event. `date` is the first start on ride day, in Nairobi time; with null the
+ * portal says "Date to be announced" instead of a countdown.
  */
 export const NEXT_EVENT: { year: number; name: string; date: string | null; venue: string | null } = {
     year: 2027,
     name: 'Ride With The Warriors 2027',
-    date: null,
-    venue: null,
+    date: '2027-05-09T07:00:00+03:00',
+    venue: 'Ulinzi Sports Complex',
 };
 
 /** Entries for any year before the next event are history: shown as they were, never changed. */
