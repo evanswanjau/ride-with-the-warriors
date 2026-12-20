@@ -10,6 +10,7 @@ import AfterRide from './pages/page27/AfterRide';
 import ScrollToTop from './utils/ScrollToTop';
 import PageTitle from './utils/PageTitle';
 import ReferralCapture from './components/ReferralCapture';
+import { PageViews } from './analytics';
 
 // Everything except the homepage loads on demand, so visitors only download
 // the code (and heavy libraries such as recharts/xlsx/jspdf) for pages they open.
@@ -81,6 +82,7 @@ const App = () => {
     <>
       <ScrollToTop />
       <PageTitle />
+      <PageViews />
       <ReferralCapture />
       <Suspense fallback={<RouteFallback />}>
       <Routes>

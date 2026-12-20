@@ -30,13 +30,18 @@
   <meta name="twitter:image" content="https://res.cloudinary.com/dqyqot79w/image/upload/c_crop,x_0.15,y_0.02,w_0.84,h_0.96/c_fill,g_auto,w_1200,h_630/f_jpg,q_auto/rwtw/2026/race-day/rwtw-2026-028" />
   <link rel="canonical" href="https://airbornefraternity.com/ride-with-the-warriors/" />
 
-  <!-- Google Analytics: page view queued now; gtag.js is fetched on the first interaction or
-       5 s after load, whichever comes first, so it stays off the critical path. -->
+  <!-- Google Analytics: gtag.js is fetched on the first interaction or 5 s after load, whichever
+       comes first, so it stays off the critical path. Automatic page views are off: the app sends
+       one per page (src/analytics.ts) with the token of /pay/<token> and /join/<token> replaced.
+       GA's own events start with the same scrubbed address, without the query. -->
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
-    gtag('config', 'G-HY5HLFK1QL');
+    gtag('config', 'G-HY5HLFK1QL', {
+      send_page_view: false,
+      page_location: location.origin + location.pathname.replace(/\/(join|pay)\/[^/?#]+/g, '/$1/[token]')
+    });
     (function () {
       var started = false;
       var events = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
