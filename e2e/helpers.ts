@@ -10,7 +10,7 @@ type MailSummary = { ID: string; To: { Address: string }[]; Subject: string; Cre
  * Waits for the newest message to `address` that arrived after `since`, and returns its text.
  * Queued notifications are sent by the outbox worker once a minute, so allow a little over that.
  */
-export const MAIL_WAIT_MS = 75_000;
+const MAIL_WAIT_MS = 75_000;
 
 export async function waitForMessage(address: string, since: Date, timeoutMs = MAIL_WAIT_MS): Promise<{ subject: string; text: string }> {
     const deadline = Date.now() + timeoutMs;
@@ -51,11 +51,11 @@ export async function login(page: Page, identifier: string, inbox: string) {
 }
 
 /** Sets what the mock DTB does with the next STK push. */
-export async function dtbNext(mode: 'success' | 'fail' | 'timeout' | 'duplicate' | 'fail_after_success' | 'reject') {
+export async function dtbNext(mode: 'success' | 'fail' | 'timeout' | 'duplicate' | 'fail_after_success' | 'reject', delayMs = 500) {
     const res = await fetch(`${MOCK_DTB}/__control`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode, once: true, delayMs: 500 }),
+        body: JSON.stringify({ mode, once: true, delayMs }),
     });
     expect(res.ok).toBe(true);
 }
@@ -130,4 +130,78 @@ export async function editSavedRider(request: APIRequestContext, token: string, 
     expect(rider, `${name.firstName} has a saved rider`).toBeTruthy();
     const res = await request.patch(`${API}/me/rider-profiles/${rider!.id}`, { headers: bearer(token), data: changes });
     expect(res.ok(), await res.text()).toBe(true);
+}
+
+/**
+ * Creates an account through the login page (email or phone) and signs in with the code from
+ * Mailpit, then lands on `start`.
+ */
+export async function signUp(page: Page, identifier: string, inbox: string, name: { firstName: string; lastName: string }, start = '/login') {
+    const since = new Date(Date.now() - 1000);
+    await page.goto(start === '/login' ? start : `/login?next=${encodeURIComponent(start)}`);
+    await page.getByLabel('Email or phone number').fill(identifier);
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByRole('textbox', { name: 'First name' }).fill(name.firstName);
+    await page.getByRole('textbox', { name: 'Last name' }).fill(name.lastName);
+    await page.getByRole('button', { name: 'Send code' }).click();
+    await expect(page.getByRole('heading', { name: 'Enter your code' })).toBeVisible();
+    const { text } = await waitForMessage(inbox, since);
+    await page.getByLabel('6-digit code').fill(codeFrom(text));
+    await page.getByRole('button', { name: /verify|log in|continue/i }).first().click();
+}
+
+/** The first link in a message to `address` that matches `path` (e.g. a team invite). */
+export async function linkFrom(address: string, since: Date, path: RegExp): Promise<string> {
+    const { text } = await waitForMessage(address, since);
+    const m = text.match(new RegExp(`https?://[^\\s"<>]*?${path.source}`));
+    if (!m) throw new Error(`No ${path} link in: ${text.slice(0, 300)}`);
+    return new URL(m[0]).pathname;
+}
+
+/** Sets the 2027 rider cap (null: no cap). */
+export async function setRiderCap(request: APIRequestContext, riderCap: number | null) {
+    const login = await request.post(`${API}/admin/auth/login`, { data: { email: 'admin@ridewithwarriors.com', password: 'Password@123' } });
+    const res = await request.patch(`${API}/admin/events/2027`, { headers: bearer((await login.json()).token), data: { riderCap } });
+    expect(res.ok(), await res.text()).toBe(true);
+}
+
+async function adminHeaders(request: APIRequestContext) {
+    const login = await request.post(`${API}/admin/auth/login`, { data: { email: 'admin@ridewithwarriors.com', password: 'Password@123' } });
+    expect(login.ok()).toBe(true);
+    return bearer((await login.json()).token);
+}
+
+/** Riders who hold a 2027 place: paid, confirmed or complimentary (what the rider cap counts). */
+export async function paidRiders2027(request: APIRequestContext): Promise<number> {
+    const headers = await adminHeaders(request);
+    let total = 0;
+    for (const status of ['PAID', 'CONFIRMED', 'COMPLEMENTARY']) {
+        const res = await request.get(`${API}/admin/registrations?year=2027&status=${status}&limit=1`, { headers });
+        expect(res.ok(), await res.text()).toBe(true);
+        total += ((await res.json()) as { pagination: { total: number } }).pagination.total;
+    }
+    return total;
+}
+
+/** An admin cancels the entry of rider row `riderId`. */
+export async function cancelEntry(request: APIRequestContext, riderId: string) {
+    const res = await request.patch(`${API}/admin/registrations/${riderId}`, { headers: await adminHeaders(request), data: { status: 'CANCELLED' } });
+    expect(res.ok(), await res.text()).toBe(true);
+}
+
+/**
+ * An unpaid individual 2027 draft with `rider` on it, made through the draft API the registration
+ * screens call (PUT /entries/draft, POST /entries/draft/riders). A rider already on it is kept.
+ */
+export async function draft2027(request: APIRequestContext, token: string, circuitId: string, rider: RiderDetails) {
+    await ensure2027Event(request);
+    const headers = bearer(token);
+    const header = await request.put(`${API}/entries/draft`, { headers, data: { circuitId, type: 'individual' } });
+    expect(header.ok(), await header.text()).toBe(true);
+    const { draft } = (await header.json()) as { draft: { riders: { firstName: string; lastName: string }[] } };
+    if (draft.riders.some(r => r.firstName === rider.firstName && r.lastName === rider.lastName)) return;
+    const added = await request.post(`${API}/entries/draft/riders`, {
+        headers, data: { rider: { ...rider, emergencyContactName: 'Next of Kin', emergencyPhone: '0711000001' } },
+    });
+    expect(added.ok(), await added.text()).toBe(true);
 }

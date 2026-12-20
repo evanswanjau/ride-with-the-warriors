@@ -1,0 +1,18 @@
+/* Layout of the /__kit page only. Loaded with its lazy chunk, never in the entry. */
+.k-demo-grid { display: flex; flex-direction: column; gap: 36px; }
+.k-demo { display: flex; flex-direction: column; gap: 14px; padding-top: 18px; border-top: 1.5px solid currentColor; }
+.k-demo__name { margin: 0; font-family: var(--font-mono); font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.k-demo__body { display: flex; flex-direction: column; gap: 22px; align-items: flex-start; }
+.k-demo__body > * { max-width: 100%; }
+.k-demo-row { display: flex; flex-wrap: wrap; gap: 22px; align-items: center; }
+.k-demo-stack { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 420px; }
+.k-demo-narrow { width: 100%; max-width: 350px; }
+.k-demo-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 20px; width: 100%; align-items: start; }
+.k-demo-route { width: min(100%, 390px); aspect-ratio: 390 / 400; background: var(--color-slot); border-radius: var(--radius-card); overflow: hidden; }
+.k-demo-route svg { width: 100%; height: 100%; }
+.k-demo-num { font-family: var(--font-display); font-weight: 900; font-size: 60px; line-height: 1; letter-spacing: -.04em; color: var(--color-green); }
+.k-demo-title { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: 19px; text-transform: uppercase; }
+.k-demo-tape { top: 8px; }
+.k-sec:has(> .k-demo-tape) { padding-top: 160px; }
+.k-demo-contours .k-strip { width: 100%; }
+@media (max-width: 767px) { .k-demo-route { width: calc(100% + 40px); margin: 0 -20px; border-radius: 0; } }

@@ -1,20 +1,37 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+/**
+ * Feedback: how you took part, a rating, and two open questions. The header names the current
+ * event; before its ride it asks about past rides (the server files it under the last one).
+ */
+import { useEffect, useId, useRef, useState } from 'react';
 import { AiFillStar, AiOutlineStar } from 'react-icons/ai';
-import { publicApi } from '../publicApi';
+import { PAST27 } from '../data/highlights';
 import { useCurrentEvent } from '../hooks/useCurrentEvent';
-import NotifyNextToggle from './feedback/NotifyNextToggle';
+import { Card, CheckRow, Em, ErrorNote, Eyebrow, Headline, OptionCard, Section, TagButton, TagLink, TextField } from '../kit';
+import { publicApi } from '../publicApi';
+import PageHero from './page27/PageHero';
+import './page27/past27.css';
 
 type Role = 'CYCLIST' | 'ATTENDEE' | 'SPONSOR' | 'ORGANISER';
 
 const ROLES: { value: Role; label: string; description: string }[] = [
     { value: 'CYCLIST', label: 'Cyclist', description: 'I rode one of the circuits' },
-    { value: 'ATTENDEE', label: 'Attendee', description: 'I came to cheer & enjoy the day' },
+    { value: 'ATTENDEE', label: 'Attendee', description: 'I came to cheer and enjoy the day' },
     { value: 'SPONSOR', label: 'Sponsor', description: 'I partnered with the event' },
     { value: 'ORGANISER', label: 'Organiser', description: 'I helped run the event' },
 ];
 
 const RATING_LABELS = ['', 'Poor', 'Fair', 'Good', 'Great', 'Outstanding'];
+const NAME_MAX = 100;
+
+const TextArea = ({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (v: string) => void; placeholder: string }) => {
+    const id = useId();
+    return (
+        <div className="k-field">
+            <label htmlFor={id}>{label}</label>
+            <textarea id={id} className="k-input" maxLength={2000} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+        </div>
+    );
+};
 
 const FeedbackPage = () => {
     const [firstName, setFirstName] = useState('');
@@ -29,11 +46,12 @@ const FeedbackPage = () => {
     const [status, setStatus] = useState<'idle' | 'submitting' | 'done' | 'error'>('idle');
     const [errorMsg, setErrorMsg] = useState('');
     const [notifyRegistered, setNotifyRegistered] = useState(false);
-    // Feedback is about the last ride that took place: the current one once it is over, else the one before.
+    // Once the current ride is over the feedback is about it; before, about the rides before it.
     const { event, registration } = useCurrentEvent();
-    const pastYear = event ? (registration === 'finished' ? event.year : event.year - 1) : null;
+    const rideOver = registration === 'finished';
+    const pastYear = event ? (rideOver ? event.year : event.year - 1) : null;
     const nextYear = pastYear === null ? null : pastYear + 1;
-    const rideName = pastYear ? `Ride With The Warriors ${pastYear}` : 'Ride With The Warriors';
+    const rideName = event ? `Ride With The Warriors ${event.year}` : 'Ride With The Warriors';
     const forNext = nextYear ? ` for ${nextYear}` : '';
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -73,304 +91,99 @@ const FeedbackPage = () => {
         }
     };
 
-    const inputStyle: React.CSSProperties = {
-        background: 'var(--p-input-bg, #0e0e0e)',
-        border: '1px solid var(--p-input-bd, rgba(255,255,255,0.09))',
-        color: 'var(--p-text-1, #fff)',
-        padding: '13px 16px',
-        fontSize: '0.95rem',
-        fontFamily: "'Barlow', sans-serif",
-        outline: 'none',
-        width: '100%',
-        boxSizing: 'border-box',
-    };
-
-    const textareaStyle: React.CSSProperties = {
-        ...inputStyle,
-        minHeight: '96px',
-        resize: 'vertical',
-        lineHeight: 1.6,
-    };
-
-    const labelStyle: React.CSSProperties = {
-        fontFamily: "'Barlow Condensed', sans-serif",
-        fontSize: '0.65rem', fontWeight: 700,
-        letterSpacing: '0.18em', textTransform: 'uppercase',
-        color: 'var(--p-text-1, #fff)',
-        display: 'block', marginBottom: '6px',
-    };
+    // The thank-you is much shorter than the form: bring it into view.
+    const done = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (status === 'done') done.current?.scrollIntoView({ block: 'center' });
+    }, [status]);
 
     const displayedRating = hoverRating || rating;
 
     return (
-        <div style={{
-            fontFamily: "'Barlow', sans-serif",
-            background: 'var(--p-bg, #0a0a0a)',
-            color: 'var(--p-text-1, #fff)',
-            minHeight: '100vh',
-            display: 'flex', alignItems: 'flex-start', justifyContent: 'center',
-            padding: '64px 24px 96px',
-        }}>
-            <div style={{ maxWidth: '600px', width: '100%' }}>
-
-                {/* Eyebrow */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '2rem' }}>
-                    <div style={{ height: '1px', width: '32px', background: 'var(--color-primary-light, #4caf50)', flexShrink: 0 }} />
-                    <span style={{
-                        fontFamily: "'Barlow Condensed', sans-serif",
-                        fontSize: '0.6rem', fontWeight: 700,
-                        letterSpacing: '0.28em', textTransform: 'uppercase',
-                        color: 'var(--color-primary-light, #4caf50)',
-                    }}>
-                        {rideName}
-                    </span>
-                    <div style={{ height: '1px', width: '32px', background: 'var(--color-primary-light, #4caf50)', flexShrink: 0 }} />
-                </div>
-
-                {/* Heading */}
-                <h1 style={{
-                    fontFamily: "'Barlow Condensed', sans-serif",
-                    fontSize: 'clamp(1.8rem, 5vw, 2.5rem)',
-                    fontWeight: 700, textTransform: 'uppercase',
-                    letterSpacing: '0.04em', lineHeight: 1.15,
-                    marginBottom: '1rem',
-                }}>
-                    How Was Your Experience?
-                </h1>
-
-                <p style={{
-                    color: 'var(--p-text-2, rgba(255,255,255,0.58))',
-                    fontSize: '0.95rem', lineHeight: 1.75,
-                    marginBottom: '1rem',
-                }}>
-                    Thank you for being part of {rideName}. Whether you rode, cheered,
-                    sponsored or organised — your honest feedback shapes a better ride{nextYear ? ` in ${nextYear}` : ''}.
-                    It takes less than a minute, and every answer is read.
-                </p>
-                <p style={{
-                    color: 'var(--p-text-3, rgba(255,255,255,0.4))',
-                    fontSize: '0.85rem', lineHeight: 1.6,
-                    marginBottom: '2.5rem',
-                }}>
-                    For any other detailed complaints, email us at <a href="mailto:info@airbornefraternity.org" style={{ color: 'var(--color-primary-light, #4caf50)', textDecoration: 'none' }}>info@airbornefraternity.org</a>
-                </p>
-
-                {status === 'done' ? (
-                    <div>
-                        <div style={{
-                            padding: '1.5rem',
-                            background: 'rgba(45,106,45,0.12)',
-                            border: '1px solid rgba(76,175,80,0.25)',
-                            marginBottom: '2rem',
-                        }}>
-                            <p style={{
-                                fontFamily: "'Barlow Condensed', sans-serif",
-                                fontSize: '1rem', fontWeight: 700,
-                                textTransform: 'uppercase', letterSpacing: '0.08em',
-                                color: 'var(--color-primary-light, #4caf50)',
-                                marginBottom: '0.4rem',
-                            }}>
-                                Thank you, Warrior!
-                            </p>
-                            <p style={{ color: 'var(--p-text-2, rgba(255,255,255,0.58))', fontSize: '0.9rem', lineHeight: 1.6 }}>
-                                Your feedback has been received. It goes straight to the team planning
-                                Ride With The Warriors{nextYear ? ` ${nextYear}` : ''} — riding with honour, and getting better every year.
-                                {notifyRegistered && (
-                                    <> We'll also email you when registration opens{forNext}.</>
-                                )}
-                            </p>
+        <>
+            <PageHero
+                photo={PAST27.feedback}
+                position="50% 0%"
+                eyebrow={rideName}
+                title={rideOver ? <>How was <Em>your ride?</Em></> : <>Help us plan <Em>{event?.year ?? 'the next ride'}</Em></>}
+                lead={rideOver ? 'Tell us what worked and what to fix. It takes less than a minute.' : 'Rode with us before? Tell us what to fix. It takes less than a minute.'}
+            />
+            <div className="k-root h27-page">
+                <Section label="Feedback form">
+                    <div className="k-wrap p27-contact">
+                        <div className="h27-stack">
+                            <Headline size="section">We read every answer</Headline>
+                            <p>Riders, supporters, sponsors and organisers are all welcome.</p>
+                            <ul className="p27-ways">
+                                <li><Eyebrow>Complaints</Eyebrow><a href="mailto:info@airbornefraternity.org">info@airbornefraternity.org</a></li>
+                            </ul>
                         </div>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
-                            {!notifyRegistered && (
-                                <Link to="/register/notify" className="shimmer-btn shimmer-btn--primary">
-                                    Notify Me{forNext}
-                                </Link>
+
+                        <Card edge>
+                            {status === 'done' ? (
+                                <div ref={done} className="h27-stack" role="status">
+                                    <Headline size="card">Thank you</Headline>
+                                    <p>
+                                        Your feedback has been received. It goes to the team planning the {nextYear ?? 'next'} ride.
+                                        {notifyRegistered && <> We'll also email you when registration opens{forNext}.</>}
+                                    </p>
+                                    <div className="p27-go p27-go--row">
+                                        {!notifyRegistered && <TagLink to="/register/notify">Notify me{forNext}</TagLink>}
+                                        <TagLink to="/" variant="outline">Back to home</TagLink>
+                                    </div>
+                                </div>
+                            ) : (
+                                <form onSubmit={handleSubmit} className="p27-form">
+                                    <Headline size="card">Your feedback</Headline>
+                                    <div className="p27-pair">
+                                        <TextField label="First name (optional)" autoComplete="given-name" value={firstName} onChange={(v) => setFirstName(v.slice(0, NAME_MAX))} />
+                                        <TextField label="Last name (optional)" autoComplete="family-name" value={lastName} onChange={(v) => setLastName(v.slice(0, NAME_MAX))} />
+                                    </div>
+
+                                    <fieldset className="p27-set">
+                                        <legend>I took part as a<span aria-hidden="true"> *</span></legend>
+                                        <div className="p27-roles">
+                                            {ROLES.map((r) => (
+                                                <OptionCard key={r.value} name="role" value={r.value} checked={role === r.value} onChange={() => setRole(r.value)} title={r.label}>{r.description}</OptionCard>
+                                            ))}
+                                        </div>
+                                    </fieldset>
+
+                                    <fieldset className="p27-set">
+                                        <legend>Rate the day<span aria-hidden="true"> *</span></legend>
+                                        <div className="p27-stars">
+                                            {[1, 2, 3, 4, 5].map((star) => (
+                                                <button
+                                                    key={star}
+                                                    type="button"
+                                                    aria-pressed={star === rating}
+                                                    aria-label={`${star} star${star > 1 ? 's' : ''} — ${RATING_LABELS[star]}`}
+                                                    onClick={() => setRating(star)}
+                                                    onMouseEnter={() => setHoverRating(star)}
+                                                    onMouseLeave={() => setHoverRating(0)}
+                                                >
+                                                    {star <= displayedRating ? <AiFillStar size={36} /> : <AiOutlineStar size={36} />}
+                                                </button>
+                                            ))}
+                                            {displayedRating > 0 && <strong>{RATING_LABELS[displayedRating]}</strong>}
+                                        </div>
+                                    </fieldset>
+
+                                    <TextArea label="What did we get right?" value={highlights} onChange={setHighlights} placeholder="Moments, people or details" />
+                                    <TextArea label={`What should we improve${forNext}?`} value={improvements} onChange={setImprovements} placeholder="Be honest, it helps us most" />
+
+                                    <CheckRow checked={notifyNext} onChange={setNotifyNext}>Email me when registration opens{forNext}</CheckRow>
+                                    {notifyNext && <TextField label="Email" type="email" required autoComplete="email" value={email} onChange={setEmail} />}
+
+                                    <ErrorNote message={status === 'error' ? errorMsg : ''} />
+                                    <div><TagButton type="submit" waiting={status === 'submitting'}>{status === 'submitting' ? 'Sending' : 'Submit feedback'}</TagButton></div>
+                                </form>
                             )}
-                            <Link to="/" className="shimmer-btn shimmer-btn--ghost">
-                                Back to Home
-                            </Link>
-                        </div>
+                        </Card>
                     </div>
-                ) : (
-                    <form onSubmit={handleSubmit}>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-
-                        {/* Optional name */}
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
-                            <div>
-                                <label style={labelStyle}>First Name <span style={{ color: 'var(--p-text-3, rgba(255,255,255,0.33))', fontWeight: 400 }}>(optional)</span></label>
-                                <input
-                                    type="text"
-                                    placeholder="e.g. James"
-                                    value={firstName}
-                                    onChange={e => setFirstName(e.target.value)}
-                                    maxLength={100}
-                                    style={inputStyle}
-                                />
-                            </div>
-                            <div>
-                                <label style={labelStyle}>Last Name <span style={{ color: 'var(--p-text-3, rgba(255,255,255,0.33))', fontWeight: 400 }}>(optional)</span></label>
-                                <input
-                                    type="text"
-                                    placeholder="e.g. Mwangi"
-                                    value={lastName}
-                                    onChange={e => setLastName(e.target.value)}
-                                    maxLength={100}
-                                    style={inputStyle}
-                                />
-                            </div>
-                        </div>
-
-                        {/* Stakeholder role */}
-                        <div>
-                            <label style={labelStyle}>I took part as a… <span style={{ color: 'var(--color-accent, #f59e0b)' }}>*</span></label>
-                            <div style={{
-                                display: 'grid',
-                                gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
-                                gap: '10px',
-                            }}>
-                                {ROLES.map(r => {
-                                    const selected = role === r.value;
-                                    return (
-                                        <button
-                                            key={r.value}
-                                            type="button"
-                                            onClick={() => setRole(r.value)}
-                                            style={{
-                                                textAlign: 'left',
-                                                padding: '14px 16px',
-                                                background: selected ? 'rgba(45,106,45,0.14)' : 'var(--p-input-bg, #0e0e0e)',
-                                                border: selected
-                                                    ? '1px solid var(--color-primary-light, #4caf50)'
-                                                    : '1px solid var(--p-input-bd, rgba(255,255,255,0.09))',
-                                                cursor: 'pointer',
-                                                transition: 'border-color 0.15s ease, background 0.15s ease',
-                                            }}
-                                        >
-                                            <span style={{
-                                                display: 'block',
-                                                fontFamily: "'Barlow Condensed', sans-serif",
-                                                fontSize: '0.95rem', fontWeight: 700,
-                                                textTransform: 'uppercase', letterSpacing: '0.08em',
-                                                color: selected ? 'var(--color-primary-light, #4caf50)' : 'var(--p-text-1, #fff)',
-                                                marginBottom: '2px',
-                                            }}>
-                                                {r.label}
-                                            </span>
-                                            <span style={{
-                                                display: 'block',
-                                                fontSize: '0.78rem',
-                                                color: 'var(--p-text-2, rgba(255,255,255,0.58))',
-                                                lineHeight: 1.4,
-                                            }}>
-                                                {r.description}
-                                            </span>
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        </div>
-
-                        {/* Overall rating */}
-                        <div>
-                            <label style={labelStyle}>Rate your overall experience <span style={{ color: 'var(--color-accent, #f59e0b)' }}>*</span></label>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                {[1, 2, 3, 4, 5].map(star => (
-                                    <button
-                                        key={star}
-                                        type="button"
-                                        onClick={() => setRating(star)}
-                                        onMouseEnter={() => setHoverRating(star)}
-                                        onMouseLeave={() => setHoverRating(0)}
-                                        aria-label={`${star} star${star > 1 ? 's' : ''} — ${RATING_LABELS[star]}`}
-                                        style={{
-                                            background: 'none', border: 'none', padding: '4px',
-                                            cursor: 'pointer', lineHeight: 0,
-                                            color: star <= displayedRating
-                                                ? 'var(--color-accent, #f59e0b)'
-                                                : 'rgba(255,255,255,0.18)',
-                                            transition: 'color 0.1s ease',
-                                        }}
-                                    >
-                                        {star <= displayedRating
-                                            ? <AiFillStar size={32} />
-                                            : <AiOutlineStar size={32} />}
-                                    </button>
-                                ))}
-                                {displayedRating > 0 && (
-                                    <span style={{
-                                        marginLeft: '10px',
-                                        fontFamily: "'Barlow Condensed', sans-serif",
-                                        fontSize: '0.85rem', fontWeight: 700,
-                                        textTransform: 'uppercase', letterSpacing: '0.1em',
-                                        color: 'var(--color-accent, #f59e0b)',
-                                    }}>
-                                        {RATING_LABELS[displayedRating]}
-                                    </span>
-                                )}
-                            </div>
-                        </div>
-
-                        {/* Highlights */}
-                        <div>
-                            <label style={labelStyle}>What did we get right?</label>
-                            <textarea
-                                value={highlights}
-                                onChange={e => setHighlights(e.target.value)}
-                                placeholder="The moments, people or details that made your day…"
-                                maxLength={2000}
-                                style={textareaStyle}
-                            />
-                        </div>
-
-                        {/* Improvements */}
-                        <div>
-                            <label style={labelStyle}>What should we improve{forNext}?</label>
-                            <textarea
-                                value={improvements}
-                                onChange={e => setImprovements(e.target.value)}
-                                placeholder="Be honest — this is what helps us most…"
-                                maxLength={2000}
-                                style={textareaStyle}
-                            />
-                        </div>
-
-                        <NotifyNextToggle
-                            on={notifyNext}
-                            onToggle={() => setNotifyNext(v => !v)}
-                            email={email}
-                            onEmail={setEmail}
-                            nextYear={nextYear}
-                            labelStyle={labelStyle}
-                            inputStyle={inputStyle}
-                        />
-
-                        {status === 'error' && (
-                            <p style={{ color: '#f87171', fontSize: '0.85rem', margin: 0 }}>
-                                {errorMsg}
-                            </p>
-                        )}
-
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
-                            <button
-                                type="submit"
-                                disabled={status === 'submitting'}
-                                className="shimmer-btn shimmer-btn--primary"
-                                style={{
-                                    border: 'none',
-                                    cursor: status === 'submitting' ? 'not-allowed' : 'pointer',
-                                    opacity: status === 'submitting' ? 0.6 : 1,
-                                }}
-                            >
-                                {status === 'submitting' ? 'Sending...' : 'Submit Feedback'}
-                            </button>
-                        </div>
-                      </div>
-                    </form>
-                )}
-
+                </Section>
             </div>
-        </div>
+        </>
     );
 };
 

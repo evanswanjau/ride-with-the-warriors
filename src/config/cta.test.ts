@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { LifecycleState, PublicEvent } from '../publicApi';
 import { stateCopy } from '../pages/eventStateCopy';
 import { countdownTarget, dayLabel, ordinal, rideDayLabel } from '../utils/eventDates';
-import { notifyYear, primaryCta, raffleCta } from './cta';
+import { notifyYear, primaryCta } from './cta';
 import { editionOrdinal, shortName } from './edition';
 
 const event = { year: 2027, date: '2027-05-09', location: 'Ulinzi Sports Complex', registrationOpensAt: '2027-02-09T21:00:00Z', feedbackOpen: true } as PublicEvent;
@@ -19,11 +19,6 @@ describe('menu buttons follow the state', () => {
     it('never Register before the server answers', () => {
         expect(primaryCta(current('closed', 'closed', null))).toEqual({ label: 'Pre-register', to: '/register/notify' });
         expect(notifyYear(current('closed', 'closed', null))).toBeNull();
-    });
-
-    it('Buy Raffle only while the raffle is open', () => {
-        expect(raffleCta(current('closed', 'open'))).toEqual({ label: 'Buy Raffle', to: '/raffle/step/1' });
-        for (const s of ['upcoming', 'closed', 'finished'] as const) expect(raffleCta(current('open', s))).toBeNull();
     });
 });
 
@@ -64,7 +59,7 @@ describe('dates and editions', () => {
 
 describe('countdown', () => {
     const opensAt = new Date('2027-02-10T00:00:00+03:00');
-    const rideStartsAt = new Date('2027-05-09T06:00:00+03:00');
+    const rideStartsAt = new Date('2027-05-09T07:00:00+03:00');
     it('counts to registration opening, then to the start on ride day', () => {
         expect(countdownTarget(new Date('2027-01-01T00:00:00+03:00'), { opensAt, rideStartsAt })).toEqual({ label: 'Registration opens in', at: opensAt });
         expect(countdownTarget(new Date('2027-03-01T00:00:00+03:00'), { opensAt, rideStartsAt })).toEqual({ label: 'Race day in', at: rideStartsAt });

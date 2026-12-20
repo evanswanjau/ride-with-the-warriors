@@ -64,6 +64,7 @@ public/*
 !public/sw.js
 !public/manifest.webmanifest
 !public/pwa/
+!public/robots.txt
 
 # Serverless directories
 .serverless/

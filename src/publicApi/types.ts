@@ -36,6 +36,8 @@ export interface PublicEvent {
     registrationState: LifecycleState;
     raffleState: LifecycleState;
     riderCap: number | null;
+    /** Places left under the rider cap; null when there is no cap. */
+    ridersLeft?: number | null;
     feedbackOpen: boolean;
     circuits: EventCircuit[];
 }

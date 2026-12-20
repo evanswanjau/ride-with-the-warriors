@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // config.ts reads window.location when it is imported.
 vi.hoisted(() => { Object.assign(globalThis, { window: { location: { origin: 'http://test' } } }); });
 
-import { PublicApiError, publicApi, type PublicEvent } from '.';
+import { entriesApi, payLinksApi, PublicApiError, publicApi, registrationsApi, type PublicEvent } from '.';
 import { stateOf } from './eventState';
 
 const json = (status: number, body: unknown) =>
@@ -35,6 +35,11 @@ describe('publicApi', () => {
         const err = await publicApi.notify({ email: 'a@example.test' }).catch(e => e);
         expect(err).toBeInstanceOf(PublicApiError);
         expect(err).toMatchObject({ status: 403, code: 'REGISTRATION_CLOSED', message: 'Registration is closed' });
+    });
+
+    it("keeps an error's own details (PLACES_HELD retryAfterSeconds)", async () => {
+        fetchMock.mockResolvedValue(json(409, { error: { code: 'PLACES_HELD', message: 'Held', details: { retryAfterSeconds: 95 } } }));
+        await expect(registrationsApi.pay('r1', '254712345678')).rejects.toMatchObject({ code: 'PLACES_HELD', details: { retryAfterSeconds: 95 } });
     });
 
     it('reads the older { error: "text" } shape', async () => {
@@ -71,5 +76,31 @@ describe('stateOf', () => {
 
     it('is closed when a server leaves the state out', () => {
         expect(stateOf({ registrationOpen: true } as PublicEvent, 'registration')).toBe('closed');
+    });
+});
+
+describe('registration calls', () => {
+    it('saves the draft with PUT and the session', async () => {
+        store.set('rwtwSession', 'tok');
+        fetchMock.mockResolvedValue(json(200, { draft: { id: 'e1' } }));
+        await expect(entriesApi.saveHeader({ circuitId: 'blitz', type: 'team', teamName: 'Rift Riders' })).resolves.toEqual({ draft: { id: 'e1' } });
+        const [url, init] = fetchMock.mock.calls[0];
+        expect(url).toMatch(/\/entries\/draft$/);
+        expect(init.method).toBe('PUT');
+        expect(init.headers.Authorization).toBe('Bearer tok');
+    });
+
+    it('keeps the code of a refusal, so the screen can offer the waitlist', async () => {
+        fetchMock.mockResolvedValue(json(409, { error: { code: 'RIDER_CAP_REACHED', message: 'The ride is full' } }));
+        await expect(registrationsApi.pay('r1', '254712345678')).rejects.toMatchObject({ code: 'RIDER_CAP_REACHED', status: 409 });
+    });
+
+    it('opens a pay-later link without a session', async () => {
+        store.set('rwtwSession', 'tok');
+        fetchMock.mockResolvedValue(json(200, { entry: { status: 'UNPAID' } }));
+        await payLinksApi.get('ab/c');
+        const [url, init] = fetchMock.mock.calls[0];
+        expect(url).toMatch(/\/pay\/ab%2Fc$/);
+        expect(init.headers.Authorization).toBeUndefined();
     });
 });

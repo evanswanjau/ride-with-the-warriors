@@ -1,6 +1,6 @@
 /** Shapes returned by GET /me/history (server/src/routes/me.ts). */
 
-export interface BikeHire {
+interface BikeHire {
     id: string;
     status: string;
     amount: number;
@@ -13,7 +13,13 @@ export interface Rider {
     category: string | null;
     bibNumber: string | null;
     status: string;
+    /** A team paying rider by rider: this rider's share. */
+    amountKes?: number | null;
+    /** When the captain last sent this rider their own pay link. */
+    payLinkSentAt?: string | null;
     isCaptain: boolean;
+    /** The saved rider ("My riders") this entry row was made from. */
+    riderProfileId?: string | null;
     gender?: string | null;
     dob?: string | null;
     tshirtSize: string | null;
@@ -34,12 +40,16 @@ export interface Entry {
     teamName: string | null;
     status: string;
     paymentRegistrationId: string | null;
+    /** The entry's id; matches the open draft's id while it is being registered. */
+    registrationGroupId?: string | null;
     totalAmount: number | null;
+    /** A team paying rider by rider: set once the captain has sent the riders their links. */
+    splitStartedAt?: string | null;
     createdAt: string;
     riders: Rider[];
 }
 
-export interface RaffleTicket {
+interface RaffleTicket {
     id: string;
     ticketNumber: string | null;
     status: string;
@@ -47,7 +57,7 @@ export interface RaffleTicket {
     createdAt: string;
 }
 
-export interface Donation {
+interface Donation {
     id: string;
     amount: number;
     status: string;

@@ -1,5 +1,5 @@
 import type { PricingCategory } from '../../../types';
-import { CIRCUITS } from '../../../constants';
+import { circuitTitle, useCircuitOptions } from '../circuits';
 import { usePricingCategories } from '../hooks/usePricingCategories';
 import { ErrorBanner, TableHead } from '../ui/Feedback';
 import PageHeader from '../ui/PageHeader';
@@ -10,6 +10,8 @@ const smallCaps = { fontFamily: "'Barlow Condensed', sans-serif", fontSize: '0.6
 const message = { padding: 40, textAlign: 'center', color: 'var(--ad-t3)' } as const;
 
 export default function PricingPage() {
+    // Loads the current event, so circuit names show.
+    useCircuitOptions();
     const { year } = useAdminShell();
     const { categories, loading, error, reload } = usePricingCategories(year);
     const byCircuit = categories.reduce<Record<string, PricingCategory[]>>((acc, cat) => {
@@ -26,7 +28,7 @@ export default function PricingPage() {
                     : Object.entries(byCircuit).map(([circuitId, cats]) => (
                         <div key={circuitId} className="ad-panel">
                             <div className="ad-panel-head">
-                                <div className="ad-panel-title">{CIRCUITS.find(c => c.id === circuitId)?.title || circuitId.toUpperCase()}</div>
+                                <div className="ad-panel-title">{circuitTitle(circuitId)}</div>
                                 <span style={smallCaps}>{cats.length} categories</span>
                             </div>
                             <div className="ad-table-wrap">

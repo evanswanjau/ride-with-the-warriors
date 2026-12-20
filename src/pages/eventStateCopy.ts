@@ -11,6 +11,18 @@ export interface StateCopy {
     actions: { to: string; label: string }[];
 }
 
+/** When the event could not be loaded: never "closed", which would turn riders away. */
+export function loadFailedCopy(what: GatedFlow): Pick<StateCopy, 'eyebrow' | 'heading' | 'lines'> {
+    return {
+        eyebrow: what === 'registration' ? 'Cyclist Registration' : 'Raffle Tickets',
+        heading: ['Could Not', 'Load'],
+        lines: ['Could not load. Try again.'],
+    };
+}
+
+/** Seconds before trying again by itself: 5, 10, 20, then every 30. */
+export const retryDelaySeconds = (attempt: number): number => Math.min(5 * 2 ** attempt, 30);
+
 export function stateCopy(what: GatedFlow, state: Exclude<LifecycleState, 'open'>, event: PublicEvent | null): StateCopy {
     const name = event ? `Ride With The Warriors ${event.year}` : 'Ride With The Warriors';
     const rideDay = rideDayLabel(event?.date ?? null);

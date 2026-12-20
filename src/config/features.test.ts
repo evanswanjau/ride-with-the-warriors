@@ -3,16 +3,15 @@ import { isOn } from './features';
 
 describe('isOn', () => {
     it('is off when the variable is missing', () => {
-        expect(isOn('account', {})).toBe(false);
+        expect(isOn('donate', {})).toBe(false);
     });
     it("is on only for 'true'", () => {
-        expect(isOn('account', { VITE_ACCOUNT_ENABLED: 'true' })).toBe(true);
         expect(isOn('donate', { VITE_DONATE_ENABLED: 'true' })).toBe(true);
     });
     it.each(['TRUE', '1', 'yes', 'false', ''])('is off for %j', (v) => {
-        expect(isOn('account', { VITE_ACCOUNT_ENABLED: v })).toBe(false);
+        expect(isOn('donate', { VITE_DONATE_ENABLED: v })).toBe(false);
     });
-    it('does not read another feature variable', () => {
+    it('does not read another variable', () => {
         expect(isOn('donate', { VITE_ACCOUNT_ENABLED: 'true' })).toBe(false);
     });
 });

@@ -337,7 +337,7 @@ export default function MessagesPage() {
                             <textarea 
                                 className="ad-input" 
                                 style={{ minHeight: '180px', resize: 'vertical' }}
-                                placeholder={`Hi {firstName},\n\nThank you for being part of Ride With The Warriors 2026...\n\nShare your experience: https://airbornefraternity.org/ride-with-the-warriors/feedback\n\nCheck raffle results: https://airbornefraternity.org/raffle/`}
+                                placeholder={`Hi {firstName},\n\nThank you for being part of Ride With The Warriors 2026...\n\nShare your experience: https://airbornefraternity.com/ride-with-the-warriors/feedback\n\nCheck raffle results: https://airbornefraternity.com/ride-with-the-warriors/raffle`}
                                 value={message}
                                 onChange={(e) => setMessage(e.target.value)}
                             />

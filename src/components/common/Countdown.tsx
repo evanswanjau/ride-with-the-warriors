@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useCurrentEvent } from '../../hooks/useCurrentEvent';
 import { useEdition } from '../../hooks/useEdition';
 import { countdownTarget } from '../../utils/eventDates';
 
@@ -14,8 +15,11 @@ const Countdown = ({ className = '' }: { className?: string }) => {
     }, []);
 
     const edition = useEdition();
-    const target = countdownTarget(now, edition);
-    if (!target) return null;
+    const loading = useCurrentEvent().status === 'loading';
+    const found = countdownTarget(now, edition);
+    // While the event loads, an invisible countdown of the same size keeps the page from jumping.
+    if (!found && !loading) return null;
+    const target = found ?? { label: ' ', at: now };
 
     const total = Math.max(0, Math.floor((target.at.getTime() - now.getTime()) / 1000));
     const cells = [
@@ -26,7 +30,7 @@ const Countdown = ({ className = '' }: { className?: string }) => {
     ];
 
     return (
-        <div className={`rwtw-countdown ${className}`} data-testid="countdown">
+        <div className={`rwtw-countdown ${className}`} {...(found ? { 'data-testid': 'countdown' } : { 'aria-hidden': true, style: { visibility: 'hidden' } })}>
             <style>{`
                 .rwtw-countdown { display: inline-block; }
                 .rwtw-countdown-label {
@@ -60,9 +64,9 @@ const Countdown = ({ className = '' }: { className?: string }) => {
                 }
             `}</style>
             <div className="rwtw-countdown-label">{target.label}</div>
-            <div className="rwtw-countdown-row" role="timer" aria-label={`${target.label} ${total} seconds`}>
+            <div className="rwtw-countdown-row" role={found ? 'timer' : undefined} aria-label={found ? `${target.label} ${total} seconds` : undefined}>
                 {cells.map((c) => (
-                    <div key={c.label} className="rwtw-countdown-cell" data-testid="countdown-cell">
+                    <div key={c.label} className="rwtw-countdown-cell" data-testid={found ? 'countdown-cell' : undefined}>
                         <span className="rwtw-countdown-num">{c.value}</span>
                         <span className="rwtw-countdown-unit">{c.label}</span>
                     </div>

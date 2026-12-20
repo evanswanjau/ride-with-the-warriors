@@ -1,230 +1,96 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import '../styles/contact-us.css';
+/** The 2027 Contact page: phone, WhatsApp and email beside the message form, then the map. */
+import { useId, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { PAGES27 } from '../data/highlights';
+import { Card, Em, ErrorNote, Eyebrow, Headline, Section, TagButton, TextField } from '../kit';
 import { publicApi } from '../publicApi';
-import { useEdition } from '../hooks/useEdition';
-import {
-    AiOutlineMail,
-    AiOutlinePhone,
-    AiOutlineEnvironment,
-    AiOutlineSend,
-    AiOutlineCheckCircle,
-    AiOutlineClockCircle,
-    AiOutlineWhatsApp
-} from 'react-icons/ai';
+import PageHero from './page27/PageHero';
+
+/** Links such as /contact?subject=partner fill in the subject. */
+const SUBJECTS: Record<string, string> = { partner: 'Becoming a partner', access: 'Riding with a disability' };
+const EMPTY = { name: '', email: '', phone: '', subject: '', message: '' };
 
 const ContactUs = () => {
-    const edition = useEdition();
-    const [formData, setFormData] = useState({
-        name: '', email: '', phone: '', subject: '', message: ''
-    });
-    const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
-    const [errorMessage, setErrorMessage] = useState('');
+    const [params] = useSearchParams();
+    const messageId = useId();
+    const [form, setForm] = useState({ ...EMPTY, subject: SUBJECTS[params.get('subject') ?? ''] ?? '' });
+    const [status, setStatus] = useState<'idle' | 'submitting' | 'success'>('idle');
+    const [error, setError] = useState('');
+    const set = (key: keyof typeof EMPTY) => (value: string) => setForm((f) => ({ ...f, [key]: value }));
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
+    const submit = async (ev: FormEvent) => {
+        ev.preventDefault();
         setStatus('submitting');
-        setErrorMessage('');
-
+        setError('');
         try {
-            await publicApi.enquiry(formData);
-
+            await publicApi.enquiry(form);
+            setForm(EMPTY);
             setStatus('success');
-            setFormData({ name: '', email: '', phone: '', subject: '', message: '' });
-            setTimeout(() => setStatus('idle'), 5000);
-        } catch (error) {
-            console.error('Contact form error:', error);
-            setStatus('error');
-            setErrorMessage(error instanceof Error ? error.message : 'An error occurred. Please try again.');
-            setTimeout(() => setStatus('idle'), 5000);
+        } catch (err) {
+            console.error('Contact form error:', err);
+            setError(err instanceof Error ? err.message : 'Your message was not sent. Please try again.');
+            setStatus('idle');
         }
     };
 
-    const contactCards = [
-        { icon: <AiOutlineMail />, title: 'Email Us', details: [
-            { label: 'For support', email: 'ridesupport@airbornefraternity.org', link: 'mailto:ridesupport@airbornefraternity.org' },
-            { label: 'For complaints', email: 'info@airbornefraternity.org', link: 'mailto:info@airbornefraternity.org' }
-        ], accentColor: 'rgba(59,130,246,0.7)' },
-        { icon: <AiOutlinePhone />, title: 'Call Us', detail: '0703 752 118', link: 'tel:0703752118', accentColor: 'var(--color-primary-light)' },
-        { icon: <AiOutlineWhatsApp />, title: 'WhatsApp', detail: 'Chat with Support', link: 'https://wa.me/254703752118', accentColor: '#25D366' },
-        { icon: <AiOutlineEnvironment />, title: 'Event Venue', detail: edition.venue ?? 'Nairobi, Kenya', link: 'https://maps.google.com', accentColor: 'rgba(249,115,22,0.8)' },
-    ];
-
     return (
         <>
-
-
-            <div className="page">
-                <div className="page-inner">
-
-                    {/* ── Header ── */}
-                    <div className="ct-header">
-                        <div className="page-label-row">
-                            <div className="page-label-line" />
-                            <span className="page-eyebrow">Contact Us</span>
-                        </div>
-                        <h1 className="page-display page-title">Get in <span className="page-accent">Touch.</span></h1>
-                        <p className="page-subtitle">
-                            Questions about {edition.shortName ?? 'RWTW'}? Whether it's registration, logistics, or
-                            sponsorship — we're ready to help.
-                        </p>
-                    </div>
-
-                    {/* ── Emergency banner ── */}
-                    <div className="ct-emergency">
-                        <div className="ct-emergency-icon"><AiOutlinePhone /></div>
-                        <div className="ct-emergency-text">
-                            <div className="ct-emergency-title">Medical & Emergency</div>
-                            <div className="ct-emergency-sub">Immediate assistance for event-day incidents.</div>
-                        </div>
-                        <a href="tel:0703752118" className="ct-emergency-btn">
-                            <AiOutlinePhone />
-                            Call Emergency Line
-                        </a>
-                    </div>
-
-                    {/* ── Main grid ── */}
-                    <div className="ct-grid">
-
-                        {/* Sidebar */}
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                            {contactCards.map((card, idx) => {
-                                if ('details' in card) {
-                                    // Email Us card with multiple emails
-                                    return (
-                                        <div key={idx} className="ct-contact-card ct-contact-card-top" style={{ borderColor: 'var(--ct-border)' }}>
-                                            <div className="ct-contact-icon" style={{ color: card.accentColor }}>
-                                                {card.icon}
-                                            </div>
-                                            <div style={{ flex: 1 }}>
-                                                <div className="ct-contact-label">{card.title}</div>
-                                                {card.details?.map((emailItem, emailIdx) => (
-                                                    <div key={emailIdx} style={{ marginTop: emailIdx > 0 ? '6px' : '0' }}>
-                                                        <div className="ct-contact-detail-label">{emailItem.label}</div>
-                                                        <a href={emailItem.link} className="ct-contact-detail" style={{ color: 'var(--ct-text-1)' }}>
-                                                            {emailItem.email}
-                                                        </a>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    );
-                                }
-                                // Other cards
-                                return (
-                                    <a key={idx} href={card.link} target="_blank" rel="noopener noreferrer"
-                                        className="ct-contact-card"
-                                        style={{ '--hover-border': card.accentColor } as React.CSSProperties}
-                                        onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = card.accentColor; (e.currentTarget.querySelector('.ct-contact-icon') as HTMLElement).style.borderColor = card.accentColor; (e.currentTarget.querySelector('.ct-contact-icon') as HTMLElement).style.color = card.accentColor; }}
-                                        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = 'var(--ct-border)'; (e.currentTarget.querySelector('.ct-contact-icon') as HTMLElement).style.borderColor = 'var(--ct-border-2)'; (e.currentTarget.querySelector('.ct-contact-icon') as HTMLElement).style.color = card.accentColor; }}
-                                    >
-                                        <div className="ct-contact-icon" style={{ color: card.accentColor }}>
-                                            {card.icon}
-                                        </div>
-                                        <div>
-                                            <div className="ct-contact-label">{card.title}</div>
-                                            <div className="ct-contact-detail">{card.detail}</div>
-                                        </div>
-                                    </a>
-                                );
-                            })}
-
-                            {/* Office Hours */}
-                            <div className="ct-hours">
-                                <div className="ct-hours-bg-icon"><AiOutlineClockCircle /></div>
-                                <div className="ct-hours-title">Office Hours</div>
-                                <div className="ct-hours-row"><div className="ct-hours-dot" />Mon – Fri: 8:00 AM – 5:00 PM</div>
-                                <div className="ct-hours-row"><div className="ct-hours-dot" />Sat: 9:00 AM – 1:00 PM</div>
-                            </div>
-
-                            {/* Feedback Link */}
-                            <Link to="/feedback" className="ct-feedback-link">
-                                <div className="ct-feedback-text">Share Your Feedback</div>
-                                <div className="ct-feedback-sub">Tell us about your experience</div>
-                            </Link>
+            <PageHero
+                photo={PAGES27.medal}
+                position="50% 25%"
+                eyebrow="Contact"
+                title={<>Talk to <Em>us</Em></>}
+                lead="Questions about riding, paying or becoming a partner."
+                tape={['Mon to Fri, 8 am to 5 pm', 'Sat, 9 am to 1 pm']}
+            />
+            <div className="k-root h27-page">
+                <Section label="Contact details and form">
+                    <div className="k-wrap p27-contact">
+                        <div className="h27-stack">
+                            <Headline size="section">Call or write</Headline>
+                            <ul className="p27-ways">
+                                <li><Eyebrow>Phone</Eyebrow><a className="p27-tel" href="tel:0703752118">0703 752 118</a></li>
+                                <li><Eyebrow>WhatsApp</Eyebrow><a href="https://wa.me/254703752118" target="_blank" rel="noopener noreferrer">Chat with us</a></li>
+                                <li><Eyebrow>Help with your entry</Eyebrow><a href="mailto:ridesupport@airbornefraternity.org">ridesupport@airbornefraternity.org</a></li>
+                                <li><Eyebrow>Complaints</Eyebrow><a href="mailto:info@airbornefraternity.org">info@airbornefraternity.org</a></li>
+                            </ul>
+                            <p><strong>Emergency on ride day?</strong> Call <a className="k-nowrap" href="tel:0703752118"><strong>0703 752 118</strong></a>.</p>
+                            <Card edge className="h27-stack">
+                                <Eyebrow>Where we ride</Eyebrow>
+                                <Headline size="card">Ulinzi Sports Complex</Headline>
+                                <p>Lang'ata, Nairobi</p>
+                                <div><a className="k-tag k-tag--line" href="https://maps.app.goo.gl/FqXgWrtojwBmY5GJA" target="_blank" rel="noopener noreferrer">Get directions</a></div>
+                            </Card>
                         </div>
 
-                        {/* Main column */}
-                        <div>
-                            {/* Form */}
-                            <div className="ct-form-panel">
-                                <div className="ct-form-title">Send Us<br />A Message.</div>
-                                <div className="ct-form-sub">We'll get back to you as soon as possible.</div>
-
-                                <form onSubmit={handleSubmit} className="ct-form-fields">
-                                    <div className="ct-field">
-                                        <label className="ct-field-label">Full Name</label>
-                                        <input type="text" required placeholder="Enter your full name" value={formData.name}
-                                            onChange={e => setFormData({ ...formData, name: e.target.value })}
-                                            className="ct-input" />
-                                    </div>
-
-                                    <div className="ct-grid-2">
-                                        <div className="ct-field">
-                                            <label className="ct-field-label">Email Address</label>
-                                            <input type="email" required placeholder="email@example.com" value={formData.email}
-                                                onChange={e => setFormData({ ...formData, email: e.target.value })}
-                                                className="ct-input" />
-                                        </div>
-                                        <div className="ct-field">
-                                            <label className="ct-field-label">Phone Number</label>
-                                            <input type="tel" required placeholder="07XX XXX XXX" value={formData.phone}
-                                                onChange={e => setFormData({ ...formData, phone: e.target.value })}
-                                                className="ct-input" />
-                                        </div>
-                                    </div>
-
-                                    <div className="ct-field">
-                                        <label className="ct-field-label">Subject</label>
-                                        <input type="text" required placeholder="How can we help?" value={formData.subject}
-                                            onChange={e => setFormData({ ...formData, subject: e.target.value })}
-                                            className="ct-input" />
-                                    </div>
-
-                                    <div className="ct-field">
-                                        <label className="ct-field-label">Message</label>
-                                        <textarea required rows={5} placeholder="Write your message here..." value={formData.message}
-                                            onChange={e => setFormData({ ...formData, message: e.target.value })}
-                                            className="ct-textarea ct-input" />
-                                    </div>
-
-                                    <div>
-                                        <button type="submit" disabled={status === 'submitting'}
-                                            className={`shimmer-btn shimmer-btn--primary w-full ${status}`}>
-                                            {status === 'idle' && <><span>Send Message</span><AiOutlineSend /></>}
-                                            {status === 'submitting' && <><div className="ct-spinner" /><span>Sending…</span></>}
-                                            {status === 'success' && <><AiOutlineCheckCircle style={{ fontSize: '1.1rem' }} /><span>Sent Successfully!</span></>}
-                                            {status === 'error' && <><span>Error Sending</span></>}
-                                        </button>
-                                        {status === 'error' && errorMessage && (
-                                            <p style={{ color: 'var(--color-primary-light)', fontSize: '0.85rem', marginTop: '8px', textAlign: 'center' }}>
-                                                {errorMessage}
-                                            </p>
-                                        )}
-                                    </div>
-                                </form>
-                            </div>
-
-                            {/* Map */}
-                            <div className="ct-map-panel">
-                                <iframe
-                                    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3988.7438949984935!2d36.787552375827794!3d-1.329716135676906!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x182f117e8b602a2d%3A0xcbadd496b3d4d07d!2sUlinzi%20Sports%20Complex%20-%20Langata!5e0!3m2!1sen!2ske!4v1770886515720!5m2!1sen!2ske"
-                                    allowFullScreen loading="lazy" referrerPolicy="no-referrer-when-downgrade"
-                                />
-                                <div className="ct-map-footer">
-                                    <div className="ct-map-label">
-                                        <div className="ct-map-label-dot" />
-                                        Ulinzi Sports Complex, Langata, Nairobi
-                                    </div>
-                                    <a href="https://maps.app.goo.gl/FqXgWrtojwBmY5GJA" target="_blank" rel="noopener noreferrer" className="ct-directions-link">
-                                        <AiOutlineEnvironment />
-                                        Get Directions
-                                    </a>
+                        <Card edge>
+                            {status === 'success' ? (
+                                <div className="h27-stack" role="status">
+                                    <Headline size="card">Message sent</Headline>
+                                    <p>Thank you. We'll get back to you soon.</p>
+                                    <div><TagButton variant="outline" onClick={() => setStatus('idle')}>Send another</TagButton></div>
                                 </div>
-                            </div>
-                        </div>
+                            ) : (
+                                <form onSubmit={submit} className="p27-form">
+                                    <Headline size="card">Send a message</Headline>
+                                    <TextField label="Full name" required autoComplete="name" value={form.name} onChange={set('name')} />
+                                    <div className="p27-pair">
+                                        <TextField label="Email" type="email" required autoComplete="email" value={form.email} onChange={set('email')} />
+                                        <TextField label="Phone" type="tel" inputMode="tel" required autoComplete="tel" placeholder="07XX XXX XXX" value={form.phone} onChange={set('phone')} />
+                                    </div>
+                                    <TextField label="Subject" required value={form.subject} onChange={set('subject')} />
+                                    <div className="k-field">
+                                        <label htmlFor={messageId}>Message<span aria-hidden="true"> *</span></label>
+                                        <textarea id={messageId} className="k-input" required rows={5} value={form.message} onChange={(ev) => set('message')(ev.target.value)} />
+                                    </div>
+                                    <ErrorNote message={error} />
+                                    <div><TagButton type="submit" waiting={status === 'submitting'}>{status === 'submitting' ? 'Sending' : 'Send message'}</TagButton></div>
+                                </form>
+                            )}
+                        </Card>
                     </div>
-                </div>
+                </Section>
+
             </div>
         </>
     );

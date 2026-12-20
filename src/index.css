@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./kit/kit.css";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
@@ -17,9 +18,37 @@
   --color-border-dark: #374151;
   --color-success: #16a34a;
 
-  --font-sans: "Barlow", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Barlow Condensed", "Bebas Neue", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  /* The 2026 fonts, kept for pages not yet moved to The Route. Removed in Stage 6. */
+  --font-legacy-sans: "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-legacy-display: "Barlow Condensed", "Bebas Neue", ui-sans-serif, system-ui, sans-serif;
+  --font-legacy-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* The Route (docs/RWTW27_BRAND_AND_UI_GUIDE.md, section 10). Names are final. */
+  --color-paper: #eef0e4;
+  --color-ink: #10281a;
+  --color-green: #1f6b3a;
+  --color-road: #f5d90a;
+  --color-finish: #2fa35a;
+  --color-white: #ffffff;
+  --color-body-2: #2c4433;
+  --color-muted: #3f5745;
+  --color-sage: #c9d3b6;
+  --color-outline: #b9c5a3;
+  --color-outline-dark: #24533a;
+  --color-slot: #dfe4d0;
+  --color-slot-line: #8a9a7c;
+  --color-error: #b3261e;
+  --color-deep: #0a1b11;
+
+  --font-display: "Unbounded", "Unbounded Fallback", "Arial Black", sans-serif;
+  --font-sans: "Bricolage Grotesque", "Bricolage Fallback", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --radius-tag: 16px;
+  --radius-tag-sm: 11px;
+  --radius-card: 20px;
+  --radius-option: 18px;
+  --radius-input: 14px;
 }
 
 :root {
@@ -33,7 +62,7 @@
 }
 
 body {
-  @apply bg-background-light dark:bg-background-dark text-text-light dark:text-text-dark font-display antialiased;
+  @apply bg-background-light dark:bg-background-dark text-text-light dark:text-text-dark font-legacy-display antialiased;
 }
 
 button,

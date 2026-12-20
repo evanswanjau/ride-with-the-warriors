@@ -1,31 +1,75 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams, Navigate, useLocation } from 'react-router-dom';
 import Layout from '../components/layout/Layout';
-import RaffleDetailsForm from '../components/raffle/RaffleDetailsForm';
+import RaffleDetailsForm, { type RaffleDetails } from '../components/raffle/RaffleDetailsForm';
 import RaffleReview from '../components/raffle/RaffleReview';
-import ProgressBar from '../components/layout/ProgressBar';
 import { API_BASE_URL } from '../config';
 import { authHeaders } from '../auth/session';
-import { getStoredReferralCode } from '../components/ReferralCapture';
+import { useMyDetails, type MyDetails } from '../auth/useMyDetails';
+import { getStoredReferralCode } from '../utils/referral';
+import { useCurrentEvent } from '../hooks/useCurrentEvent';
+import { RouteProgress } from '../kit';
+import { isKenyanPhone, kes, PHONE_HINT } from '../register/fields';
+import { Top27 } from '../register/Frame27';
+import { StepFooter } from '../register/ui';
 
+/** The buyer's own details; the rest of step 1 is the tickets and the terms. */
+const DETAILS = ['firstName', 'lastName', 'email', 'phoneNumber', 'idNumber', 'gender'];
 
+/** What is missing or wrong on step 1, by field; empty when the details are ready to review. */
+function detailProblems(formData: RaffleDetails): Record<string, string> {
+    const errs: Record<string, string> = {};
+    if (!formData.firstName.trim()) errs['firstName'] = 'First name is required';
+    if (!formData.lastName.trim()) errs['lastName'] = 'Last name is required';
+    if (!formData.idNumber.trim()) errs['idNumber'] = 'National ID is required';
+    if (!formData.acceptedTerms) errs['acceptedTerms'] = 'You must accept the terms and conditions';
+    if (!formData.email.trim()) {
+        errs['email'] = 'Email is required';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+        errs['email'] = 'Please enter a valid email address';
+    }
+    if (!formData.phoneNumber.trim()) errs['phoneNumber'] = 'Phone number is required';
+    else if (!isKenyanPhone(formData.phoneNumber)) errs['phoneNumber'] = PHONE_HINT;
+    if (!formData.gender) errs['gender'] = 'Choose one';
+    const qty = parseInt(formData.quantity);
+    if (isNaN(qty) || qty < 1) {
+        errs['quantity'] = 'Must be at least 1 ticket';
+    }
+    return errs;
+}
+
+/** Waits for what the account already knows, so the form opens filled in. */
 const RafflePage = () => {
+    const me = useMyDetails();
+    if (me) return <RaffleForm me={me} />;
+    return (
+        <Layout isFullWidth>
+            <div className="k-root r27" style={{ minHeight: '100vh' }} role="status" aria-label="Loading">
+                <div className="k-dark r27-top" style={{ minHeight: 260 }} />
+            </div>
+        </Layout>
+    );
+};
+
+const RaffleForm = ({ me }: { me: MyDetails }) => {
     const { stepId } = useParams();
-    const step = parseInt(stepId || '1', 10);
+    const asked = parseInt(stepId || '1', 10);
     const navigate = useNavigate();
 
     const location = useLocation();
+    // EventGate (App.tsx) shows this page only once the event has loaded.
+    const price = useCurrentEvent().event?.rafflePrice ?? 0;
 
     // Check if a referral code was captured from the URL
     const storedRef = getStoredReferralCode();
 
     const [formData, setFormData] = useState({
-        firstName: location.state?.firstName || '',
-        lastName: location.state?.lastName || '',
-        email: location.state?.email || '',
-        phoneNumber: location.state?.phoneNumber || '',
-        idNumber: location.state?.idNumber || '',
-        gender: location.state?.gender || 'male',
+        firstName: location.state?.firstName || me.firstName,
+        lastName: location.state?.lastName || me.lastName,
+        email: location.state?.email || me.email,
+        phoneNumber: location.state?.phoneNumber || me.phoneNumber,
+        idNumber: location.state?.idNumber || me.idNumber,
+        gender: location.state?.gender || me.gender,
         quantity: location.state?.quantity || '1',
         acceptedTerms: location.state?.acceptedTerms || false,
         referralCode: location.state?.referralCode || storedRef || '',
@@ -35,30 +79,27 @@ const RafflePage = () => {
     const [submitError, setSubmitError] = useState<string | null>(null);
     const [unpaidEmail, setUnpaidEmail] = useState<string | null>(null);
 
-    const validate = () => {
-        const errs: Record<string, string> = {};
-        if (!formData.firstName.trim()) errs['firstName'] = 'First name is required';
-        if (!formData.lastName.trim()) errs['lastName'] = 'Last name is required';
-        if (!formData.idNumber.trim()) errs['idNumber'] = 'National ID is required';
-        if (!formData.acceptedTerms) errs['acceptedTerms'] = 'You must accept the terms and conditions';
-        if (!formData.email.trim()) {
-            errs['email'] = 'Email is required';
-        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-            errs['email'] = 'Please enter a valid email address';
-        }
-        const qty = parseInt(formData.quantity);
-        if (isNaN(qty) || qty < 1) {
-            errs['quantity'] = 'Must be at least 1 ticket';
-        }
-        setErrors(errs);
-        return Object.keys(errs).length === 0;
-    };
+    // The review needs complete details. Opened without them (a link, a refresh, the browser's
+    // Forward button), the details step shows in its place with what is missing marked.
+    const blocked = asked === 2 && Object.keys(detailProblems(formData)).length > 0;
+    const step = blocked ? 1 : asked;
+    const [wasBlocked, setWasBlocked] = useState(false);
+    if (blocked !== wasBlocked) {
+        setWasBlocked(blocked);
+        if (blocked) setErrors(detailProblems(formData));
+    }
+    useEffect(() => { if (blocked) navigate('/raffle/step/1', { replace: true }); }, [blocked, navigate]);
 
     const handleNext = () => {
-        if (step === 1) {
-            if (!validate()) return;
-        }
-        navigate(`/raffle/step/${step + 1}`);
+        const problems = detailProblems(formData);
+        setErrors(problems);
+        if (Object.keys(problems).length === 0) navigate('/raffle/step/2');
+    };
+
+    /** The step labels: Review opens only as Continue does. */
+    const openStep = (n: number) => {
+        if (n === 1) navigate('/raffle/step/1');
+        else if (step === 1) handleNext();
     };
 
     const handleBack = () => {
@@ -103,7 +144,7 @@ const RafflePage = () => {
                     amount: data.amount
                 }
             });
-        } catch (err) {
+        } catch {
             setSubmitError('A network error occurred. Please check your connection and try again.');
         } finally {
             setIsSubmitting(false);
@@ -112,35 +153,37 @@ const RafflePage = () => {
 
     if (step < 1 || step > 2) return <Navigate to="/raffle/step/1" replace />;
 
-    return (
-        <Layout maxWidth="max-w-5xl">
-            <ProgressBar
-                currentStep={step}
-                stepTitle={step === 1 ? 'DETAILS' : 'REVIEW'}
-                labels={['DETAILS', 'REVIEW']}
-                onStepClick={(s: number) => navigate(`/raffle/step/${s}`)}
-            />
+    const count = parseInt(formData.quantity) || 1;
 
-            {/* Step Content */}
-            {step === 1 && (
-                <RaffleDetailsForm
-                    data={formData}
-                    onChange={setFormData}
-                    onNext={handleNext}
-                    errors={errors}
-                    hasStoredRef={!!storedRef}
+    return (
+        <Layout isFullWidth>
+            <div className="k-root r27">
+                <Top27
+                    eyebrow={`Raffle · Step ${step} of 2`}
+                    title={step === 1 ? 'Raffle Tickets' : 'Check Your Entry'}
+                    lead={step === 1
+                        ? "Raffle money supports soldiers' mental health."
+                        : <>Check the details, then pay with <span className="k-nowrap">M-Pesa</span>.</>}
+                >
+                    <RouteProgress step={step === 1 ? 1 : 2} labels={['Details', 'Review']} onStep={openStep} />
+                </Top27>
+                <div className="r27-body">
+                    <div className="r27-in">
+                        {step === 1
+                            ? <RaffleDetailsForm known={!DETAILS.some(k => k in detailProblems(formData))} data={formData} onChange={setFormData} errors={errors} price={price} hasStoredRef={!!storedRef} />
+                            : <RaffleReview data={formData} price={price} error={submitError} unpaidEmail={unpaidEmail} />}
+                    </div>
+                </div>
+                <StepFooter
+                    summary={`${count} ${count === 1 ? 'ticket' : 'tickets'}`}
+                    total={kes(count * price)}
+                    onBack={step === 2 ? handleBack : undefined}
+                    next={step === 1 ? handleNext : handleSubmit}
+                    nextLabel={step === 1 ? 'Continue' : 'Confirm & pay'}
+                    busy={isSubmitting}
+                    busyLabel="Processing…"
                 />
-            )}
-            {step === 2 && (
-                <RaffleReview
-                    data={formData}
-                    onBack={handleBack}
-                    onSubmit={handleSubmit}
-                    isSubmitting={isSubmitting}
-                    error={submitError}
-                    unpaidEmail={unpaidEmail}
-                />
-            )}
+            </div>
         </Layout>
     );
 };

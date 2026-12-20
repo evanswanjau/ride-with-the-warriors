@@ -34,7 +34,7 @@ export function SearchFilter({ label = 'Search', value, onChange, placeholder, s
 }
 
 /** [value, label] */
-export type Option = readonly [string, string];
+type Option = readonly [string, string];
 
 interface SelectFilterProps {
     label: string;

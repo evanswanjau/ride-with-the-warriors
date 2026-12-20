@@ -1,5 +1,4 @@
 // Shapes of admin API responses, limited to the fields the admin UI reads.
-import type { PricingCategory } from './types';
 
 export interface AdminRegistration {
     id: string;
@@ -86,14 +85,14 @@ export interface Pagination {
     [key: string]: unknown;
 }
 
-export interface LabelCount {
+interface LabelCount {
     label: string;
     count?: number;
     pct?: number;
     color?: string;
 }
 
-export interface CircuitStat {
+interface CircuitStat {
     id?: string;
     name?: string;
     title?: string;
@@ -103,7 +102,7 @@ export interface CircuitStat {
     [key: string]: unknown;
 }
 
-export interface ActivityItem {
+interface ActivityItem {
     type?: string;
     status?: string;
     title: string;
@@ -154,7 +153,6 @@ export interface ReferralsStats {
     totalReferrals?: number;
 }
 
-export type { PricingCategory };
 
 export interface AdminBikeHire {
     id: string;
@@ -204,7 +202,7 @@ export interface BulkSendPayload {
     year?: number;
 }
 
-export interface CommsStats { success?: number; failed?: number; [key: string]: unknown }
+interface CommsStats { success?: number; failed?: number; [key: string]: unknown }
 
 export interface CommsPreview {
     recipientsCount?: number;
@@ -303,6 +301,19 @@ export interface RegistrationHistory {
     entryId: string | null;
     notes: { id: string; note: string; amountKes: number | null; adminEmail: string; createdAt: string; registrationId: string | null }[];
     audit: { id: string; createdAt: string; adminEmail: string; action: string; entityId: string | null }[];
+}
+
+/** A military entry (free when declared), as the admin's read-only list shows it. */
+export interface MilitaryEntry {
+    id: string;
+    type: string;
+    circuitId: string;
+    teamName: string | null;
+    status: string;
+    totalAmount: number | string | null;
+    createdAt: string;
+    isMilitary: boolean;
+    riders: { id: string; firstName: string; lastName: string; status: string; bibNumber: string | null; isMilitary: boolean; service: string | null; rank: string | null; serviceNumber: string | null; unit: string | null }[];
 }
 
 export type CheckInItem = 'bib' | 'tshirt' | 'bike';

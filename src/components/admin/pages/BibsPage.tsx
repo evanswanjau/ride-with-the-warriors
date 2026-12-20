@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { AiOutlinePrinter } from 'react-icons/ai';
 import type { AdminRegistration, BibJobProgress } from '../../../adminTypes';
 import type { PricingCategory } from '../../../types';
-import { CIRCUITS } from '../../../constants';
+import { useCircuitOptions } from '../circuits';
 import AdminBibVisual from '../AdminBibVisual';
 import { adminApi } from '../api/adminApi';
 import { saveFile } from '../api/download';
@@ -39,6 +39,7 @@ function bibCards(regs: AdminRegistration[], categories: PricingCategory[], sort
 }
 
 export default function BibsPage() {
+    const circuitOptions = useCircuitOptions();
     const { year } = useAdminShell();
     const [filter, setFilter] = useState({ search: '', circuitId: '', category: '', status: '', dateFrom: '' });
     const [sortBy, setSortBy] = useState<SortBy>('id');
@@ -92,7 +93,7 @@ export default function BibsPage() {
                 <FilterBar flush>
                     <SearchFilter value={filter.search} onChange={v => change({ search: v })} placeholder="Name, team or ID…" style={{ flex: 1 }} />
                     <SelectFilter label="Circuit" value={filter.circuitId} onChange={v => change({ circuitId: v, category: '' })}
-                        options={[['', 'All Circuits'], ...CIRCUITS.map(c => [c.id, c.title] as const)]} />
+                        options={[['', 'All Circuits'], ...circuitOptions]} />
                     <SelectFilter label="Category" value={filter.category} onChange={v => change({ category: v })} options={[['', 'All Categories'], ...categoryOptions]} />
                     <SelectFilter label="Payment" value={filter.status} onChange={v => change({ status: v })} options={[['', 'All'], ['PAID', 'Paid'], ['UNPAID', 'Unpaid']]} />
                     <FilterGroup label="Registered From">

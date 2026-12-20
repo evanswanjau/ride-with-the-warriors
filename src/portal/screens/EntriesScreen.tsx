@@ -1,38 +1,41 @@
-import { Link } from 'react-router-dom';
+import { BibTag, TagLink } from '../../kit';
 import { usePortalData } from '../PortalData';
-import { EntryCard, YearSwitch, hasNextYear } from '../EntryCard';
-import { Callout, ScreenHeader } from '../ui';
+import { EntryCard, YearSwitch, hasNextYear, mainEntry } from '../EntryCard';
+import { Empty, LoadState, ScreenHeader } from '../ui';
 import { fmtKes, isPaid } from '../format';
 
 const EntriesScreen = () => {
-    const { history, year, setYear, loading, error } = usePortalData();
+    const { history, draft, year, setYear } = usePortalData();
     const entries = history?.registrations ?? [];
+    const registeredNext = hasNextYear(history?.years);
+    const main = mainEntry(entries, registeredNext, draft);
     const riders = entries.reduce((n, e) => n + e.riders.length, 0);
     const paid = entries.filter(e => isPaid(e.status) && e.totalAmount != null).reduce((n, e) => n + (e.totalAmount ?? 0), 0);
     const bikes = entries.reduce((n, e) => n + e.riders.filter(r => r.bikeHire && r.bikeHire.status !== 'CANCELLED').length, 0);
 
     return (
         <>
-            <ScreenHeader title="Entries" />
-            <div className="rp-page">
-                {history && <YearSwitch years={history.years} year={year} onChange={setYear} />}
-                {error && <Callout kind="error">{error}</Callout>}
-                {!history && loading && <p className="rp-muted">Loading your entries…</p>}
+            <ScreenHeader title="Entries">
                 {history && (
-                    <p className="rp-muted rp-small" aria-live="polite">
+                    <p aria-live="polite">
                         RWTW {history.year} · {entries.length} {entries.length === 1 ? 'entry' : 'entries'} · {riders} {riders === 1 ? 'rider' : 'riders'}
                         {bikes > 0 && ` · ${bikes} ${bikes === 1 ? 'bike' : 'bikes'} hired`}
                         {paid > 0 && ` · ${fmtKes(paid)} paid`}
                     </p>
                 )}
+            </ScreenHeader>
+            <div className="rp-page">
+                {history && <YearSwitch years={history.years} year={year} onChange={setYear} />}
+                <LoadState text="Loading your entries…" />
                 {history && entries.length === 0 && (
-                    <div className="rp-empty">
+                    <Empty>
+                        <BibTag number={null} />
                         <p>No entries for {history.year}.</p>
-                        <Link to="/register" className="rp-btn rp-btn--primary">Register for a ride</Link>
-                    </div>
+                        <TagLink to="/register">Register for a ride</TagLink>
+                    </Empty>
                 )}
                 <div className="rp-grid">
-                    {entries.map(e => <EntryCard key={e.groupId} entry={e} registeredNext={hasNextYear(history?.years)} />)}
+                    {entries.map(e => <EntryCard key={e.groupId} entry={e} main={e === main} registeredNext={registeredNext} draft={draft} />)}
                 </div>
             </div>
         </>

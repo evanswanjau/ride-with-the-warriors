@@ -11,7 +11,8 @@ async function openMoses(page: Page) {
     await page.getByPlaceholder('••••••••').fill('Password@123');
     await page.locator('button[type="submit"]').click();
     await page.getByPlaceholder(/Name, team or ID/).fill('Moses');
-    const row = page.locator('.ad-tr').filter({ hasText: 'Moses Ruto' });
+    // The main table's row: the military list below it names military riders too, with no View button.
+    const row = page.locator('.ad-tr').filter({ hasText: 'Moses Ruto' }).filter({ has: page.getByTitle('View') });
     await expect(row).toBeVisible({ timeout: 20_000 });
     await row.getByTitle('View').click();
     await expect(page.locator('.ad-drawer-title')).toHaveText('Registration Detail');

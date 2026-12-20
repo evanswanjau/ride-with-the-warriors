@@ -1,7 +1,9 @@
 import { useCallback, useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import Navbar from './Navbar';
-import Footer from './Footer';
+import SiteHeader27 from './SiteHeader27';
+import SiteFooter27 from './SiteFooter27';
+// Shared by pages still in the 2026 look.
+import '../../styles/home.css';
 import FeedbackPromptModal from '../common/FeedbackPromptModal';
 import { useCurrentEvent } from '../../hooks/useCurrentEvent';
 
@@ -57,7 +59,7 @@ const Layout = ({ children, registrationType, isFullWidth = false, maxWidth = 'm
 
     return (
         <div
-            className="relative flex min-h-screen flex-col overflow-x-hidden font-display antialiased"
+            className="relative flex min-h-screen flex-col overflow-x-hidden font-legacy-display antialiased"
             data-theme={theme}
             data-registration-type={registrationType}
             style={{ backgroundColor: 'var(--page-bg)', color: 'var(--text-1)' }}
@@ -92,13 +94,13 @@ const Layout = ({ children, registrationType, isFullWidth = false, maxWidth = 'm
                     --border-2: rgba(0,0,0,0.16);
                 }
             `}</style>
-            <Navbar />
+            <SiteHeader27 />
             <main className={`flex flex-1 flex-col ${isFullWidth ? '' : 'pt-[80px] md:pt-[90px] lg:pt-[104px]'}`}>
                 <div className={`w-full ${isFullWidth ? '' : `${maxWidth} mx-auto px-4 pb-12`}`}>
                     {children}
                 </div>
             </main>
-            <Footer />
+            <SiteFooter27 />
             {feedbackPrompt.year !== null && (
                 <FeedbackPromptModal year={feedbackPrompt.year} onDismiss={feedbackPrompt.dismiss} />
             )}

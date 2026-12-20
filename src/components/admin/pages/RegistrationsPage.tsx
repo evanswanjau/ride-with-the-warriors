@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AiOutlineDelete, AiOutlineEye, AiOutlineTable } from 'react-icons/ai';
 import type { AdminRegistration } from '../../../adminTypes';
-import { CIRCUITS } from '../../../constants';
+import { useCircuitOptions } from '../circuits';
 import { adminApi } from '../api/adminApi';
 import { errorMessage } from '../api/http';
 import { saveFile } from '../api/download';
@@ -19,6 +19,7 @@ import { cap, formatDate, kes, statusColor } from '../ui/format';
 import { useAdminShell } from '../useAdminShell';
 import { registrationFields } from './registrationFields';
 import RegistrationActions from './RegistrationActions';
+import MilitaryEntriesPanel from './MilitaryEntriesPanel';
 import { hasRole } from '../roles';
 
 const LIMIT = 10;
@@ -27,6 +28,7 @@ const COLUMNS = ['Bib', 'Participant', 'Circuit / Category', 'Amount', 'Status',
 const subLine = { fontFamily: "'Barlow Condensed', sans-serif", letterSpacing: '0.1em', textTransform: 'uppercase', marginTop: 2 } as const;
 
 export default function RegistrationsPage() {
+    const circuitOptions = useCircuitOptions();
     const [params] = useSearchParams();
     const { admin, year } = useAdminShell();
     const canChange = hasRole(admin, 'admin');
@@ -95,7 +97,7 @@ export default function RegistrationsPage() {
                 <FilterBar>
                     <SearchFilter value={filter.search} onChange={v => change({ search: v })} placeholder="Name, team or ID…" />
                     <SelectFilter label="Circuit" value={filter.circuitId} onChange={v => change({ circuitId: v })}
-                        options={[['', 'All Circuits'], ...CIRCUITS.map(c => [c.id, c.title] as const)]} />
+                        options={[['', 'All Circuits'], ...circuitOptions]} />
                     <SelectFilter label="Status" value={filter.status} onChange={v => change({ status: v })}
                         options={[['', 'All'], ['UNPAID', 'Unpaid'], ['PAID', 'Paid'], ['CONFIRMED', 'Confirmed'], ['COMPLEMENTARY', 'Complementary'], ['CANCELLED', 'Cancelled']]} />
                     <SelectFilter label="Military Status" value={filter.isMilitary} onChange={v => change({ isMilitary: v })}
@@ -141,6 +143,8 @@ export default function RegistrationsPage() {
                     <Pagination page={page} pages={pagination?.pages ?? 1} total={pagination?.total ?? 0} limit={LIMIT} onPage={setPage} />
                 </div>
             </div>
+
+            <MilitaryEntriesPanel year={year} />
 
             {shown && (
                 <DetailDrawer title="Registration Detail" fields={registrationFields(shown)} onClose={() => setSelected(null)}>

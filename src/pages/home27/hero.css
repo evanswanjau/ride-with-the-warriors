@@ -1,0 +1,100 @@
+/* Home hero 2027. Sizes follow docs/redesign-2027/mockups/heroes27.mjs (p1). Colours are kit tokens. */
+.h27 {
+    position: relative; overflow: hidden; isolation: isolate;
+    display: flex; flex-direction: column;
+    background: var(--color-deep);
+}
+.h27 p { margin: 0; }
+
+/* Phone first: the rider on top, fading down into the text. The face sits at 46% / 40% of the photo. */
+.h27-photo { position: absolute; z-index: -2; top: -11vw; left: -34vw; width: 185vw; aspect-ratio: 1.3125; }
+.h27-photo img { width: 100%; height: 100%; max-width: none; object-fit: cover; display: block; }
+.h27-fade {
+    position: absolute; z-index: -1; inset: 0;
+    background:
+        linear-gradient(180deg, color-mix(in srgb, var(--color-deep) 75%, transparent) 0, transparent 24vw),
+        linear-gradient(180deg, transparent 58vw, color-mix(in srgb, var(--color-deep) 85%, transparent) 88vw, var(--color-deep) 106vw);
+}
+
+.h27-body { display: flex; flex-direction: column; gap: 18px; padding: 84vw 20px 0; }
+.h27-eye { display: flex; align-items: center; gap: 14px; }
+.h27-eye p {
+    font-family: var(--font-mono); font-size: 13px; font-weight: 600; line-height: 1.45;
+    letter-spacing: .06em; text-transform: uppercase; color: var(--color-road); white-space: pre-line;
+}
+.h27-rank { flex: none; width: 44px; height: auto; }
+.h27-rank path { fill: none; stroke: var(--color-road); stroke-width: 6; }
+.h27 h1 {
+    margin: 0; font-family: var(--font-display); font-weight: 900;
+    font-size: clamp(42px, 14vw, 84px); line-height: 1.04; letter-spacing: -.035em; text-transform: uppercase;
+}
+.h27 h1 span { display: block; }
+.h27 h1 em { font-style: normal; color: var(--color-road); }
+.h27-sub { font-size: 18px; }
+.h27-go { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+
+:is(.h27, .p27-next) .rwtw-countdown {
+    display: block; margin: 22px 20px 30px; padding: 12px 14px 14px;
+    background: var(--color-ink); border: 2px solid var(--color-paper); border-radius: 14px;
+    box-shadow: 0 6px 0 var(--color-road);
+}
+:is(.h27, .p27-next) .rwtw-countdown-label {
+    font-family: var(--font-mono); font-size: 13px; font-weight: 600; letter-spacing: .06em;
+    color: var(--color-road); opacity: 1; margin-bottom: 8px;
+}
+:is(.h27, .p27-next) .rwtw-countdown-row { gap: 8px; }
+:is(.h27, .p27-next) .rwtw-countdown-cell {
+    flex: 1; min-width: 0; height: 68px; padding: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    background: var(--color-paper); color: var(--color-ink); border: 0; border-radius: 10px;
+}
+:is(.h27, .p27-next) .rwtw-countdown-num { font-family: var(--font-display); font-weight: 900; font-size: 24px; }
+:is(.h27, .p27-next) .rwtw-countdown-unit {
+    margin: 0; font-family: var(--font-mono); font-size: 13px; letter-spacing: 0; color: var(--color-muted); opacity: 1;
+}
+
+.h27-tape {
+    --w: 26px;
+    position: relative; min-height: 56px; padding: 12px calc(var(--w) + 12px); margin-top: auto;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 22px;
+    background: var(--color-road); color: var(--color-ink);
+    font-family: var(--font-display); font-weight: 900; font-size: 13px; line-height: 1.5; letter-spacing: -.02em; text-align: center; text-transform: uppercase;
+}
+.h27-tape::before, .h27-tape::after {
+    content: ""; position: absolute; top: 0; bottom: 0; width: var(--w);
+    background: repeating-linear-gradient(135deg, var(--color-ink) 0 16px, var(--color-road) 16px 32px);
+}
+.h27-tape::before { left: 0; }
+.h27-tape::after { right: 0; }
+.h27-slash { display: none; }
+
+@media (min-width: 600px) and (max-width: 1023px) {
+    .h27-photo { top: -6vw; left: -9vw; width: 130vw; }
+    .h27-fade { background: linear-gradient(180deg, color-mix(in srgb, var(--color-deep) 70%, transparent) 0, transparent 16vw, transparent 36vw, var(--color-deep) 78vw); }
+    .h27-body { padding: 54vw 40px 0; }
+    .h27 h1 { font-size: 76px; }
+    .h27-go { flex-direction: row; gap: 24px; }
+    .h27 .rwtw-countdown { margin-inline: 40px; }
+}
+
+@media (min-width: 1024px) {
+    .h27 { --side: clamp(40px, 4.7vw, 120px); height: clamp(680px, 100svh, max(680px, 70vw)); }
+    .h27-photo { left: 0; top: 46%; width: 133vw; transform: translateY(-40.3%); }
+    .h27-fade { background: linear-gradient(90deg, color-mix(in srgb, var(--color-deep) 96%, transparent) 0, color-mix(in srgb, var(--color-deep) 90%, transparent) 26%, transparent 62%); }
+
+    .h27-body { flex: 1; justify-content: center; gap: 20px; padding: 96px var(--side) 24px; }
+    .h27-eye { gap: 16px; }
+    .h27-eye p { font-size: 14px; }
+    .h27-rank { width: 54px; }
+    .h27 h1 { font-size: clamp(52px, 4.85vw, 92px); }
+    .h27-sub { font-size: 20px; }
+    .h27-go { flex-direction: row; gap: 24px; }
+
+    .h27 .rwtw-countdown { position: absolute; right: var(--side); bottom: 86px; margin: 0; }
+    .h27 .rwtw-countdown-row { gap: 10px; }
+    .h27 .rwtw-countdown-cell { flex: none; width: 76px; height: 72px; }
+    .h27 .rwtw-countdown-num { font-size: 26px; }
+
+    .h27-tape { --w: clamp(48px, 40vw - 362px, 150px); padding-block: 0; height: 56px; flex: none; flex-wrap: nowrap; gap: 26px; font-size: clamp(13px, 1.33vw, 20px); white-space: nowrap; }
+    .h27-slash { display: inline; }
+}

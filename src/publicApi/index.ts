@@ -3,6 +3,7 @@
  * or a header itself (see http.ts).
  */
 import { request } from './http';
+import type { PricingCategory } from '../types';
 import type { Donation, Enquiry, FeedbackForm, HostedPhoto, PublicEvent } from './types';
 
 export { PublicApiError } from './http';
@@ -14,6 +15,9 @@ export const publicApi = {
     events: {
         current: () => request<{ event: PublicEvent }>('/events/current'),
     },
+
+    /** The current event's price list (one row per category). */
+    priceList: () => request<{ categories: PricingCategory[] }>('/registrations/config/categories'),
 
     enquiry: (form: Enquiry) => request<{ ok?: boolean }>('/enquiry', { method: 'POST', body: form }),
 
@@ -41,3 +45,5 @@ export const publicApi = {
         click: (code: string) => request<{ ok?: boolean }>('/referrals/click', { method: 'POST', body: { code } }),
     },
 };
+export { entriesApi, invitesApi, meApi, payLinksApi, registrationsApi } from './entries';
+export type * from './entryTypes';

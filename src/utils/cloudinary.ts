@@ -2,15 +2,15 @@
  * Sized Cloudinary delivery URLs for photos hosted outside the bundle.
  * Always `f_auto,q_auto` (WebP/AVIF where supported) and width-limited.
  */
-import hosted from '../assets/gallery-hosted.json';
+import hosted from '../assets/site-photos.json';
 import site from '../assets/site-images.json';
 
-export const CLOUD_NAME = hosted.cloudName;
+const CLOUD_NAME = hosted.cloudName;
 
-export const cldUrl = (publicId: string, width: number, cloud = CLOUD_NAME) =>
+const cldUrl = (publicId: string, width: number, cloud = CLOUD_NAME) =>
     `https://res.cloudinary.com/${cloud}/image/upload/f_auto,q_auto,c_limit,w_${width}/${publicId}`;
 
-export const cldSrcSet = (publicId: string, widths: number[]) =>
+const cldSrcSet = (publicId: string, widths: number[]) =>
     widths.map(w => `${cldUrl(publicId, w)} ${w}w`).join(', ');
 
 export interface HostedImage { publicId: string; width: number; height: number }
@@ -19,10 +19,13 @@ const dims = new Map<string, { width: number; height: number }>(
     hosted.photos.map(p => [p.publicId, { width: p.width, height: p.height }]),
 );
 
-/** A photo from the hosted gallery snapshot. Throws if it is missing, so typos fail loudly. */
+/**
+ * A photo the site pages show (site-photos.json, a small pick from the gallery made by
+ * scripts/site-photos.mjs). Throws if it is missing, so typos fail loudly.
+ */
 export const galleryImage = (publicId: string): HostedImage => {
     const d = dims.get(publicId);
-    if (!d) throw new Error(`${publicId} is not in gallery-hosted.json`);
+    if (!d) throw new Error(`${publicId} is not in site-photos.json: run npm run site-photos`);
     return { publicId, ...d };
 };
 

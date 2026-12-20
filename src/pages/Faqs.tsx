@@ -1,167 +1,102 @@
-import { useState } from 'react';
-import { THEME } from '../config/edition';
+/** The 2027 FAQs: short answers in groups, as native <details> rows. */
+import { PAGES27 } from '../data/highlights';
+import { useCurrentEvent } from '../hooks/useCurrentEvent';
 import { useEdition } from '../hooks/useEdition';
-import '../styles/faqs.css';
-import { Link } from 'react-router-dom';
-import { AiOutlinePlus, AiOutlineMinus } from 'react-icons/ai';
+import { Em, Eyebrow, Headline, Section, TagLink } from '../kit';
+import PageHero from './page27/PageHero';
 
-interface FAQItemProps { question: string; answer: string; isOpen: boolean; onToggle: () => void; }
-const FAQItem = ({ question, answer, isOpen, onToggle }: FAQItemProps) => (
-    <div className="faq-item">
-        <button onClick={onToggle} className="faq-trigger">
-            <span className={`faq-question ${isOpen ? 'faq-question--open' : ''}`}>{question}</span>
-            <div className={`faq-icon-box ${isOpen ? 'faq-icon-box--open' : ''}`}>
-                {isOpen ? <AiOutlineMinus /> : <AiOutlinePlus />}
-            </div>
-        </button>
-        <div className={`faq-body ${isOpen ? 'faq-body--open' : ''}`}>
-            <p className="faq-answer">{answer}</p>
+interface Group { id: string; label: string; title: string; items: [question: string, answer: string][] }
+
+const FaqGroup = ({ g }: { g: Group }) => (
+    <div id={g.id} className="p27-faq">
+        <div className="h27-stack"><Eyebrow>{g.label}</Eyebrow><Headline size="card">{g.title}</Headline></div>
+        <div>
+            {g.items.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}
         </div>
     </div>
 );
 
-
-/* ─── FAQs Page ──────────────────────────────────────────────────────────── */
 const Faqs = () => {
-    const edition = useEdition();
-    const ride = edition.year ? `the ${edition.year} event` : 'the event';
-    const when = `${edition.rideDay ? ` on ${edition.rideDay}` : ''}${edition.venue ? ` at the ${edition.venue}` : ''}`;
-    const [openKey, setOpenKey] = useState<string | null>(null);
-    const handleToggle = (key: string) => setOpenKey(prev => prev === key ? null : key);
+    const e = useEdition();
+    const { event } = useCurrentEvent();
+    const when = `${e.rideDay ? ` on ${e.rideDay}` : ''}${e.venue ? ` at ${e.venue}` : ''}`;
+    const cap = e.riderCap ? `, or when all ${e.riderCap.toLocaleString('en-US')} places are taken` : '';
 
-    const faqCategories = [
+    const ride: Group[] = [
         {
-            title: 'Event Overview',
-            label: 'General',
-            questions: [
-                { question: 'What is Ride With The Warriors?', answer: 'Ride With The Warriors (RWTW) is a premier multi-national cycling event hosted by the Kenya Defence Forces (KDF) Airborne Fraternity. It combines competitive racing with inclusivity, bringing together professional soldiers, corporate teams, families, civilians, and international participants. Each edition builds on the inaugural 2025 event, serving as a platform for military diplomacy, health and wellness, and community engagement.' },
-                { question: `What is the date and location of ${ride}?`, answer: `The event takes place${when || ' on a date to be announced'} in Nairobi, Kenya. All routes start and finish at the venue, with scenic and challenging terrain across all circuits.` },
-                { question: `What is the theme of ${edition.shortName ?? 'RWTW'}?`, answer: `The theme is "${THEME.theme}." The event raises awareness and funds for military widows while promoting physical fitness, regional cooperation, and shared experiences between the military and civilian communities.` },
-                { question: 'What are the core pillars of the event?', answer: 'The event is anchored on three pillars: Military Diplomacy (enhancing partnerships through healthy competition); Health and Wellness (advocating cycling as a sustainable lifestyle supporting combat readiness); and Community & Corporate Engagement (bridging the military and public through an inclusive national sporting event).' },
-                { question: 'Who can participate?', answer: 'The event is open to KDF military personnel (free entry), civilians, corporate teams, families including children, elite cyclists, juniors, veterans, experienced riders, and international/EAC airborne delegations — promoting broad inclusivity across all ages, genders, and backgrounds.' },
+            id: 'ride', label: 'The ride', title: 'About the day',
+            items: [
+                ['What is Ride With The Warriors?', 'A cycling event by the KDF Airborne Fraternity. Soldiers, families, companies and civilians ride together.'],
+                ['When and where is it?', `The ride is${when || ' on a date to be announced'}. Every route starts and finishes there.`],
+                ['What is the theme?', "Riding for the Warrior Within. We raise awareness of soldiers' mental health: serving personnel, veterans and their families."],
+                ['Who can take part?', 'Everyone: soldiers, civilians, company teams, families with children and visitors from other countries.'],
+                ['I have a disability. Can I ride?', 'Please contact us and tell us what you need.'],
             ],
         },
         {
-            title: 'Race Categories & Routes',
-            label: 'Circuits',
-            questions: [
-                { question: 'What are the four race categories?', answer: 'There are four main circuits: Blitz Circuit (competitive, 120 km), Recon Circuit (competitive, 60 km), Corporate Challenge Ride (non-competitive team/individual, 30 km), and Family Fun Ride (leisure, 5 km within the USCL stadium).' },
-                { question: 'What is the Blitz Circuit (120 KM)?', answer: 'The Blitz Circuit is the main competitive long-distance category covering 120 km: USCL → Kibiko → Kimuka → Enkang Sidai Resort (Turning Point A) → back to USCL. Sub-categories include Teams, Vanguard/Junior (under 25), Airborne/Elite (25–39), Commanders (40–49), and Veterans (over 50).' },
-                { question: 'What is the Recon Circuit (60 KM)?', answer: 'The Recon Circuit is the intermediate competitive category covering 60 km: USCL → Kibiko → Kimuka (Turning Point B) → back to USCL. It features Teams and Individual (male/female) sub-categories.' },
-                { question: 'What are the Corporate Challenge and Family Fun Ride?', answer: 'The Corporate Challenge is a non-competitive 30 km ride: USCL → Galleria Mall → Langata Road → Ebul Bul Station (Turning Point C) → back to USCL. The Family Fun Ride is a safe 5 km leisure ride entirely within USCL, with sub-categories for Cubs (kids 4–8), Champs (kids 9–13), and Tigers (parents/guardians cycling alongside kids).' },
-                { question: 'Are there hydration stations on the routes?', answer: 'Yes. Hydration and snack stations are positioned every 10 km along the longer routes, ensuring all competitive and non-competitive riders are well-supported throughout the event.' },
+            id: 'routes', label: 'The routes', title: 'Distances',
+            items: [
+                ['Which routes are there?', 'Four. Blitz (120 km) and Recon (60 km) are races. The Corporate Challenge (30 km) and Family Fun Ride (5 km) are not.'],
+                ['What time do we start?', 'Blitz 7:00 am, Recon 7:30 am, Corporate Challenge 8:30 am, Family Fun Ride 10:00 am.'],
+                ['Where does the family ride go?', 'It stays inside Ulinzi Sports Complex. Cubs are 4 to 8, Champs are 9 to 13, and parents ride along as Tigers.'],
+                ['Is there water on the way?', 'Yes. Water and snack points are placed every 10 km on the longer routes.'],
             ],
         },
         {
-            title: 'Registration & Fees',
-            label: 'Sign Up',
-            questions: [
-                { question: 'Does my date of birth need to match my ID?', answer: 'Yes. The name and date of birth on your registration must match your national ID, passport or birth certificate. Bring it to kit collection and on race day. If the details do not match, you will not be allowed to start and no refund is given.' },
-                { question: 'Can someone else ride in my place?', answer: 'No. Entries and bib numbers are for the registered rider only. Riding on someone else\'s bib, or letting someone ride on yours, leads to disqualification of both riders and may lead to a ban from future editions.' },
-                { question: 'Will I get a refund if I cannot make it on the day?', answer: 'No. Registration fees are non-refundable, including for riders who do not show up, arrive after their circuit has started, or are not allowed to start because they did not meet the terms.' },
-                { question: 'What are the registration fees?', answer: 'Military personnel cycle for free. Civilians pay KES 2,000 per individual. Team entries (Blitz, Recon, Corporate) are KES 9,000 per team and must include at least one female rider. Family Fun Ride: Cubs/Champs pay KES 1,000 each; Tigers (parents/guardians) pay KES 2,000.' },
-                { question: 'What registration details are required?', answer: 'Participants provide their full name, contact details, country of origin, service/ID/passport number, shirt size, and emergency contact information. Registration is available online at airbornefraternity.org.' },
-                { question: 'Do teams have any special requirements?', answer: 'Yes. Teams in the Blitz, Recon, and Corporate categories must include at least one female rider to qualify. This is a non-negotiable inclusivity requirement for all team entries.' },
-                { question: 'When are event kits collected?', answer: 'Event kits — including bibs, jerseys, and other branded items — are issued 2–3 days before the event to allow adequate time for fitting and preparation.' },
-                { question: 'Is there a colour-coding system for categories?', answer: 'Yes. Each category is assigned a unique colour and bib number range for easy identification. For example: Blitz Teams (Sky Blue, 7000–7999), Recon Teams (Grey, 0001–0999), Corporate Teams (Orange, 1000–1999), Family Cubs (Red, C300–C399), and so on.' },
-            ],
-        },
-        {
-            title: 'Raffle Tickets',
-            label: 'Raffle',
-            isRaffle: true,
-            questions: [
-                { question: 'What is the Grand Raffle and who can enter?', answer: 'The Grand Raffle is open to everyone — cyclists and non-cyclists alike. You do not need to participate in any cycling circuit to purchase a raffle ticket. It is a standalone way to support the widows and families of fallen heroes while standing a chance to win extraordinary prizes.' },
-                { question: 'How much does a raffle ticket cost?', answer: 'Each raffle ticket is priced at KES 1,000. There is no limit on how many tickets a single person can purchase — the more tickets you buy, the better your chances of winning. All proceeds go directly to the KDF Airborne Fraternity\'s CSR projects supporting military widows.' },
-                { question: 'What prizes can I win in the raffle?', answer: 'The Grand Raffle features multiple prize tiers with incredible rewards including a brand-new saloon car as the star prize, high-end bicycles, flat-screen TVs, refrigerators, and a wide range of other sponsored prizes. Full prize details will be announced closer to the event date.' },
-                { question: 'How do I purchase raffle tickets?', answer: 'Raffle tickets can be purchased online through the official registration portal at airbornefraternity.org or in person at the event on the day. Online purchase is strongly recommended to secure your tickets in advance.' },
-                { question: 'When is the raffle draw held?', answer: `The raffle draw takes place${when} during the official awards and closing ceremony. The star prize — a brand-new saloon car — is drawn last by ballot in front of all attendees. Winners must be present or have a nominated representative.` },
-                { question: 'Where do the raffle proceeds go?', answer: 'All raffle proceeds are managed transparently by the event sponsors and directed to pre-approved KDF Airborne Fraternity CSR projects. Funds go directly to welfare support for military widows and their families — making every ticket purchase an act of genuine impact.' },
-            ],
-        },
-        {
-            title: 'Prizes & Awards',
-            label: 'Prizes',
-            questions: [
-                { question: 'How long do I have to collect my prize?', answer: 'Prizes must be collected in person, with valid identification, within 30 days of the event. Prizes not collected within 30 days are donated to a charity chosen by the organisers.' },
-                { question: 'Which categories have prize money?', answer: 'Prize money and trophies are awarded in the competitive circuits only — the Blitz Circuit (120 km) and the Recon Circuit (60 km). The Corporate Challenge and Family Fun Ride are non-competitive and recognition-based.' },
-                { question: 'What prizes are available for competitive categories?', answer: 'The top three finishers in each sub-category receive cash prizes and trophies. Awards cover age-group, gender, team, and elite classifications. Detailed prize breakdowns will be published in the official race programme.' },
-                { question: 'What is the Grand Raffle star prize?', answer: 'The star prize in the Grand Raffle is a brand-new saloon car. Additional raffle prizes include high-end bicycles, flat-screen TVs, refrigerators, and a variety of other sponsored items. Raffle tickets are KES 1,000 each and open to all.' },
-                { question: 'How does the awards ceremony work?', answer: 'The closing ceremony includes speeches from the Riders Representative, Sponsors Representative, Fraternity Chairman, and Guest of Honour. Competitive category winners receive their awards first, followed by the Grand Raffle draw. The event concludes with the star prize vehicle ballot at approximately 17:00 hrs.' },
+            id: 'register', label: 'Registration', title: 'Signing up',
+            items: [
+                ['When does registration open?', e.opensLabel ? `On ${e.opensLabel}.${e.closesLabel ? ` It closes on ${e.closesLabel}${cap}.` : ''}` : 'The date will be announced soon.'],
+                ['How much does it cost?', 'Fees for each route are on the Circuits page. Military personnel ride free.'],
+                ['What do I need to register?', 'Your name, date of birth, gender, phone and email, ID, passport or service number, kit size and an emergency contact.'],
+                ['Does my date of birth need to match my ID?', 'Yes. Your name and date of birth must match your ID, passport or birth certificate. Bring it to kit collection and on ride day. If they do not match, you cannot start and there is no refund.'],
+                ['Can someone else ride in my place?', 'No. Your bib is for you only. If you swap bibs, both riders are disqualified and may be banned from future rides.'],
+                ['Will I get a refund if I cannot make it on the day?', 'No. Fees are not refunded, even if you miss the day, arrive after your route has started or are not allowed to start.'],
+                ['Are there rules for teams?', 'Yes. A Blitz or Recon team has 5 riders, with at least one woman. A Corporate team has 3 to 5 riders, men or women.'],
+                ['When do I collect my kit?', 'Two to three days before the ride. You get your bib number and event jersey.'],
             ],
         },
     ];
+    const price: Group['items'] = event?.rafflePrice
+        ? [['How much is a ticket?', `KES ${event.rafflePrice.toLocaleString('en-KE')}. Buy as many as you like.`]]
+        : [];
+    const raffle: Group = {
+        id: 'raffle', label: 'The raffle', title: 'Tickets and draw',
+        items: [
+            ['Who can enter the raffle?', 'Anyone. You do not need to ride.'],
+            ...price,
+            ['What can I win?', 'Prizes will be announced closer to the ride.'],
+            ['When is the draw?', `The draw takes place${when || ' on ride day'}, during the awards.`],
+            ['Where does the money go?', "It supports soldiers' mental health."],
+        ],
+    };
+    const prizes: Group = {
+        id: 'prizes', label: 'Prizes', title: 'Awards',
+        items: [
+            ['Which routes have prizes?', 'The two races: Blitz (120 km) and Recon (60 km). The top three in each group win cash and trophies.'],
+            ['How long do I have to collect my prize?', '30 days. Come in person with your ID. After that, prizes go to a charity chosen by the organisers.'],
+        ],
+    };
 
     return (
         <>
-
-
-            <div className="page" style={{ padding: '100px 0 80px' }}>
-                <div className="page-inner--narrow">
-
-                    {/* ── Header ─────────────────────────────────────────── */}
-                    <div style={{ textAlign: 'center', marginBottom: 72 }}>
-                        <div className="page-label-row--center" style={{ marginBottom: 20 }}>
-                            <div className="page-label-line--short" />
-                            <span className="page-eyebrow">Help Centre</span>
-                            <div className="page-label-line--short" />
-                        </div>
-                        <h1 className="page-display page-title" style={{ textAlign: 'center' }}>
-                            Frequently Asked <span style={{ color: 'var(--color-primary-light)' }}>Questions.</span>
-                        </h1>
-                        <p className="page-subtitle--center">
-                            Everything you need to know about {edition.year ? `the ${edition.year} ` : ''}Ride With The Warriors.
-                            Can't find what you're looking for? Reach out to our team.
-                        </p>
+            <PageHero
+                photo={PAGES27.peloton}
+                position="55% 45%"
+                eyebrow="Help"
+                title={<>Good <Em>questions</Em></>}
+                lead="Short answers about the ride, your entry and the raffle."
+                tape={['The ride', 'Signing up', 'The raffle']}
+            />
+            <div className="k-root h27-page">
+                <Section label="The ride and registration"><div className="k-wrap">{ride.map((g) => <FaqGroup key={g.id} g={g} />)}</div></Section>
+                <Section tone="dark" label="The raffle"><div className="k-wrap"><FaqGroup g={raffle} /></div></Section>
+                <Section label="Prizes"><div className="k-wrap"><FaqGroup g={prizes} /></div></Section>
+                <Section tone="dark" label="Contact us">
+                    <div className="k-wrap h27-split">
+                        <div className="h27-stack"><Eyebrow>Not here?</Eyebrow><Headline size="section">Ask us anything</Headline></div>
+                        <TagLink to="/contact" variant="gold">Contact us</TagLink>
                     </div>
-
-                    {/* ── Categories ─────────────────────────────────────── */}
-                    <div>
-                        {faqCategories.map((category, idx) => (
-                            <div key={idx} className="faq-category">
-
-                                {/* Category header */}
-                                <div className={`faq-category-header ${category.isRaffle ? 'faq-category-header--raffle' : ''}`}>
-                                    <span className={`faq-cat-label ${category.isRaffle ? 'faq-cat-label--raffle' : ''}`}>{category.label}</span>
-                                    <span className={`faq-cat-title ${category.isRaffle ? 'faq-cat-title--raffle' : ''}`}>{category.title}</span>
-                                    <span className="faq-cat-count">{category.questions.length} questions</span>
-                                </div>
-
-                                {/* FAQ list */}
-                                <div className={`faq-list ${category.isRaffle ? 'faq-list--raffle' : ''}`}>
-                                    {category.questions.map((faq, fidx) => {
-                                        const key = `${idx}-${fidx}`;
-                                        return (
-                                            <FAQItem
-                                                key={fidx}
-                                                question={faq.question}
-                                                answer={faq.answer}
-                                                isOpen={openKey === key}
-                                                onToggle={() => handleToggle(key)}
-                                            />
-                                        );
-                                    })}
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-
-                    {/* ── CTA ────────────────────────────────────────────── */}
-                    <div className="faqs-cta">
-                        <div className="flex-1">
-                            <h3 className="page-display faqs-cta-title">
-                                Still have<br /><span style={{ color: 'var(--color-primary-light)' }}>questions?</span>
-                            </h3>
-                            <p className="faqs-cta-text">
-                                Our team is here to help you prepare for the big day. No question is too small — reach out and we'll get back to you.
-                            </p>
-                        </div>
-                        <Link to="/contact" className="shimmer-btn shimmer-btn--primary" style={{ flexShrink: 0 }}>
-                            Contact Support →
-                        </Link>
-                    </div>
-
-                </div>
+                </Section>
             </div>
         </>
     );
