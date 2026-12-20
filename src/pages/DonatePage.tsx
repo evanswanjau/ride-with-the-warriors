@@ -5,17 +5,9 @@ import Layout from '../components/layout/Layout';
 import { PAGES27 } from '../data/highlights';
 import { Card, Em, ErrorNote, Eyebrow, Headline, OptionCard, Section, TagButton, TagLink, TextField, WaitDot } from '../kit';
 import { publicApi } from '../publicApi';
+import { mpesaPhone, mpesaPhoneProblem } from '../register/fields';
 import PageHero from './page27/PageHero';
 import './forms27.css';
-
-function formatKenyanPhone(raw: string): string {
-    let phone = raw.trim().replace(/\s+/g, '');
-    if (phone.startsWith('+')) phone = phone.slice(1);
-    if (phone.startsWith('07') || phone.startsWith('01')) {
-        phone = '254' + phone.slice(1);
-    }
-    return phone;
-}
 
 /** "5000" as "5,000"; anything that is not a number yet as ''. */
 const money = (v: string) => (v && !isNaN(Number(v)) ? Number(v).toLocaleString('en-US') : '');
@@ -40,6 +32,7 @@ const DonatePage = () => {
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [phone, setPhone] = useState('');
+    const [phoneError, setPhoneError] = useState('');
 
     // Payment State
     const [isProcessing, setIsProcessing] = useState(false);
@@ -53,6 +46,8 @@ const DonatePage = () => {
         if (paymentStatus === 'success') window.scrollTo({ top: 0, behavior: 'instant' });
         else if (paymentStatus !== 'initial') card.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
     }, [paymentStatus]);
+
+    useEffect(() => { if (phoneError) card.current?.querySelector<HTMLElement>('input[type="tel"]')?.focus(); }, [phoneError]);
 
     useEffect(() => {
         const urlAmount = searchParams.get('amount');
@@ -159,11 +154,13 @@ const DonatePage = () => {
             return;
         }
 
-        const formattedPhone = formatKenyanPhone(phone);
-        if (!formattedPhone || formattedPhone.length < 12) {
-            setError('Please enter a valid M-Pesa phone number.');
+        const phoneProblem = mpesaPhoneProblem(phone);
+        setPhoneError(phoneProblem);
+        if (phoneProblem) {
+            setError(null);
             return;
         }
+        const formattedPhone = mpesaPhone(phone);
 
         setIsProcessing(true);
         setError(null);
@@ -272,7 +269,7 @@ const DonatePage = () => {
                                         <TextField label="Full name" value={name} onChange={setName} placeholder="John Doe" autoComplete="name" />
                                         <TextField label="Email address" type="email" value={email} onChange={setEmail} placeholder="john@example.com" autoComplete="email" />
                                     </div>
-                                    <TextField label="M-Pesa phone number" type="tel" inputMode="tel" value={phone} onChange={setPhone} placeholder="07XX XXX XXX" autoComplete="tel" helper="We'll send the M-Pesa prompt here." />
+                                    <TextField label="M-Pesa phone number" type="tel" inputMode="tel" value={phone} onChange={v => { setPhone(v); setPhoneError(''); }} error={phoneError} placeholder="07XX XXX XXX" autoComplete="tel" helper="We'll send the M-Pesa prompt here." />
                                 </fieldset>
 
                                 {paymentStatus !== 'error' && <ErrorNote message={error ?? ''} />}
