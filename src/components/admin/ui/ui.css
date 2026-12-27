@@ -137,6 +137,7 @@ textarea.ui-in { height: auto; padding: 10px 13px; line-height: 1.45; resize: ve
 .ui-win form > :is(.is-wide, p, ul, .ad-error, .ui-win-end) { grid-column: 1 / -1; }
 .ui-win form > p { margin: 0; color: var(--ad-t2); }
 .ui-win-end { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+.ui-win > .ui-win-end { margin-top: 18px; }
 
 /* Labels with their values. */
 .ui-facts { margin: 0; border: 1px solid var(--ui-line); border-radius: 10px; }

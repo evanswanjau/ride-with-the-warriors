@@ -1,7 +1,6 @@
-import type { AdminRaffleTicket, AdminRegistration, EntryRider, RiderDetail } from '../../../adminTypes';
+import type { AdminRegistration, EntryRider, RiderDetail } from '../../../adminTypes';
 import { circuitTitle } from '../circuits';
-import type { DrawerField } from '../ui/DetailDrawer';
-import { cap, formatDate, formatDay, kes, statusWord } from '../ui/format';
+import { cap, formatDay, kes, statusWord } from '../ui/format';
 
 /** The captain or parent carries the entry's price; the others show why theirs is empty. */
 export function amountOf(r: AdminRegistration): string {
@@ -63,19 +62,5 @@ export function riderFacts({ registration: r, payment, bikeHire, checkIn }: Ride
             { label: 'Service number', val: r.serviceNumber || 'Not given' },
             { label: 'Unit', val: r.unit || 'Not given' },
         ] }] : []),
-    ];
-}
-
-/** What the raffle ticket detail drawer shows. */
-export function raffleTicketFields(t: AdminRaffleTicket): DrawerField[] {
-    return [
-        { label: 'Ticket No.', val: t.ticketNumber || 'Assigned after payment', mono: true },
-        { label: 'Name', val: `${cap(t.firstName)} ${cap(t.lastName)}` },
-        { label: 'Email', val: t.email || '—' },
-        { label: 'Phone', val: t.phoneNumber || '—' },
-        { label: 'ID Number', val: t.idNumber || '—' },
-        { label: 'Gender', val: t.gender || '—' },
-        { label: 'Status', val: t.status },
-        { label: 'Created At', val: formatDate(t.createdAt) },
     ];
 }
