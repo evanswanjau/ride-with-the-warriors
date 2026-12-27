@@ -70,6 +70,7 @@
 .ov-latest .ov-amount { font-weight: 600; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* ── Registrations ──────────────────────────────────────────────────── */
+.rg-head-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .rg-tabs { display: flex; gap: 26px; border-bottom: 1px solid var(--ad-border2); }
 .rg-tabs button { margin-bottom: -1px; padding: 8px 0 9px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--ad-t2); font: inherit; cursor: pointer; }
 .rg-tabs button:hover { color: var(--ad-t1); border-bottom-color: var(--ad-border2); }

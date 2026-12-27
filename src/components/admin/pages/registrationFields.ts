@@ -22,6 +22,8 @@ interface Fact {
     val: string;
     /** The page where it is handled. */
     to?: string;
+    /** Calls or writes to them. */
+    href?: string;
 }
 
 const BIKE: Record<string, string> = { PENDING: 'Asked for, not paid', PAID: 'Paid, not collected', COLLECTED: 'Collected', RETURNED: 'Returned' };
@@ -48,12 +50,12 @@ export function riderFacts({ registration: r, payment, bikeHire, checkIn }: Ride
             { label: 'Reference', val: r.id },
         ] },
         { title: 'Contact', fields: [
-            { label: 'Phone', val: r.phoneNumber || 'Not given' },
-            { label: 'Email', val: r.email || 'Not given' },
+            { label: 'Phone', val: r.phoneNumber || 'Not given', href: r.phoneNumber ? `tel:${r.phoneNumber}` : undefined },
+            { label: 'Email', val: r.email || 'Not given', href: r.email ? `mailto:${r.email}` : undefined },
             { label: 'ID number', val: r.idNumber || 'Not given' },
             { label: 'Date of birth', val: r.dob ? formatDay(r.dob) : 'Not given' },
             { label: 'Emergency contact', val: r.emergencyContactName || 'Not given' },
-            { label: 'Emergency phone', val: r.emergencyPhone || 'Not given' },
+            { label: 'Emergency phone', val: r.emergencyPhone || 'Not given', href: r.emergencyPhone ? `tel:${r.emergencyPhone}` : undefined },
         ] },
         ...(r.isMilitary ? [{ title: 'Military service', fields: [
             { label: 'Service', val: r.service || 'Not given' },

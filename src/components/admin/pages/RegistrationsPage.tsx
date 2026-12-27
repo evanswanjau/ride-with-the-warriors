@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { LuCircleX, LuClock, LuDownload, LuEye, LuPencil } from 'react-icons/lu';
+import { LuCircleX, LuClock, LuDownload, LuEye, LuPencil, LuSend } from 'react-icons/lu';
 import type { AdminRegistration } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
 import { errorMessage } from '../api/http';
@@ -9,7 +9,7 @@ import { useLoad } from '../hooks/useLoad';
 import { useUrlFilters } from '../hooks/useUrlFilters';
 import { hasRole } from '../roles';
 import Avatar from '../ui/Avatar';
-import { Button, IconButton, IconLink } from '../ui/Button';
+import { Button, ButtonLink, IconButton, IconLink } from '../ui/Button';
 import { ErrorBanner, TableMessage } from '../ui/Feedback';
 import { circuitShort, dayTime, kes } from '../ui/format';
 import Notice from '../ui/Notice';
@@ -21,7 +21,7 @@ import { useAdminShell } from '../useAdminShell';
 import CancelEntryWindow from './CancelEntryWindow';
 import EditRiderWindow from './EditRiderWindow';
 import { amountOf, fullName } from './registrationFields';
-import { listQuery, STATUS_TABS } from './registrationFilters';
+import { listQuery, messageLink, STATUS_TABS } from './registrationFilters';
 import RegistrationTools from './RegistrationTools';
 
 const LIMIT = 25;
@@ -77,7 +77,12 @@ export default function RegistrationsPage() {
         <>
             {list.error && <ErrorBanner message={list.error} onAction={list.reload} />}
             {exportError && <ErrorBanner message={exportError} actionLabel="Close" onAction={() => setExportError(null)} />}
-            <PageHeader title="Registrations" actions={<Button onClick={handleExport} disabled={exporting} title="Downloads the riders in the list below"><LuDownload aria-hidden /> Export</Button>} />
+            <PageHeader title="Registrations" actions={(
+                <div className="rg-head-acts">
+                    {hasRole(admin, 'super_admin') && !!totals?.riders && <ButtonLink to={messageLink(state.from)} state={{ back: { to: `/admin/registrations${state.from}`, label: 'registrations' } }}><LuSend aria-hidden /> Message these riders</ButtonLink>}
+                    <Button onClick={handleExport} disabled={exporting} title="Downloads the riders in the list below"><LuDownload aria-hidden /> Export</Button>
+                </div>
+            )} />
 
             <div className="ov-panel">
                 <div className="rg-tabs" role="group" aria-label="Status">

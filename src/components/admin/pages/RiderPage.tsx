@@ -84,7 +84,7 @@ export default function RiderPage() {
                 {riderFacts(data, yearSearch).map(({ title, fields }) => (
                     <section key={title} className="ov-panel">
                         <h2>{title}</h2>
-                        <dl>{fields.map(f => <div key={f.label}><dt>{f.label}</dt><dd>{f.to ? <Link className="ad-link" to={f.to}>{f.val}</Link> : f.val}</dd></div>)}</dl>
+                        <dl>{fields.map(f => <div key={f.label}><dt>{f.label}</dt><dd>{f.to ? <Link className="ad-link" to={f.to}>{f.val}</Link> : f.href ? <a className="ad-link" href={f.href}>{f.val}</a> : f.val}</dd></div>)}</dl>
                     </section>
                 ))}
                 {others && (

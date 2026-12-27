@@ -82,3 +82,11 @@ export function listQuery({ get }: Address, year: number | undefined): Query {
 
 /** Everything "Clear all" removes. The status tab stays. */
 export const CLEARED = Object.fromEntries(['search', 'from', 'to', ...TICK_FILTERS.map(f => f.key)].map(k => [k, '']));
+
+/** Communications with the list's own filters, to write to the riders shown. Nothing is sent by opening it. */
+export function messageLink(listSearch: string): string {
+    const params = new URLSearchParams(listSearch);
+    ['page', 'sort', 'dir'].forEach(key => params.delete(key));
+    params.set('group', 'riders');
+    return `/admin/communications?${params}`;
+}

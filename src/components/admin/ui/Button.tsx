@@ -8,6 +8,11 @@ export function Button({ kind = 'plain', ...props }: ButtonHTMLAttributes<HTMLBu
     return <button type="button" {...props} className={`ui-btn ui-btn-${kind}`} />;
 }
 
+/** A link to another page that looks like a button. */
+export function ButtonLink({ kind = 'plain', ...props }: LinkProps & { kind?: Kind }) {
+    return <Link {...props} className={`ui-btn ui-btn-${kind}`} />;
+}
+
 interface IconProps {
     /** Read aloud; name the row too ("Edit Jane Doe"). */
     label: string;
