@@ -210,20 +210,34 @@ export interface ReferralsStats {
 }
 
 
+export type BikeHireStatus = 'PENDING' | 'PAID' | 'COLLECTED' | 'RETURNED';
+
 export interface AdminBikeHire {
     id: string;
     registrationId: string;
     bikeType: string;
-    status: 'PENDING' | 'PAID' | 'COLLECTED' | 'RETURNED';
+    status: BikeHireStatus;
     amount: number;
+    /** There is a payment, or a try, to open. */
+    hasPayment: boolean;
     createdAt: string;
     registration: {
         firstName: string;
         lastName: string;
-        email: string;
-        phoneNumber: string;
-        type: string;
+        email: string | null;
+        phoneNumber: string | null;
+        bibNumber: string | null;
+        /** The rider's own: a paid hire can belong to an entry that is not paid or was cancelled. */
+        status: string;
     };
+}
+
+/** GET /admin/bike-hires */
+export interface BikeHireList {
+    hires: AdminBikeHire[];
+    pagination: Pagination;
+    /** Hires per status, whatever the tab. */
+    counts: Record<string, number>;
 }
 
 export interface AdminFeedbackEntry {

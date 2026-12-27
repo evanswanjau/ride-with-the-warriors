@@ -7,7 +7,7 @@
  */
 import type { AdminUser, PricingCategory } from '../../../types';
 import type {
-    AdminAccount, AdminBikeHire, AdminInviteRow, AdminEvent, AdminFeedbackEntry, AdminRaffleTicket, AdminReferral, DonationList, PaymentList, RaffleList,
+    AdminAccount, AdminBikeHire, BikeHireList, AdminInviteRow, AdminEvent, AdminFeedbackEntry, AdminRaffleTicket, AdminReferral, DonationList, PaymentList, RaffleList,
     AdminRegistration, BulkSendPayload, CheckInItem, LatestItem, CheckInMarks, CheckInRider, RegistrationHistory, RegistrationList, OptionCounts, RiderDetail, RiderDetailsEdit, EventChanges, EventWindow, CommsPreview, DashboardData, Pagination, ReferralsStats, SmsBalance, SummaryStats,
 } from '../../../adminTypes';
 import { requestBlob, requestJson, send, type Query } from './http';
@@ -110,7 +110,8 @@ export const adminApi = {
     },
 
     bikeHires: {
-        list: (year: Year) => requestJson<AdminBikeHire[]>('/admin/bike-hires', { query: { year } }),
+        list: (query: Query) => requestJson<BikeHireList>('/admin/bike-hires', { query }),
+        /** Check-in's mark for the bike follows the status. */
         setStatus: (id: string, status: AdminBikeHire['status']) =>
             requestJson<AdminBikeHire>(`/admin/bike-hires/${encodeURIComponent(id)}/status`, { method: 'POST', body: { status } }),
     },

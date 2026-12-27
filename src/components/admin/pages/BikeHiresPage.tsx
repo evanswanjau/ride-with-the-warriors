@@ -1,115 +1,170 @@
-import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { useLoad } from '../hooks/useLoad';
+import { useCallback, useState } from 'react';
+import { LuBike, LuCircleCheck, LuEye, LuPencil, LuRefreshCw, LuUndo2 } from 'react-icons/lu';
+import { Link, useLocation } from 'react-router-dom';
+import type { AdminBikeHire, BikeHireStatus } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
 import { errorMessage } from '../api/http';
-import type { AdminBikeHire as BikeHire } from '../../../adminTypes';
-import { useAdminShell } from '../useAdminShell';
-import { LuRefreshCw } from 'react-icons/lu';
-import { FilterBar, SearchFilter, SelectFilter } from '../ui/Filters';
-import { EmptyState, ErrorBanner, LoadingOverlay, TableHead } from '../ui/Feedback';
-import { statusLabel } from '../ui/format';
+import { useLoad } from '../hooks/useLoad';
+import { useUrlFilters } from '../hooks/useUrlFilters';
+import { inYear, searchLink } from '../links';
+import { hasRole } from '../roles';
+import BackLink from '../ui/BackLink';
+import { Button, IconButton, IconLink } from '../ui/Button';
+import { ErrorBanner, TableMessage } from '../ui/Feedback';
+import { dayTime, kes } from '../ui/format';
+import Notice from '../ui/Notice';
 import PageHeader from '../ui/PageHeader';
 import Pagination from '../ui/Pagination';
-import { StatusSelect } from '../ui/StatusPill';
+import SearchBox from '../ui/SearchBox';
+import { StatusPill } from '../ui/StatusPill';
+import Tabs from '../ui/Tabs';
+import { useAdminShell } from '../useAdminShell';
+import { ChangeHireWindow, HandOverUnpaidWindow, MarkHirePaidWindow } from './BikeHireWindows';
+import { HIRE_WORDS } from './bikeHireWords';
+import { pageNumber } from './moneyFilters';
+import { fullName } from './registrationFields';
+import { HAS_PLACE } from './registrationFilters';
 
-const STATUSES: BikeHire['status'][] = ['PENDING', 'PAID', 'COLLECTED', 'RETURNED'];
+const LIMIT = 25;
+const COLUMNS = 7;
+const TABS: { value: BikeHireStatus | ''; label: string }[] = [
+    { value: '', label: 'All' },
+    { value: 'PENDING', label: 'Not paid' },
+    { value: 'PAID', label: 'Paid, to hand over' },
+    { value: 'COLLECTED', label: 'Collected, to come back' },
+    { value: 'RETURNED', label: 'Returned' },
+];
 
-const BikeHiresPage = () => {
-    const { year } = useAdminShell();
-    const list = useLoad(() => adminApi.bikeHires.list(year), String(year), 'Failed to fetch bike hires');
-    // Status changes made here, shown until the next reload.
-    const [changed, setChanged] = useState<Record<string, BikeHire['status']>>({});
-    const [actionError, setActionError] = useState<string | null>(null);
-    const [params] = useSearchParams();
-    const [searchTerm, setSearchTerm] = useState(params.get('search') ?? '');
-    const [statusFilter, setStatusFilter] = useState('ALL');
-    const [hiresPage, setHiresPage] = useState(1);
-    const HIRES_LIMIT = 10;
-    const hires = (list.data ?? []).map(h => (changed[h.id] ? { ...h, status: changed[h.id] } : h));
-    const loading = list.loading;
-    const error = actionError ?? list.error;
+type Acting = { kind: 'paid' | 'unpaidRider' | 'change'; hire: AdminBikeHire };
 
-    const fetchHires = () => {
-        setActionError(null);
-        setChanged({});
-        list.reload();
-    };
+export default function BikeHiresPage() {
+    const { admin, year } = useAdminShell();
+    const canChange = hasRole(admin, 'admin');
+    const url = useUrlFilters();
+    const here = useLocation();
+    const state = { back: { to: `/admin/bike-hires${here.search}`, label: 'bike hires', state: here.state } };
+    const [acting, setActing] = useState<Acting | null>(null);
+    /** The hire being saved from its row. */
+    const [saving, setSaving] = useState<string | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    const [notice, setNotice] = useState<string | null>(null);
+    const closeNotice = useCallback(() => setNotice(null), []);
 
-    const updateStatus = async (id: string, status: BikeHire['status']) => {
+    const status = url.get('status').toUpperCase();
+    const page = pageNumber(url);
+    const query = { year, search: url.get('search').trim(), status, page, limit: LIMIT };
+    const list = useLoad(() => adminApi.bikeHires.list(query), JSON.stringify(query), 'Failed to load the bike hires');
+
+    const hires = list.data?.hires ?? [];
+    const counts = list.data?.counts;
+    const total = list.data?.pagination.total ?? 0;
+    const close = () => setActing(null);
+    const done = (message: string) => { close(); setNotice(message); list.reload(); };
+
+    /** Handing over and taking back happen at the desk, so they save at once; "Change status" puts a mistake right. */
+    const move = async (hire: AdminBikeHire, to: BikeHireStatus, message: string) => {
+        setSaving(hire.id);
+        setError(null);
         try {
-            await adminApi.bikeHires.setStatus(id, status);
-            setChanged(c => ({ ...c, [id]: status }));
-        } catch (error) {
-            setActionError(errorMessage(error, 'Failed to update bike hire'));
+            await adminApi.bikeHires.setStatus(hire.id, to);
+            done(message);
+        } catch (e) {
+            setError(errorMessage(e, 'Could not save. Please try again.'));
+        } finally {
+            setSaving(null);
         }
     };
 
-    const filteredHires = hires.filter(h => {
-        const matchesSearch =
-            h.registration.firstName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            h.registration.lastName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            h.registrationId.toLowerCase().includes(searchTerm.toLowerCase());
-        const matchesStatus = statusFilter === 'ALL' || h.status === statusFilter;
-        return matchesSearch && matchesStatus;
-    });
+    const nextStep = (h: AdminBikeHire) => {
+        const name = fullName(h.registration);
+        // While the list reloads its rows may move, so a second click must not land on another rider.
+        const disabled = saving !== null || list.loading;
+        if (h.status === 'PENDING') return <Button disabled={disabled} aria-label={`Mark the hire of ${name} paid`} onClick={() => setActing({ kind: 'paid', hire: h })}><LuCircleCheck aria-hidden /> Mark paid</Button>;
+        if (h.status === 'PAID') {
+            const handOver = () => (HAS_PLACE.includes(h.registration.status) ? move(h, 'COLLECTED', `Bike handed over to ${name}.`) : setActing({ kind: 'unpaidRider', hire: h }));
+            return <Button disabled={disabled} aria-label={`Hand over the bike to ${name}`} onClick={handOver}><LuBike aria-hidden /> {saving === h.id ? 'Saving…' : 'Hand over'}</Button>;
+        }
+        if (h.status === 'COLLECTED') return <Button disabled={disabled} aria-label={`Bike of ${name} returned`} onClick={() => move(h, 'RETURNED', `Bike of ${name} returned.`)}><LuUndo2 aria-hidden /> {saving === h.id ? 'Saving…' : 'Returned'}</Button>;
+        return null;
+    };
 
     return (
         <>
-            {error && <ErrorBanner message={error} onAction={fetchHires} />}
-            <PageHeader title="Bike Hires" actions={
-                <button className="ad-btn" onClick={fetchHires} disabled={loading}><LuRefreshCw className={loading ? 'ad-spinning' : undefined} /> Refresh</button>
-            } />
+            {list.error && <ErrorBanner message={list.error} onAction={list.reload} />}
+            {error && <ErrorBanner message={error} actionLabel="Close" onAction={() => setError(null)} />}
+            <BackLink />
+            <PageHeader title="Bike hires" actions={<Button disabled={list.loading} onClick={list.reload}><LuRefreshCw aria-hidden /> Refresh</Button>} />
 
-            <div className="ad-panel">
-                <FilterBar>
-                    <SearchFilter value={searchTerm} onChange={v => { setSearchTerm(v); setHiresPage(1); }} placeholder="Name or registration ID…" />
-                    <SelectFilter label="Status" value={statusFilter} onChange={v => { setStatusFilter(v); setHiresPage(1); }}
-                        options={[['ALL', 'All'], ...STATUSES.map(s => [s, statusLabel(s)] as const)]} />
-                </FilterBar>
-
-                <div className="ad-panel-rel">
-                    {loading && <LoadingOverlay />}
-                    {filteredHires.length === 0 ? <EmptyState>{loading ? 'Loading…' : 'No bike hire requests found.'}</EmptyState> : (
-                        <>
-                        <div className="ad-table-wrap">
-                            <table className="ad-table">
-                                <TableHead columns={['Rider', 'Contact', 'Registration', 'Amount', 'Status', '']} />
-                                <tbody>
-                                    {filteredHires.slice((hiresPage - 1) * HIRES_LIMIT, hiresPage * HIRES_LIMIT).map((hire) => (
-                                        <tr key={hire.id} className="ad-tr">
-                                            <td className="ad-td">
-                                                <div className="ad-strong">{hire.registration.firstName} {hire.registration.lastName}</div>
-                                                <div className="ad-sub">{statusLabel(hire.registration.type)}</div>
-                                            </td>
-                                            <td className="ad-td">
-                                                <div className="ad-nowrap">{hire.registration.phoneNumber}</div>
-                                                <div className="ad-sub">{hire.registration.email}</div>
-                                            </td>
-                                            <td className="ad-td ad-mono">
-                                                {hire.registrationId}
-                                            </td>
-                                            <td className="ad-td ad-strong ad-nowrap">
-                                                KES {(hire.amount || 0).toLocaleString()}
-                                            </td>
-                                            <td className="ad-td">
-                                                <StatusSelect value={hire.status} options={STATUSES} color={hire.status === 'PENDING' ? 'var(--ad-accent)' : 'var(--ad-pl)'} onChange={s => updateStatus(hire.id, s as BikeHire['status'])} />
-                                            </td>
-                                            <td className="ad-td" style={{ textAlign: 'right' }}>
-                                                <a href={`${import.meta.env.BASE_URL}profile/${hire.registrationId}`} target="_blank" rel="noreferrer" className="ad-link">View</a>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                        <Pagination page={hiresPage} pages={Math.max(1, Math.ceil(filteredHires.length / HIRES_LIMIT))} total={filteredHires.length} limit={HIRES_LIMIT} onPage={setHiresPage} />
-                        </>
-                    )}
+            <div className="ov-panel">
+                <Tabs label="Status" value={status} onPick={v => url.set({ status: v })} tabs={TABS.map(t => ({
+                    ...t, count: counts && (t.value ? counts[t.value] ?? 0 : Object.values(counts).reduce((n, c) => n + c, 0)),
+                }))} />
+                <div className="ui-tools rg-tools">
+                    <SearchBox value={url.get('search')} onSearch={search => url.set({ search })} placeholder="Search name, phone, bib or team" />
+                    {url.get('search') && <button type="button" className="ui-clear" onClick={() => url.set({ search: '' })}>Clear all</button>}
                 </div>
+                <div className="rg-sum">
+                    <p aria-live="polite">{list.data && <span><b>{total.toLocaleString()}</b> {total === 1 ? 'bike hire' : 'bike hires'}</span>}</p>
+                </div>
+                <div className={`rg-list${list.loading ? ' is-loading' : ''}`} aria-busy={list.loading}>
+                    <table className="ad-table mn-table">
+                        <thead>
+                            <tr>
+                                <th className="ad-th">Rider</th>
+                                <th className="ad-th">Bib</th>
+                                <th className="ad-th mn-mail">Email</th>
+                                <th className="ad-th mn-amount">Amount</th>
+                                <th className="ad-th">Status</th>
+                                <th className="ad-th">Asked for</th>
+                                <th className="ad-th" aria-label="Actions" />
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {hires.length === 0 && (
+                                <TableMessage colSpan={COLUMNS}>
+                                    {list.error ? 'The list could not be loaded.' : list.loading || !list.data ? 'Loading…' : 'No bike hires match. Try another tab or spelling.'}
+                                </TableMessage>
+                            )}
+                            {hires.map(h => {
+                                const r = h.registration;
+                                const name = fullName(r);
+                                const riderPage = inYear(`/admin/registrations/${h.registrationId}`, year);
+                                return (
+                                    <tr key={h.id} className="ad-tr">
+                                        <td className="ad-td mn-who">
+                                            <Link className="mn-name" title={name} to={riderPage} state={state}>{name}</Link>
+                                            {r.phoneNumber && <a className="mn-sub" href={`tel:${r.phoneNumber}`}>{r.phoneNumber}</a>}
+                                        </td>
+                                        <td className="ad-td mn-for">{r.bibNumber ? <Link className="mn-link" to={searchLink('bibs', r.bibNumber, year)} state={state}>{r.bibNumber}</Link> : 'No bib yet'}</td>
+                                        <td className="ad-td mn-mail" title={r.email ?? undefined}>{r.email && <a className="mn-link" href={`mailto:${r.email}`}>{r.email}</a>}</td>
+                                        <td className="ad-td mn-amount">{h.hasPayment ? <Link className="mn-link" title="See the payment" to={`${searchLink('payments', h.registrationId, year)}&purpose=bike`} state={state}>{kes(h.amount)}</Link> : kes(h.amount)}</td>
+                                        <td className="ad-td mn-status">
+                                            <StatusPill status={h.status} word={HIRE_WORDS[h.status]} />
+                                            {!HAS_PLACE.includes(r.status) && <span className="mn-sub">{r.status === 'CANCELLED' ? 'Entry cancelled' : 'Entry not paid'}</span>}
+                                        </td>
+                                        <td className="ad-td mn-date">{dayTime(h.createdAt)}</td>
+                                        <td className="ad-td mn-acts">
+                                            <span className="bh-acts">
+                                                {canChange && nextStep(h)}
+                                                <span className="ui-icons">
+                                                    <IconLink label={`View ${name}`} tip="View rider" to={riderPage} state={state}><LuEye aria-hidden /></IconLink>
+                                                    {canChange && <IconButton label={`Change the hire status of ${name}`} tip="Change status" onClick={() => setActing({ kind: 'change', hire: h })}><LuPencil aria-hidden /></IconButton>}
+                                                </span>
+                                            </span>
+                                        </td>
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    </table>
+                </div>
+                <Pagination page={page} pages={list.data?.pagination.pages ?? 1} total={total} limit={LIMIT} onPage={p => url.set({ page: p > 1 ? String(p) : '' })} />
             </div>
+
+            {acting?.kind === 'paid' && <MarkHirePaidWindow hire={acting.hire} onClose={close} onDone={done} />}
+            {acting?.kind === 'unpaidRider' && <HandOverUnpaidWindow hire={acting.hire} onClose={close} onDone={done} />}
+            {acting?.kind === 'change' && <ChangeHireWindow hire={acting.hire} onClose={close} onDone={done} />}
+            <Notice message={notice} onClose={closeNotice} />
         </>
     );
-};
-
-export default BikeHiresPage;
+}

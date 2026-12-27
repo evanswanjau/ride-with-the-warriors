@@ -118,6 +118,8 @@
 .mn-table td.mn-amount { font-weight: 600; color: var(--ad-t1); }
 .mn-table .mn-acts { text-align: right; }
 .mn-left { color: var(--ad-t2); }
+.bh-acts { display: inline-flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.bh-acts .ui-btn { height: 36px; min-width: 124px; padding: 0 12px; }
 .mn-left b { font-weight: 600; color: var(--ad-t1); }
 
 /* ── One rider: a page of its own ───────────────────────────────────── */
@@ -250,6 +252,9 @@
     .mn-table .mn-mail, .mn-table .mn-acts:empty { display: none; }
     .mn-table .mn-acts .ui-icon { width: 44px; height: 44px; }
     .mn-table .mn-acts .ui-icons { margin: 0 -8px -4px 0; }
+    .bh-acts { display: flex; margin-top: 4px; }
+    .bh-acts .ui-btn { flex: 1; height: 48px; }
+    .mn-table .bh-acts .ui-icons { margin-bottom: 0; }
     .rd-actions .ui-btn { flex: 1 1 40%; }
 
     .an .recharts-bar-rectangle path { stroke-width: 0; }
