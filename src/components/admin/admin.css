@@ -3,12 +3,12 @@
  * docs/redesign-2027/mockups/admin27.mjs). One text font, thin lines, no decoration.
  * Colours come only from the --ad-* variables below, so light and dark stay in step.
  */
-/* Inter, self-hosted latin subset (SIL Open Font License, assets/fonts/OFL-inter.txt). Admin only. */
-@font-face { font-family: 'Inter'; font-weight: 400; font-display: swap; src: url('../../assets/fonts/inter-400.woff2') format('woff2'); }
-@font-face { font-family: 'Inter'; font-weight: 600; font-display: swap; src: url('../../assets/fonts/inter-600.woff2') format('woff2'); }
+/* IBM Plex Sans, self-hosted latin subset (SIL Open Font License, assets/fonts/OFL-ibm-plex-sans.txt). Admin only. */
+@font-face { font-family: 'IBM Plex Sans'; font-weight: 400; font-display: swap; src: url('../../assets/fonts/ibm-plex-sans-400.woff2') format('woff2'); }
+@font-face { font-family: 'IBM Plex Sans'; font-weight: 600; font-display: swap; src: url('../../assets/fonts/ibm-plex-sans-600.woff2') format('woff2'); }
 
 .ad-root, .al-root {
-    --font-sans: 'Inter', system-ui, sans-serif;
+    --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
     --ad-bg: #f6f7f4;
     --ad-surface: #ffffff;
     --ad-raised: #f0f3ec;
