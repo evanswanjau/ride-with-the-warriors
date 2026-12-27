@@ -12,7 +12,7 @@ describe('RouteLine', () => {
         expect(paths[1]).toContain('d="M0 0 L10 10"');
         expect(paths[0]).toContain('stroke="var(--color-ink)"');
         expect(paths[0]).toContain('stroke-width="13"');
-        expect(paths[1]).toContain('stroke="var(--color-road)"');
+        expect(paths[1]).toContain('stroke="var(--color-logo-light)"');
         expect(paths[1]).toContain('stroke-width="7"');
         for (const p of paths) expect(p).toContain('stroke-linecap="round"');
     });
@@ -33,9 +33,9 @@ describe('RouteLine', () => {
 });
 
 describe('Pin, MapTag, MiniRoute', () => {
-    it('Pin is logo green with an ink ring, finish green when finish', () => {
+    it('Pin is the lighter logo green with an ink ring, finish green when finish', () => {
         const p = renderToStaticMarkup(<svg><Pin x={5} y={6} /></svg>);
-        expect(p).toMatch(/<circle[^>]*class="k-pin"[^>]*cx="5"[^>]*cy="6"[^>]*r="12"[^>]*fill="var\(--color-road\)"[^>]*stroke="var\(--color-ink\)"/);
+        expect(p).toMatch(/<circle[^>]*class="k-pin"[^>]*cx="5"[^>]*cy="6"[^>]*r="12"[^>]*fill="var\(--color-logo-light\)"[^>]*stroke="var\(--color-ink\)"/);
         expect(renderToStaticMarkup(<svg><Pin x={0} y={0} finish /></svg>)).toContain('fill="var(--color-finish)"');
     });
 
