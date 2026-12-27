@@ -1,27 +1,33 @@
-import type { ReactNode } from 'react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { LuArrowLeft, LuMoon, LuSun } from 'react-icons/lu';
 import logo from '../../assets/logos/web/logo_white.webp';
+import { Button } from './ui/Button';
 import './admin.css';
+import './ui/ui.css';
 import './AdminLogin.css';
 
-/** The admin sign-in frame: back link, theme toggle, emblem, and one card. */
-export default function AdminAuthShell({ onBack, children }: { onBack: () => void; children: ReactNode }) {
-    const [dm, setDm] = useState(() => localStorage.getItem('adminTheme') === 'dark');
+/** The admin sign-in frame: back link, theme button, emblem, and one card with its title. */
+export default function AdminAuthShell({ onBack, title, sub, children }: { onBack: () => void; title: string; sub: ReactNode; children: ReactNode }) {
+    const [dark, setDark] = useState(() => localStorage.getItem('adminTheme') === 'dark');
     const toggleTheme = () => {
-        localStorage.setItem('adminTheme', dm ? 'light' : 'dark');
-        setDm(!dm);
+        localStorage.setItem('adminTheme', dark ? 'light' : 'dark');
+        setDark(!dark);
     };
+    const theme = dark ? 'Light theme' : 'Dark theme';
 
     return (
-        <div className={`al-root ${dm ? 'dark' : 'light'}`}>
+        <div className={`al-root ${dark ? 'dark' : 'light'}`}>
             <div className="al-topbar">
-                <button className="ad-hbtn ad-hbtn-ghost" onClick={onBack}><LuArrowLeft /> Back to Home</button>
-                <button className="ad-hbtn ad-hbtn-icon" onClick={toggleTheme} title="Toggle theme" aria-label="Toggle theme">{dm ? <LuSun /> : <LuMoon />}</button>
+                <Button onClick={onBack}><LuArrowLeft aria-hidden /> Back to the website</Button>
+                <Button onClick={toggleTheme} title={theme} aria-label={theme}>{dark ? <LuSun aria-hidden /> : <LuMoon aria-hidden />}</Button>
             </div>
             <main className="al-main">
                 <div className="al-brand"><img src={logo} alt="" /> Ride With The Warriors</div>
-                {children}
+                <div className="al-card">
+                    <h1>{title}</h1>
+                    <p>{sub}</p>
+                    {children}
+                </div>
                 <p className="al-footnote">Sign-ins are logged.</p>
             </main>
         </div>

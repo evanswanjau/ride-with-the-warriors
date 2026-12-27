@@ -1,149 +1,149 @@
-import { useState, type FormEvent } from 'react';
-import type { AdminAccount } from '../../../adminTypes';
+import { useCallback, useState } from 'react';
+import { LuBan, LuCircleCheck, LuCircleX, LuPencil, LuUserPlus } from 'react-icons/lu';
+import type { AdminAccount, AdminInviteRow } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
-import { errorMessage } from '../api/http';
 import { useLoad } from '../hooks/useLoad';
 import { ROLE_LABELS, hasRole, type AdminRole } from '../roles';
-import { useAdminShell } from '../useAdminShell';
-import { EmptyState, ErrorBanner, LoadingOverlay, SuccessBanner, TableHead } from '../ui/Feedback';
+import { Button, IconButton } from '../ui/Button';
+import ConfirmWindow from '../ui/ConfirmWindow';
+import { ErrorBanner, TableMessage } from '../ui/Feedback';
+import { dayTime } from '../ui/format';
+import Notice from '../ui/Notice';
 import PageHeader from '../ui/PageHeader';
-import { formatDate } from '../ui/format';
+import { useAdminShell } from '../useAdminShell';
+import { InviteWindow, RoleWindow } from './AdminWindows';
 
-const ROLES: AdminRole[] = ['viewer', 'admin', 'super_admin'];
-const ADMIN_COLUMNS = ['Name', 'Email', 'Role', 'Last login', 'Status', ''];
-const INVITE_COLUMNS = ['Name', 'Email', 'Role', 'Link expires', ''];
+const roleWord = (role: string) => ROLE_LABELS[role as AdminRole] ?? role;
+
+type Acting = { kind: 'invite' } | { kind: 'role' | 'switch'; account: AdminAccount } | { kind: 'withdraw'; invite: AdminInviteRow };
 
 /** Super admins invite admins, change roles, and disable or re-enable accounts. */
 export default function AdminsPage() {
-    const { admin: me } = useAdminShell();
+    const { admin } = useAdminShell();
+    if (!hasRole(admin, 'super_admin')) return <><PageHeader title="Admins" /><p className="ov-none">Only a super admin can manage admins.</p></>;
+    return <Accounts myId={admin?.id} />;
+}
+
+function Accounts({ myId }: { myId: string | undefined }) {
     const list = useLoad(() => adminApi.admins.list(), 'admins', 'Failed to load admins');
-    const [form, setForm] = useState({ email: '', name: '', role: 'admin' as AdminRole });
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    const [acting, setActing] = useState<Acting | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
-
-    if (!hasRole(me, 'super_admin')) return <EmptyState>Only a super admin can manage admins.</EmptyState>;
-
-    const run = async (action: () => Promise<unknown>, done: string, failure: string) => {
-        setBusy(true);
-        setError(null);
-        setNotice(null);
-        try {
-            await action();
-            setNotice(done);
-            list.reload();
-            return true;
-        } catch (e) {
-            setError(errorMessage(e, failure));
-            return false;
-        } finally {
-            setBusy(false);
-        }
-    };
-
-    const invite = async (e: FormEvent) => {
-        e.preventDefault();
-        const ok = await run(() => adminApi.admins.invite(form), `Invite sent to ${form.email.trim()}. The link works once, for 48 hours.`, 'Could not send the invite');
-        if (ok) setForm({ email: '', name: '', role: 'admin' });
-    };
-
-    const changeRole = (a: AdminAccount, role: AdminRole) => {
-        if (!window.confirm(`Make ${a.name} ${ROLE_LABELS[role].toLowerCase()}?`)) return;
-        run(() => adminApi.admins.update(a.id, { role }), `${a.name} is now ${ROLE_LABELS[role].toLowerCase()}.`, 'Could not change the role');
-    };
-
-    const setDisabled = (a: AdminAccount, disabled: boolean) => {
-        const question = disabled ? `Disable ${a.name}? They are signed out at once and cannot log in.` : `Enable ${a.name} again?`;
-        if (!window.confirm(question)) return;
-        run(() => adminApi.admins.update(a.id, { disabled }), `${a.name} ${disabled ? 'disabled' : 'enabled'}.`, 'Could not change the account');
-    };
+    const closeNotice = useCallback(() => setNotice(null), []);
 
     const admins = list.data?.admins ?? [];
     const invites = list.data?.invites ?? [];
+    const active = admins.filter(a => !a.disabledAt).length;
+    const close = () => setActing(null);
+    const done = (message: string) => { close(); setNotice(message); list.reload(); };
 
     return (
         <>
-            {notice && <SuccessBanner message={notice} onClose={() => setNotice(null)} />}
-            {(error || list.error) && <ErrorBanner message={error ?? list.error ?? ''} onAction={() => { setError(null); list.reload(); }} />}
-            <PageHeader title="Admins" />
+            {list.error && <ErrorBanner message={list.error} onAction={list.reload} />}
+            <PageHeader title="Admins" actions={<Button kind="main" onClick={() => setActing({ kind: 'invite' })}><LuUserPlus aria-hidden /> Invite an admin</Button>} />
 
-            <div className="ad-panel">
-                <div className="ad-panel-head"><div className="ad-panel-title">Invite an admin</div></div>
-                <form className="ad-filters" onSubmit={invite}>
-                    <div className="ad-filter-group" style={{ flex: 1, minWidth: 180 }}>
-                        <label className="ad-filter-label" htmlFor="invite-name">Name</label>
-                        <input id="invite-name" className="ad-input" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} required />
-                    </div>
-                    <div className="ad-filter-group" style={{ flex: 1, minWidth: 220 }}>
-                        <label className="ad-filter-label" htmlFor="invite-email">Email</label>
-                        <input id="invite-email" className="ad-input" type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} required />
-                    </div>
-                    <div className="ad-filter-group">
-                        <label className="ad-filter-label" htmlFor="invite-role">Role</label>
-                        <select id="invite-role" className="ad-select" value={form.role} onChange={e => setForm(f => ({ ...f, role: e.target.value as AdminRole }))}>
-                            {ROLES.map(r => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
-                        </select>
-                    </div>
-                    <button className="ad-btn ad-btn-primary" type="submit" disabled={busy}>Send invite</button>
-                </form>
-                <div className="ad-insight">
-                    Viewer: reads only. Admin: also edits registrations and marks payments. Super admin: also events, admins, deletes and bulk messages.
+            <section className="ov-panel" aria-labelledby="am-list">
+                <div className="ov-head"><h2 id="am-list">Who can sign in</h2>{list.data && <span>{active} active{admins.length > active && `, ${admins.length - active} disabled`}</span>}</div>
+                <div className={`rg-list${list.loading ? ' is-loading' : ''}`} aria-busy={list.loading}>
+                    <table className="ad-table mn-table">
+                        <thead>
+                            <tr>
+                                <th className="ad-th">Name</th>
+                                <th className="ad-th">Email</th>
+                                <th className="ad-th">Role</th>
+                                <th className="ad-th">Last signed in</th>
+                                <th className="ad-th">Status</th>
+                                <th className="ad-th" aria-label="Actions" />
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {admins.length === 0 && <TableMessage colSpan={6}>{list.error ? 'The list could not be loaded.' : 'Loading…'}</TableMessage>}
+                            {admins.map(a => (
+                                <tr key={a.id} className="ad-tr">
+                                    <td className="ad-td mn-who" title={a.name}>{a.disabledAt ? <span className="mn-name am-off">{a.name}</span> : <button type="button" className="mn-name" onClick={() => setActing({ kind: 'role', account: a })}>{a.name}{a.id === myId && ' (you)'}</button>}</td>
+                                    <td className="ad-td mn-for" title={a.email}><a className="mn-link" href={`mailto:${a.email}`}>{a.email}</a></td>
+                                    <td className="ad-td mn-code">{roleWord(a.role)}</td>
+                                    <td className="ad-td mn-date">{a.lastLogin ? dayTime(a.lastLogin) : 'Never'}</td>
+                                    <td className="ad-td mn-status"><span className={a.disabledAt ? 'ad-badge' : 'ad-badge ad-badge-paid'}>{a.disabledAt ? 'Disabled' : 'Active'}</span></td>
+                                    <td className="ad-td mn-acts">
+                                        <span className="ui-icons">
+                                            {!a.disabledAt && <IconButton label={`Change the role of ${a.name}`} tip="Change role" onClick={() => setActing({ kind: 'role', account: a })}><LuPencil aria-hidden /></IconButton>}
+                                            {a.disabledAt
+                                                ? <IconButton label={`Enable ${a.name}`} tip="Enable" onClick={() => setActing({ kind: 'switch', account: a })}><LuCircleCheck aria-hidden /></IconButton>
+                                                : <IconButton label={`Disable ${a.name}`} tip="Disable" danger onClick={() => setActing({ kind: 'switch', account: a })}><LuBan aria-hidden /></IconButton>}
+                                        </span>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
                 </div>
-            </div>
-
-            <div className="ad-panel">
-                <div className="ad-panel-head"><div className="ad-panel-title">Admins</div></div>
-                <div className="ad-panel-rel">
-                    {list.loading && <LoadingOverlay />}
-                    <div className="ad-table-wrap">
-                        <table className="ad-table">
-                            <TableHead columns={ADMIN_COLUMNS} />
-                            <tbody>
-                                {admins.map(a => (
-                                    <tr key={a.id} className="ad-tr" style={a.disabledAt ? { opacity: 0.55 } : undefined}>
-                                        <td className="ad-td">{a.name}{a.id === me?.id ? ' (you)' : ''}</td>
-                                        <td className="ad-td">{a.email}</td>
-                                        <td className="ad-td">
-                                            <select className="ad-status-select" aria-label={`Role of ${a.name}`} value={a.role} disabled={busy || !!a.disabledAt} onChange={e => changeRole(a, e.target.value as AdminRole)}>
-                                                {ROLES.map(r => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
-                                            </select>
-                                        </td>
-                                        <td className="ad-td ad-mono">{a.lastLogin ? formatDate(a.lastLogin) : 'Never'}</td>
-                                        <td className="ad-td"><span className={`ad-badge ad-badge-${a.disabledAt ? 'cancelled' : 'paid'}`}>{a.disabledAt ? 'Disabled' : 'Active'}</span></td>
-                                        <td className="ad-td" style={{ textAlign: 'right' }}>
-                                            <button className="ad-page-btn" disabled={busy} onClick={() => setDisabled(a, !a.disabledAt)}>{a.disabledAt ? 'Enable' : 'Disable'}</button>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
+            </section>
 
             {invites.length > 0 && (
-                <div className="ad-panel">
-                    <div className="ad-panel-head"><div className="ad-panel-title">Waiting invites</div></div>
-                    <div className="ad-table-wrap">
-                        <table className="ad-table">
-                            <TableHead columns={INVITE_COLUMNS} />
+                <section className="ov-panel" aria-labelledby="am-waiting">
+                    <div className="ov-head"><h2 id="am-waiting">Waiting invites</h2><span>Invite the same email again to send a new link</span></div>
+                    <div className="rg-list">
+                        <table className="ad-table mn-table">
+                            <thead>
+                                <tr>
+                                    <th className="ad-th">Name</th>
+                                    <th className="ad-th">Email</th>
+                                    <th className="ad-th">Role</th>
+                                    <th className="ad-th">Link works until</th>
+                                    <th className="ad-th" aria-label="Actions" />
+                                </tr>
+                            </thead>
                             <tbody>
                                 {invites.map(i => (
                                     <tr key={i.id} className="ad-tr">
-                                        <td className="ad-td">{i.name}</td>
-                                        <td className="ad-td">{i.email}</td>
-                                        <td className="ad-td">{ROLE_LABELS[i.role as AdminRole] ?? i.role}</td>
-                                        <td className="ad-td ad-mono">{formatDate(i.expiresAt)}</td>
-                                        <td className="ad-td" style={{ textAlign: 'right' }}>
-                                            <button className="ad-page-btn" disabled={busy} onClick={() => run(() => adminApi.admins.revokeInvite(i.id), `Invite to ${i.email} withdrawn.`, 'Could not withdraw the invite')}>Withdraw</button>
-                                        </td>
+                                        <td className="ad-td mn-who" title={i.name}><span className="mn-name am-off">{i.name}</span></td>
+                                        <td className="ad-td mn-for" title={i.email}><a className="mn-link" href={`mailto:${i.email}`}>{i.email}</a></td>
+                                        <td className="ad-td mn-code">{roleWord(i.role)}</td>
+                                        <td className="ad-td mn-date">{dayTime(i.expiresAt)}</td>
+                                        <td className="ad-td mn-acts"><span className="ui-icons"><IconButton label={`Withdraw the invite to ${i.email}`} tip="Withdraw" danger onClick={() => setActing({ kind: 'withdraw', invite: i })}><LuCircleX aria-hidden /></IconButton></span></td>
                                     </tr>
                                 ))}
                             </tbody>
                         </table>
                     </div>
-                </div>
+                </section>
             )}
+
+            {acting?.kind === 'invite' && <InviteWindow onClose={close} onDone={done} />}
+            {acting?.kind === 'role' && <RoleWindow account={acting.account} you={acting.account.id === myId} onClose={close} onDone={done} />}
+            {acting?.kind === 'switch' && <SwitchWindow account={acting.account} you={acting.account.id === myId} onClose={close} onDone={done} />}
+            {acting?.kind === 'withdraw' && (
+                <ConfirmWindow
+                    danger
+                    title="Withdraw this invite?"
+                    body="The link in their email stops working straight away."
+                    names={[{ name: acting.invite.name, note: roleWord(acting.invite.role) }]}
+                    confirmLabel="Withdraw invite"
+                    keepLabel="Keep it"
+                    onConfirm={() => adminApi.admins.revokeInvite(acting.invite.id)}
+                    onDone={() => done(`Invite to ${acting.invite.email} withdrawn.`)}
+                    onClose={close}
+                />
+            )}
+            <Notice message={notice} onClose={closeNotice} />
         </>
+    );
+}
+
+/** Disables an account, or brings it back. */
+function SwitchWindow({ account: a, you, onClose, onDone }: { account: AdminAccount; you: boolean; onClose: () => void; onDone: (message: string) => void }) {
+    const off = !!a.disabledAt;
+    return (
+        <ConfirmWindow
+            danger={!off}
+            title={off ? `Enable ${a.name}?` : `Disable ${a.name}?`}
+            body={off ? 'They can sign in again with their old password.' : `${you ? 'This is your own account. You' : 'They'} are signed out at once and cannot sign in until a super admin enables the account again.`}
+            names={[{ name: a.name, note: roleWord(a.role) }]}
+            confirmLabel={off ? 'Enable' : 'Disable'}
+            keepLabel="Leave it"
+            onConfirm={() => adminApi.admins.update(a.id, { disabled: !off })}
+            onDone={() => onDone(`${a.name} ${off ? 'enabled' : 'disabled'}.`)}
+            onClose={onClose}
+        />
     );
 }

@@ -1,94 +1,49 @@
-import { useState } from 'react';
-import { LuCircleAlert, LuEye, LuEyeOff } from 'react-icons/lu';
-import { adminApi } from './api/adminApi';
-import { errorMessage } from './api/http';
+import { useState, type FormEvent } from 'react';
 import type { AdminUser } from '../../types';
 import AdminAuthShell from './AdminAuthShell';
+import { adminApi } from './api/adminApi';
+import { errorMessage } from './api/http';
+import { Button } from './ui/Button';
+import { ErrorBanner } from './ui/Feedback';
+import { TextField } from './ui/Field';
+import PasswordField from './ui/PasswordField';
 
 interface AdminLoginProps {
     onLogin: (token: string, admin: AdminUser) => void;
     onBack: () => void;
 }
 
-const AdminLogin = ({ onLogin, onBack }: AdminLoginProps) => {
+export default function AdminLogin({ onLogin, onBack }: AdminLoginProps) {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-    const [showPassword, setShowPassword] = useState(false);
-    const [loading, setLoading] = useState(false);
+    const [tried, setTried] = useState(false);
+    const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    const handleSubmit = async (e: React.FormEvent) => {
+    const submit = async (e: FormEvent) => {
         e.preventDefault();
-        if (!email || !password) { setError('Please enter both email and password'); return; }
-        setLoading(true);
+        setTried(true);
         setError(null);
+        if (!email.trim() || !password) return;
+        setBusy(true);
         try {
-            const { token, admin } = await adminApi.auth.login(email, password);
+            const { token, admin } = await adminApi.auth.login(email.trim(), password);
             onLogin(token, admin);
         } catch (err) {
-            setError(errorMessage(err, 'An error occurred during login'));
+            setError(errorMessage(err, 'You could not be signed in. Please try again.'));
         } finally {
-            setLoading(false);
+            setBusy(false);
         }
     };
 
     return (
-        <AdminAuthShell onBack={onBack}>
-        {/* Form card */}
-        <div className="al-card">
-            <h1 className="al-card-title">Admin sign in</h1>
-            <p className="al-card-sub">For event staff only.</p>
-
-            <form onSubmit={handleSubmit}>
-                <div className="al-field">
-                    <label className="al-label" htmlFor="al-email">Email</label>
-                    <input
-                        id="al-email"
-                        className="ad-input"
-                        type="email"
-                        value={email}
-                        onChange={e => setEmail(e.target.value)}
-                        placeholder="Enter email address"
-                        autoFocus
-                        autoComplete="email"
-                    />
-                </div>
-
-                <div className="al-field">
-                    <label className="al-label" htmlFor="al-password">Password</label>
-                    <div className="al-pass-wrap">
-                        <input
-                            id="al-password"
-                            className="ad-input"
-                            type={showPassword ? 'text' : 'password'}
-                            value={password}
-                            onChange={e => setPassword(e.target.value)}
-                            placeholder="••••••••"
-                            autoComplete="current-password"
-                        />
-                        <button
-                            type="button"
-                            className="al-pass-toggle"
-                            onClick={() => setShowPassword(!showPassword)}
-                            title={showPassword ? 'Hide password' : 'Show password'}
-                        >
-                            {showPassword ? <LuEyeOff /> : <LuEye />}
-                        </button>
-                    </div>
-                </div>
-
-                {error && (
-                    <div className="ad-error" role="alert">
-                        <LuCircleAlert />
-                        <span>{error}</span>
-                    </div>
-                )}
-
-                <button type="submit" className="ad-btn ad-btn-primary ad-btn-full" disabled={loading}>{loading ? 'Signing in…' : 'Sign in'}</button>
+        <AdminAuthShell onBack={onBack} title="Admin sign in" sub="For event staff only.">
+            <form className="al-form" onSubmit={submit} noValidate>
+                <TextField label="Email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="Enter email address" autoComplete="email" autoFocus error={tried && !email.trim() ? 'Write your email.' : null} />
+                <PasswordField label="Password" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" autoComplete="current-password" error={tried && !password ? 'Write your password.' : null} />
+                {error && <div role="alert"><ErrorBanner message={error} /></div>}
+                <Button kind="main" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</Button>
             </form>
-        </div>
         </AdminAuthShell>
     );
-};
-
-export default AdminLogin;
+}

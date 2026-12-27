@@ -116,6 +116,7 @@
 .mn-sub { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 13px; line-height: 1.35; color: var(--ad-t3); text-decoration: none; }
 .mn-table .mn-status .mn-sub { max-width: 240px; margin-top: 2px; white-space: normal; }
 .mn-table .mn-amount { padding-right: 32px; text-align: right; }
+.mn-amount .mn-sub { font-weight: 400; }
 .mn-table td.mn-amount { font-weight: 600; color: var(--ad-t1); }
 .mn-table .mn-acts { text-align: right; }
 .mn-left { color: var(--ad-t2); }
@@ -127,6 +128,34 @@
 .mn-table .rf-contact { max-width: 230px; overflow: hidden; text-overflow: ellipsis; }
 .rf-name { cursor: inherit; }
 .rf-name:hover { text-decoration: none; }
+
+/* ── Events, Pricing and Admins ─────────────────────────────────────── */
+.ev-parts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.ev-parts li { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 10px; padding: 16px; border: 1px solid var(--ui-line); border-radius: 10px; }
+.ev-parts h3 { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 14px; font-weight: 600; }
+.ev-parts h3 svg { font-size: 18px; color: var(--ad-pl); }
+.ev-parts p { display: grid; gap: 2px; margin: 0; }
+.ev-parts b { font-size: 22px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; color: var(--ad-t2); }
+.ev-parts .is-open { color: var(--ad-pl); }
+.ev-parts small { font-size: 13px; color: var(--ad-t3); }
+.ev-parts .ad-link { justify-self: start; }
+.ev-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 16px; }
+.ev-form > :is(.is-wide, .ad-error, .ui-win-end) { grid-column: 1 / -1; }
+.ev-phone { display: none; }
+.pr-colour { display: inline-block; width: 14px; height: 14px; margin-right: 10px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(127, 140, 130, 0.5); vertical-align: -2px; }
+.pr-table { table-layout: fixed; }
+.pr-table .ad-th:nth-child(1) { width: 24%; }
+.pr-table .ad-th:nth-child(6) { width: 50px; }
+.pr-table .pr-notes { white-space: normal; }
+.am-off, .am-off:hover { cursor: inherit; text-decoration: none; }
+.am-roles { display: grid; gap: 8px; }
+.am-roles label { position: relative; display: grid; gap: 2px; padding: 11px 14px; border: 1px solid var(--ui-line); border-radius: 10px; background: var(--ad-surface); cursor: pointer; }
+.am-roles label:hover { border-color: var(--ui-line-strong); }
+.am-roles label:has(:checked) { border-color: var(--ui-main); background: var(--ui-on); box-shadow: inset 0 0 0 1px var(--ui-main); color: var(--ui-on-ink); }
+.am-roles label:has(:focus-visible) { border-color: var(--ad-mark); box-shadow: var(--ui-ring); }
+.ad-root .am-roles input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.am-roles b { font-size: 14px; font-weight: 600; }
+.am-roles small { font-size: 13px; line-height: 1.4; color: var(--ad-t2); }
 
 /* ── Communications: who, message, check and send ───────────────────── */
 .cm { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(330px, 1fr); gap: 20px; align-items: start; }
@@ -276,6 +305,8 @@
 }
 @media (max-width: 1080px) {
     .cm { grid-template-columns: minmax(0, 1fr); }
+    .ev-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ev-parts { gap: 10px; }
     .cm-check { position: static; }
     .ov, .an { grid-template-columns: minmax(0, 1fr); }
     .an-riders { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -339,6 +370,10 @@
     .mn-table .mn-mail, .mn-table .mn-acts:empty { display: none; }
     .mn-table .mn-acts .ui-icon { width: 44px; height: 44px; }
     .mn-table .mn-acts .ui-icons { margin: 0 -8px -4px 0; }
+    .ev-parts, .ev-form { grid-template-columns: minmax(0, 1fr); }
+    .ev-phone { display: inline; }
+    .pr-table .ad-tr .pr-notes { grid-area: 3 / 2; max-width: 52vw; font-size: 13px; color: var(--ad-t3); text-align: right; }
+    .pr-table .mn-acts { display: none; }
     .fb-top, .fb-answers { grid-template-columns: minmax(0, 1fr); }
     .fb-bars button { min-height: 44px; }
     .fb-who time { margin-left: 0; }

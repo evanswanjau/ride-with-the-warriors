@@ -2,7 +2,7 @@
  * Shared admin pieces (ui-): inputs, buttons, filter buttons with their lists, small windows, row icons.
  * White with a thin line, 40px high. Colours come from the variables here, so light and dark stay in step.
  */
-.ad-root {
+.ad-root, .al-root {
     --ui-line: #d5dbcf;
     --ui-line-strong: #b9c3b1;
     --ui-ink: #56635a;
@@ -17,7 +17,7 @@
     --ui-float: 0 12px 32px rgba(16, 36, 22, 0.16);
     --ui-tip: #10281a;
 }
-.ad-root.ad-dark {
+.ad-root.ad-dark, .al-root.dark {
     --ui-line: #3a5043;
     --ui-line-strong: #5a7363;
     --ui-ink: #a9b8a1;
@@ -41,8 +41,8 @@
 textarea.ui-in { height: auto; padding: 10px 13px; line-height: 1.45; resize: vertical; }
 .ui-in::placeholder, .ui-search input::placeholder { color: var(--ui-ink); opacity: 1; }
 .ui-in:hover, .ui-search:hover { border-color: var(--ui-line-strong); }
-.ad-root .ui-in:focus, .ui-search:focus-within { outline: 0; border-color: var(--ad-mark); box-shadow: var(--ui-ring); }
-.ad-root .ui-in[aria-invalid="true"] { border-color: var(--ad-red); }
+:is(.ad-root, .al-root) .ui-in:focus, .ui-search:focus-within { outline: 0; border-color: var(--ad-mark); box-shadow: var(--ui-ring); }
+:is(.ad-root, .al-root) .ui-in[aria-invalid="true"] { border-color: var(--ad-red); }
 .ui-search { display: flex; align-items: center; gap: 10px; cursor: text; }
 .ui-search svg { flex: none; font-size: 17px; color: var(--ui-ink); }
 .ad-root .ui-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; text-overflow: ellipsis; }
@@ -52,6 +52,11 @@ textarea.ui-in { height: auto; padding: 10px 13px; line-height: 1.45; resize: ve
 .ui-field > label, .ui-field > legend { padding: 0; font-weight: 500; color: var(--ad-t1); }
 .ui-field > legend { margin-bottom: 6px; }
 .ui-field > small { font-size: 13px; color: var(--ad-red); }
+/* The eye in a password box. */
+.ui-pass { position: relative; }
+.ui-pass .ui-in { padding-right: 46px; }
+.ui-pass button { position: absolute; inset: 0 0 0 auto; display: grid; place-items: center; width: 44px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--ui-ink); font-size: 18px; cursor: pointer; }
+.ui-pass button:hover { color: var(--ad-t1); }
 .ui-choice { display: flex; gap: 6px; }
 .ui-choice label { position: relative; flex: 1 1 auto; display: grid; place-items: center; min-width: 0; height: 40px; padding: 0 6px; border: 1px solid var(--ui-line); border-radius: 10px; background: var(--ad-surface); font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
 .ui-choice label:hover { border-color: var(--ui-line-strong); }

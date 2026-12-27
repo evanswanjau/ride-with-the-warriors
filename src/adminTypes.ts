@@ -334,9 +334,11 @@ export interface AdminEvent {
     date?: string | null;
     location?: string | null;
     registrationState?: LifecycleState;
+    registrationOpen?: boolean;
     registrationOpensAt?: string | null;
     registrationClosesAt?: string | null;
     raffleState?: LifecycleState;
+    raffleOpen?: boolean;
     raffleOpensAt?: string | null;
     raffleClosesAt?: string | null;
     feedbackOpen?: boolean;

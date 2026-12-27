@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react';
-import { LuCircleAlert } from 'react-icons/lu';
 import type { AdminUser } from '../../types';
 import AdminAuthShell from './AdminAuthShell';
 import { adminApi } from './api/adminApi';
 import { errorMessage } from './api/http';
 import { useLoad } from './hooks/useLoad';
-import { ROLE_LABELS, type AdminRole } from './roles';
+import { ROLE_LABELS, ROLE_NOTES, type AdminRole } from './roles';
+import { Button } from './ui/Button';
+import { ErrorBanner } from './ui/Feedback';
+import PasswordField from './ui/PasswordField';
 
 const MIN_PASSWORD = 10;
 
@@ -20,15 +22,18 @@ export default function AcceptInvite({ token, onAccepted, onBack }: AcceptInvite
     const invite = useLoad(() => adminApi.auth.invite(token), token, 'This invite link is not valid.');
     const [password, setPassword] = useState('');
     const [confirm, setConfirm] = useState('');
+    const [tried, setTried] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
+    const short = password.length < MIN_PASSWORD ? `Use at least ${MIN_PASSWORD} characters.` : null;
+    const different = !short && password !== confirm ? 'The two passwords are different.' : null;
 
     const submit = async (e: FormEvent) => {
         e.preventDefault();
-        if (password.length < MIN_PASSWORD) { setError(`Use at least ${MIN_PASSWORD} characters.`); return; }
-        if (password !== confirm) { setError('The two passwords are different.'); return; }
-        setSaving(true);
+        setTried(true);
         setError(null);
+        if (short || different) return;
+        setSaving(true);
         try {
             const res = await adminApi.auth.acceptInvite(token, password);
             onAccepted(res.token, res.admin);
@@ -40,38 +45,21 @@ export default function AcceptInvite({ token, onAccepted, onBack }: AcceptInvite
     };
 
     const details = invite.data?.invite;
-    const problem = error ?? (invite.loading ? null : invite.error);
+    const role = details?.role as AdminRole;
 
     return (
-        <AdminAuthShell onBack={onBack}>
-            <div className="al-card">
-                <h1 className="al-card-title">Set your password</h1>
-                <p className="al-card-sub">
-                    {details
-                        ? <>Welcome, {details.name}. You are joining as <strong>{ROLE_LABELS[details.role as AdminRole] ?? details.role}</strong> with {details.email}.</>
-                        : invite.loading ? 'Checking your invite…' : 'This link cannot be used.'}
-                </p>
-
-                {details && (
-                    <form onSubmit={submit}>
-                        <div className="al-field">
-                            <label className="al-label" htmlFor="invite-password">New password</label>
-                            <input id="invite-password" className="ad-input" type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" autoFocus />
-                        </div>
-                        <div className="al-field">
-                            <label className="al-label" htmlFor="invite-confirm">Type it again</label>
-                            <input id="invite-confirm" className="ad-input" type="password" value={confirm} onChange={e => setConfirm(e.target.value)} autoComplete="new-password" />
-                        </div>
-                        {problem && (
-                            <div className="ad-error" role="alert"><LuCircleAlert /><span>{problem}</span></div>
-                        )}
-                        <button type="submit" className="ad-btn ad-btn-primary ad-btn-full" disabled={saving}>{saving ? 'Saving…' : 'Set password and sign in'}</button>
-                    </form>
-                )}
-                {!details && problem && (
-                    <div className="ad-error" role="alert"><LuCircleAlert /><span>{problem}</span></div>
-                )}
-            </div>
+        <AdminAuthShell onBack={onBack} title="Set your password" sub={details
+            ? <>Welcome, {details.name}. You are joining as <strong>{ROLE_LABELS[role] ?? details.role}</strong> with {details.email}. {ROLE_NOTES[role]}</>
+            : invite.loading ? 'Checking your invite…' : 'This link cannot be used.'}>
+            {details && (
+                <form className="al-form" onSubmit={submit} noValidate>
+                    <PasswordField label="New password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" autoFocus error={tried ? short : null} />
+                    <PasswordField label="Type it again" value={confirm} onChange={e => setConfirm(e.target.value)} autoComplete="new-password" error={tried ? different : null} />
+                    {error && <div role="alert"><ErrorBanner message={error} /></div>}
+                    <Button kind="main" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Set password and sign in'}</Button>
+                </form>
+            )}
+            {!details && !invite.loading && invite.error && <div role="alert"><ErrorBanner message={invite.error} onAction={invite.reload} /></div>}
         </AdminAuthShell>
     );
 }

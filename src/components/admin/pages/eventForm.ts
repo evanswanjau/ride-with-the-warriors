@@ -1,5 +1,7 @@
 /** Converting between an event and the Events page edit form. */
-import type { AdminEvent, EventChanges } from '../../../adminTypes';
+import type { AdminEvent, EventChanges, EventWindow } from '../../../adminTypes';
+import type { Fact } from '../ui/Facts';
+import { dayTime, formatDay, kes } from '../ui/format';
 
 export interface EventFormValues {
     name: string;
@@ -70,18 +72,66 @@ export function changesFrom(v: EventFormValues): EventChanges {
     return changes;
 }
 
-/** What is wrong with the form, or null. */
-export function formProblem(v: EventFormValues): string | null {
-    if (!v.name.trim()) return 'Enter the event name.';
-    for (const [label, value, min] of [['Raffle price', v.rafflePrice, 0], ['Bike hire price', v.bikeHirePrice, 0], ['Bike stock', v.bikeStock, 0], ['Rider limit', v.riderCap, 1]] as const) {
-        if (value.trim() === '') continue;
-        const n = Number(value);
-        if (!Number.isInteger(n) || n < min) return `${label} must be a whole number${min ? ` of at least ${min}` : ''}.`;
+/** Only what was typed, so saving never undoes what someone else changed meanwhile. */
+export function editsFrom(before: EventFormValues, after: EventFormValues): EventChanges {
+    const changes = changesFrom(after);
+    return Object.fromEntries(Object.entries(changes).filter(([key]) => before[key as keyof EventFormValues] !== after[key as keyof EventFormValues]));
+}
+
+const NUMBERS = [['rafflePrice', 'Raffle price', 0], ['bikeHirePrice', 'Bike hire price', 0], ['bikeStock', 'Bike stock', 0], ['riderCap', 'Rider limit', 1]] as const;
+const PAIRS = [['Registration', 'registrationOpensAt', 'registrationClosesAt'], ['Raffle', 'raffleOpensAt', 'raffleClosesAt'], ['Feedback', 'feedbackOpensAt', 'feedbackClosesAt']] as const;
+
+/** What is wrong, by field; empty when the form can be saved. */
+export function formMistakes(v: EventFormValues): Partial<Record<keyof EventFormValues, string>> {
+    const found: Partial<Record<keyof EventFormValues, string>> = {};
+    if (!v.name.trim()) found.name = 'Enter the event name.';
+    for (const [key, label, min] of NUMBERS) {
+        const text = v[key].trim();
+        // Without a limit a box may be empty; an empty price would quietly become free.
+        if (text === '') { if (key === 'rafflePrice' || key === 'bikeHirePrice') found[key] = 'Write a price. 0 is free.'; continue; }
+        const n = Number(text);
+        if (!Number.isInteger(n) || n < min) found[key] = `${label} must be a whole number${min ? ` of at least ${min}` : ''}.`;
     }
-    const pairs = [['Registration', v.registrationOpensAt, v.registrationClosesAt], ['Raffle', v.raffleOpensAt, v.raffleClosesAt], ['Feedback', v.feedbackOpensAt, v.feedbackClosesAt]] as const;
-    for (const [label, opens, closes] of pairs) {
-        // Equal is fine: Open now then Close now in the same minute shows the same time (inputs drop seconds).
-        if (opens && closes && new Date(closes) < new Date(opens)) return `${label} cannot close before it opens.`;
+    for (const [label, opens, closes] of PAIRS) {
+        // Equal is fine: Open and then Close in the same minute shows the same time (inputs drop seconds).
+        if (v[opens] && v[closes] && new Date(v[closes]) < new Date(v[opens])) found[closes] = `${label} cannot close before it opens.`;
     }
-    return null;
+    return found;
+}
+
+/** Whether registration, the raffle or feedback takes people now. Only the current year can take entries and tickets. */
+export function isOpen(e: AdminEvent, what: EventWindow): boolean {
+    if (what === 'feedback') return !!e.feedbackOpen;
+    if (!e.current) return false;
+    // The server's own answer: after the ride the state says "finished" even while entries are still taken.
+    return what === 'registration' ? e.registrationOpen ?? e.registrationState === 'open' : e.raffleOpen ?? e.raffleState === 'open';
+}
+
+/** What new dates would open or close the moment they are saved: "open registration". */
+export function changesAtOnce(e: AdminEvent, v: EventFormValues): string[] {
+    const before = formValues(e);
+    const now = Date.now();
+    return PAIRS.flatMap(([label, opens, closes]) => {
+        const what = label.toLowerCase() as EventWindow;
+        if ((what !== 'feedback' && !e.current) || (v[opens] === before[opens] && v[closes] === before[closes])) return [];
+        const will = !!v[opens] && Date.parse(v[opens]) <= now && (!v[closes] || Date.parse(v[closes]) > now);
+        return will === isOpen(e, what) ? [] : [`${will ? 'open' : 'close'} ${what === 'raffle' ? 'the raffle' : what}`];
+    });
+}
+
+/** The form's values to read, for admins who cannot change events. */
+export function eventFacts(e: AdminEvent): Fact[] {
+    const from = (opens?: string | null, closes?: string | null) => [opens && `from ${dayTime(opens)}`, closes && `until ${dayTime(closes)}`].filter(Boolean).join(' ') || 'Not set';
+    const limit = (n?: number | null) => n?.toLocaleString() ?? 'No limit';
+    return [
+        ['Ride day', e.date ? formatDay(e.date) : 'Not set'],
+        ['Place', e.location || 'Not set'],
+        ['Rider limit', limit(e.riderCap)],
+        ['Registration', from(e.registrationOpensAt, e.registrationClosesAt)],
+        ['Raffle', from(e.raffleOpensAt, e.raffleClosesAt)],
+        ['Feedback', from(e.feedbackOpensAt, e.feedbackClosesAt)],
+        ['Raffle ticket', kes(e.rafflePrice)],
+        ['Hire bike', kes(e.bikeHirePrice)],
+        ['Hire bikes', limit(e.bikeStock)],
+    ];
 }

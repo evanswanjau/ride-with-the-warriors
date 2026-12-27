@@ -27,11 +27,11 @@ export default function AdminLayout({ admin, onLogout }: AdminLayoutProps) {
 
     useEffect(() => { localStorage.setItem('adminTheme', dark ? 'dark' : 'light'); }, [dark]);
 
-    const { year, years, ready, setYear, event } = useAdminYear();
+    const { year, years, ready, setYear, event, reloadEvents } = useAdminYear();
     // Page links keep only the year; other query values belong to the page they were set on.
     const yearSearch = year ? `?year=${year}` : '';
 
-    const shell: AdminShell = { admin, dark, year, event };
+    const shell: AdminShell = { admin, dark, year, event, reloadEvents };
 
     return (
         <div className={`ad-root ${dark ? 'ad-dark' : 'ad-light'}`}>

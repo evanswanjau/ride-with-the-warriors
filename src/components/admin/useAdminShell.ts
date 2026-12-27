@@ -11,6 +11,8 @@ export interface AdminShell {
     year: number | undefined;
     /** The chosen event; undefined until known. */
     event: AdminEvent | undefined;
+    /** Call after changing an event or starting a year, so the year list and the Overview follow. */
+    reloadEvents: () => void;
 }
 
 export const useAdminShell = () => useOutletContext<AdminShell>();

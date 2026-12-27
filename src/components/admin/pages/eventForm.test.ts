@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changesFrom, formProblem, formValues, fromLocalInput, toLocalInput } from './eventForm';
+import { changesFrom, formMistakes, formValues, fromLocalInput, toLocalInput } from './eventForm';
 import { hasRole } from '../roles';
 
 const event = {
@@ -28,13 +28,13 @@ describe('event form', () => {
 
     it('flags bad values', () => {
         const v = formValues(event);
-        expect(formProblem(v)).toBeNull();
-        expect(formProblem({ ...v, name: ' ' })).toMatch(/name/);
-        expect(formProblem({ ...v, riderCap: '0' })).toMatch(/Rider limit/);
-        expect(formProblem({ ...v, rafflePrice: '9.5' })).toMatch(/Raffle price/);
-        expect(formProblem({ ...v, registrationClosesAt: '2027-01-01T00:00' })).toMatch(/Registration cannot close before it opens/);
+        expect(formMistakes(v)).toEqual({});
+        expect(formMistakes({ ...v, name: ' ' }).name).toMatch(/name/);
+        expect(formMistakes({ ...v, riderCap: '0' }).riderCap).toMatch(/Rider limit/);
+        expect(formMistakes({ ...v, rafflePrice: '9.5' }).rafflePrice).toMatch(/Raffle price/);
+        expect(formMistakes({ ...v, registrationClosesAt: '2027-01-01T00:00' }).registrationClosesAt).toMatch(/Registration cannot close before it opens/);
         // Opened and closed in the same minute.
-        expect(formProblem({ ...v, feedbackOpensAt: '2027-05-10T09:30', feedbackClosesAt: '2027-05-10T09:30' })).toBeNull();
+        expect(formMistakes({ ...v, feedbackOpensAt: '2027-05-10T09:30', feedbackClosesAt: '2027-05-10T09:30' })).toEqual({});
     });
 });
 
