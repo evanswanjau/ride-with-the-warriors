@@ -1,8 +1,8 @@
-import { statusLabel } from './format';
+import { statusLabel, statusWord } from './format';
 
-/** Status badge (read only) and status picker (changes the row). */
+/** A status in words. Settled ones stay quiet; the ones someone still has to act on are marked. */
 export function StatusPill({ status }: { status: string }) {
-    return <span className={`ad-badge ad-badge-${status.toLowerCase()}`}>{status}</span>;
+    return <span className={`ad-badge ad-badge-${status.toLowerCase()}`}>{statusWord(status)}</span>;
 }
 
 interface StatusSelectProps {

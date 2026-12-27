@@ -17,14 +17,47 @@ export const rowNumber = (page: number, limit: number, index: number): number =>
 /** "PAID" -> "Paid" */
 export const statusLabel = (status: string): string => status.charAt(0).toUpperCase() + status.slice(1).toLowerCase();
 
-/** Today: "14:12"; any other day: "15 Mar, 14:12". */
-export const shortTime = (d: string | null | undefined): string => {
-    const date = new Date(d ?? '');
-    if (Number.isNaN(date.getTime())) return '';
-    const time = date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-    if (date.toDateString() === new Date().toDateString()) return time;
-    return `${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, ${time}`;
+/** Plain words where the stored status is not one a person would use. */
+const WORDS: Record<string, string> = {
+    UNPAID: 'Not paid', COMPLEMENTARY: 'Free entry', FAILED: 'Did not go through', EXPIRED: 'No answer', FLAGGED: 'Does not match',
 };
+export const statusWord = (status: string): string => WORDS[status] ?? statusLabel(status);
+
+/** Dates on the Overview, Registrations and Analytics are Kenyan, like the public site. */
+const KENYA = 'Africa/Nairobi';
+const kenyaDay = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: KENYA });
+const timeOf = (d: Date) => d.toLocaleTimeString('en-US', { timeZone: KENYA, hour: 'numeric', minute: '2-digit' });
+
+/** "27 Dec"; with the year when it is not this year's. */
+export const shortDay = (d: string | Date): string => {
+    const date = new Date(d);
+    if (Number.isNaN(date.getTime())) return '';
+    const thisYear = kenyaDay(date).slice(0, 4) === kenyaDay(new Date()).slice(0, 4);
+    return date.toLocaleDateString('en-GB', { timeZone: KENYA, day: 'numeric', month: 'short', ...(thisYear ? {} : { year: 'numeric' }) });
+};
+
+/** "27 Dec, 8:51 PM" */
+export const dayTime = (d: string | null | undefined): string => {
+    const date = new Date(d ?? '');
+    return Number.isNaN(date.getTime()) ? '' : `${shortDay(date)}, ${timeOf(date)}`;
+};
+
+/** Today: "8:51 PM"; any other day: "26 Dec". */
+export const timeOrDay = (d: string): string => {
+    const date = new Date(d);
+    return kenyaDay(date) === kenyaDay(new Date()) ? timeOf(date) : shortDay(date);
+};
+
+/** "Sunday 9 May 2027, 133 days to go" */
+export function rideDay(date: string): string {
+    const long = new Date(date).toLocaleDateString('en-GB', { timeZone: KENYA, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(',', '');
+    const days = Math.round((Date.parse(date.slice(0, 10)) - Date.parse(kenyaDay(new Date()))) / 86_400_000);
+    if (days === 0) return `${long}, today`;
+    return days < 0 ? long : `${long}, ${days} ${days === 1 ? 'day' : 'days'} to go`;
+}
+
+/** "BLITZ CIRCUIT" -> "Blitz" */
+export const circuitShort = (title: string | null | undefined): string => cap((title ?? '').split(' ')[0]);
 
 /** Colour for registration and raffle statuses. */
 export function statusColor(status: string): string {

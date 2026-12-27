@@ -37,11 +37,14 @@ describe('bibsFileName', () => {
 });
 
 describe('sliceRange', () => {
-    it('keeps the last 7 or 30 days, or everything', () => {
-        const days = Array.from({ length: 180 }, (_, i) => i);
+    const day = (i: number, registrations = 1) => ({ day: `d${i}`, revenue: 0, registrations, paid: 0, unpaid: 0, cancelled: 0 });
+
+    it('keeps the last 7 or 30 days, or every day since the first registration', () => {
+        const days = Array.from({ length: 180 }, (_, i) => day(i, i < 100 ? 0 : 1));
         expect(sliceRange(days, '7d')).toHaveLength(7);
-        expect(sliceRange(days, '30d')[0]).toBe(150);
-        expect(sliceRange(days, '6m')).toHaveLength(180);
+        expect(sliceRange(days, '30d')[0].day).toBe('d150');
+        expect(sliceRange(days, 'all')[0].day).toBe('d100');
+        expect(sliceRange([day(1, 0)], 'all')).toEqual([]);
         expect(sliceRange(undefined, '7d')).toEqual([]);
     });
 });

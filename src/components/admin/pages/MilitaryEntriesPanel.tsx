@@ -6,21 +6,19 @@ import type { MilitaryEntry } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
 import { useLoad } from '../hooks/useLoad';
 import { ErrorBanner, TableHead, TableMessage } from '../ui/Feedback';
-import { cap, formatDate } from '../ui/format';
+import { cap, dayTime } from '../ui/format';
 
 const COLUMNS = ['Riders', 'Service', 'Circuit', 'Status', 'Registered'];
 
-const serviceOf = (r: MilitaryEntry['riders'][number]) => [r.service, r.rank, r.serviceNumber, r.unit].filter(Boolean).join(' · ');
+const serviceOf = (r: MilitaryEntry['riders'][number]) => [r.service, r.rank, r.serviceNumber, r.unit].filter(Boolean).join(', ');
 
 export default function MilitaryEntriesPanel({ year }: { year: number | undefined }) {
     const list = useLoad(() => adminApi.registrations.military(year), `${year ?? ''}`, 'Could not load the military entries');
     const entries = list.data?.entries ?? [];
 
     return (
-        <section className="ad-panel" aria-label="Military entries">
-            <div className="ad-panel-head">
-                <div className="ad-panel-title">Military entries{list.data ? ` · ${list.data.total}` : ''}</div>
-            </div>
+        <details className="rg-military">
+            <summary>Military entries{list.data ? ` (${list.data.total})` : ''}, with service and rank</summary>
             {list.error && <ErrorBanner message={list.error} onAction={() => list.reload()} />}
             <div className="ad-table-wrap">
                 <table className="ad-table">
@@ -35,15 +33,15 @@ export default function MilitaryEntriesPanel({ year }: { year: number | undefine
                                             {e.riders.map(r => <div key={r.id} className="ad-strong">{cap(r.firstName)} {cap(r.lastName)}</div>)}
                                             {e.teamName && <div className="ad-feed-sub">Team: {e.teamName}</div>}
                                         </td>
-                                        <td className="ad-td ad-mono">{e.riders.map(r => <div key={r.id}>{serviceOf(r) || '—'}</div>)}</td>
+                                        <td className="ad-td ad-mono">{e.riders.map(r => <div key={r.id}>{serviceOf(r) || 'Not given'}</div>)}</td>
                                         <td className="ad-td">{e.circuitId.toUpperCase()}</td>
                                         <td className="ad-td">{cap(e.status.toLowerCase())}</td>
-                                        <td className="ad-td ad-mono">{formatDate(e.createdAt)}</td>
+                                        <td className="ad-td ad-mono">{dayTime(e.createdAt)}</td>
                                     </tr>
                                 ))}
                     </tbody>
                 </table>
             </div>
-        </section>
+        </details>
     );
 }

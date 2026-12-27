@@ -1,16 +1,9 @@
-import type { IconType } from 'react-icons';
 import type { AdminRole } from './roles';
-import {
-    AiOutlineBarChart, AiOutlineCalendar, AiOutlineCheckSquare, AiOutlineDashboard, AiOutlineDollar, AiOutlineGift, AiOutlineHeart, AiOutlineIdcard,
-    AiOutlineLink, AiOutlineMessage, AiOutlineSafety, AiOutlineStar, AiOutlineTable, AiOutlineTeam,
-} from 'react-icons/ai';
-import { BiCycling } from 'react-icons/bi';
 
 export interface NavItem {
     /** Path under /admin; '' is the Overview. */
     path: string;
     label: string;
-    icon: IconType;
     /** Hidden from admins below this role (the server refuses them anyway). */
     minRole?: AdminRole;
 }
@@ -25,41 +18,41 @@ export interface NavGroup {
 export const NAV_GROUPS: NavGroup[] = [
     {
         items: [
-            { path: '', label: 'Overview', icon: AiOutlineDashboard },
-            { path: 'analytics', label: 'Analytics', icon: AiOutlineBarChart },
+            { path: '', label: 'Overview' },
+            { path: 'analytics', label: 'Analytics' },
         ],
     },
     {
         title: 'Riders',
         items: [
-            { path: 'registrations', label: 'Registrations', icon: AiOutlineTeam },
-            { path: 'checkin', label: 'Check-in', icon: AiOutlineCheckSquare },
-            { path: 'bibs', label: 'Bibs', icon: AiOutlineIdcard },
-            { path: 'bike-hires', label: 'Bike Hires', icon: BiCycling },
+            { path: 'registrations', label: 'Registrations' },
+            { path: 'checkin', label: 'Check-in' },
+            { path: 'bibs', label: 'Bibs' },
+            { path: 'bike-hires', label: 'Bike Hires' },
         ],
     },
     {
         title: 'Money',
         items: [
-            { path: 'payments', label: 'Payments', icon: AiOutlineDollar },
-            { path: 'raffle', label: 'Raffle', icon: AiOutlineGift },
-            { path: 'donations', label: 'Donations', icon: AiOutlineHeart },
+            { path: 'payments', label: 'Payments' },
+            { path: 'raffle', label: 'Raffle' },
+            { path: 'donations', label: 'Donations' },
         ],
     },
     {
         title: 'Outreach',
         items: [
-            { path: 'communications', label: 'Communications', icon: AiOutlineMessage },
-            { path: 'referrals', label: 'Referrals', icon: AiOutlineLink },
-            { path: 'feedback', label: 'Feedback', icon: AiOutlineStar },
+            { path: 'communications', label: 'Communications' },
+            { path: 'referrals', label: 'Referrals' },
+            { path: 'feedback', label: 'Feedback' },
         ],
     },
     {
         title: 'Setup',
         items: [
-            { path: 'events', label: 'Events', icon: AiOutlineCalendar },
-            { path: 'pricing', label: 'Pricing', icon: AiOutlineTable },
-            { path: 'admins', label: 'Admins', icon: AiOutlineSafety, minRole: 'super_admin' },
+            { path: 'events', label: 'Events' },
+            { path: 'pricing', label: 'Pricing' },
+            { path: 'admins', label: 'Admins', minRole: 'super_admin' },
         ],
     },
 ];

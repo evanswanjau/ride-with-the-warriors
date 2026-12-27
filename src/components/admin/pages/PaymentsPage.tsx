@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { AiOutlineTable } from 'react-icons/ai';
 import type { AdminPayment } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
@@ -12,10 +13,12 @@ import { FilterBar, FilterGroup, SearchFilter, SelectFilter } from '../ui/Filter
 import PageHeader from '../ui/PageHeader';
 import Pagination from '../ui/Pagination';
 import { StatusPill } from '../ui/StatusPill';
-import { formatDate, kes } from '../ui/format';
+import { cap, formatDate, kes } from '../ui/format';
 import { useAdminShell } from '../useAdminShell';
 
 const LIMIT = 20;
+/** Values of the status filter that mean "still to sort out" and not a stored status. */
+const PROBLEM = 'problem:';
 const EXPORT_LIMIT = 10_000;
 const COLUMNS = ['Transaction Code', 'Phone', 'Amount', 'Status', 'Timestamp', 'For'];
 
@@ -37,13 +40,16 @@ function matchesType(p: AdminPayment, type: string): boolean {
 
 export default function PaymentsPage() {
     const { year } = useAdminShell();
-    const [filter, setFilter] = useState({ status: '', search: '', dateFrom: '', dateTo: '' });
+    const [params] = useSearchParams();
+    // The Overview opens this page with ?status=PAID, or ?problem=FAILED for the ones still to sort out.
+    const [filter, setFilter] = useState({ status: params.get('problem') ? `${PROBLEM}${params.get('problem')}` : params.get('status') ?? '', search: '', dateFrom: '', dateTo: '' });
     const [type, setType] = useState('');
     const [page, setPage] = useState(1);
     const [actionError, setActionError] = useState<string | null>(null);
     const search = useDebounced(filter.search);
 
-    const query = { year, status: filter.status, search, dateFrom: filter.dateFrom, dateTo: filter.dateTo };
+    const problem = filter.status.startsWith(PROBLEM) ? filter.status.slice(PROBLEM.length) : '';
+    const query = { year, status: problem ? '' : filter.status, problem, search, dateFrom: filter.dateFrom, dateTo: filter.dateTo };
     const list = useLoad(() => adminApi.payments.list({ ...query, page, limit: LIMIT }), JSON.stringify({ ...query, page }), 'Failed to load payments');
     const payments = list.data?.payments ?? [];
     const shown = payments.filter(p => matchesType(p, type));
@@ -77,7 +83,8 @@ export default function PaymentsPage() {
                 <FilterBar>
                     <SearchFilter value={filter.search} onChange={v => change({ search: v })} placeholder="Transaction code or phone…" />
                     <SelectFilter label="Status" value={filter.status} onChange={v => change({ status: v })}
-                        options={[['', 'All'], ['PAID', 'Paid'], ['PENDING', 'Pending'], ['FAILED', 'Failed']]} />
+                        options={[['', 'All'], ['PAID', 'Paid'], ['PENDING', 'Pending'], ['FAILED', 'Did not go through'], ['EXPIRED', 'No answer'], ['FLAGGED', 'Does not match'],
+                            [`${PROBLEM}ALL`, 'To sort out: all'], [`${PROBLEM}FLAGGED`, 'To sort out: does not match'], [`${PROBLEM}FAILED`, 'To sort out: did not go through'], [`${PROBLEM}EXPIRED`, 'To sort out: no answer']]} />
                     <FilterGroup label="From">
                         <input className="ad-input" type="date" value={filter.dateFrom} onChange={e => change({ dateFrom: e.target.value })} style={{ minWidth: 130 }} />
                     </FilterGroup>
@@ -100,9 +107,9 @@ export default function PaymentsPage() {
                                                 <td className="ad-td ad-mono">{p.mpesaReceiptNumber || '—'}</td>
                                                 <td className="ad-td">{p.phone || '—'}</td>
                                                 <td className="ad-td ad-strong ad-nowrap">{kes(p.amount)}</td>
-                                                <td className="ad-td"><StatusPill status={p.status} /></td>
+                                                <td className="ad-td"><StatusPill status={p.status} />{p.problem?.reason && <div className="ad-sub">{p.problem.reason}</div>}</td>
                                                 <td className="ad-td ad-mono">{p.transactionDate ? String(p.transactionDate).slice(0, 8) : formatDate(p.createdAt)}</td>
-                                                <td className="ad-td ad-mono">{paidFor(p)}</td>
+                                                <td className="ad-td ad-mono">{p.problem?.name && <div className="ad-strong">{cap(p.problem.name)}</div>}{paidFor(p)}</td>
                                             </tr>
                                         ))}
                             </tbody>

@@ -4,9 +4,11 @@ import { adminApi } from '../api/adminApi';
 import { errorMessage } from '../api/http';
 import { useLoad } from '../hooks/useLoad';
 import { ErrorBanner, SuccessBanner } from '../ui/Feedback';
-import { formatDate, kes } from '../ui/format';
+import { dayTime, kes, statusWord } from '../ui/format';
 
-type Panel = 'edit' | 'move' | 'cancel' | 'refund' | null;
+type Panel = 'status' | 'edit' | 'move' | 'cancel' | 'refund' | null;
+
+const STATUSES = ['UNPAID', 'PAID', 'CONFIRMED', 'COMPLEMENTARY', 'CANCELLED'] as const;
 
 const EDIT_FIELDS: { key: keyof RiderDetailsEdit; label: string; type?: string }[] = [
     { key: 'firstName', label: 'First name' },
@@ -25,7 +27,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
     return <label className="ad-m-field"><span className="ad-m-label">{label}</span>{children}</label>;
 }
 
-/** Actions under the registration detail drawer: edit, move, cancel, refund note, and the history. */
+/** Actions under a rider's detail: status, edit, move, cancel, refund note, and the history. */
 export default function RegistrationActions({ reg, onChanged }: { reg: AdminRegistration; onChanged: () => void }) {
     const history = useLoad(() => adminApi.registrations.history(reg.id), reg.id, 'Could not load the history');
     const [panel, setPanel] = useState<Panel>(null);
@@ -34,11 +36,12 @@ export default function RegistrationActions({ reg, onChanged }: { reg: AdminRegi
     const [notice, setNotice] = useState<string | null>(null);
     const [edit, setEdit] = useState<RiderDetailsEdit>(() => Object.fromEntries(EDIT_FIELDS.map(f => [f.key, String(reg[f.key as keyof AdminRegistration] ?? '')])) as RiderDetailsEdit);
     const [reason, setReason] = useState('');
+    const [status, setStatus] = useState(reg.status);
     const [target, setTarget] = useState('');
     const [note, setNote] = useState('');
     const [amount, setAmount] = useState('');
 
-    const open = (p: Panel) => { setPanel(panel === p ? null : p); setError(null); setReason(''); };
+    const open = (p: Panel) => { setPanel(panel === p ? null : p); setError(null); setReason(''); setStatus(reg.status); };
     const run = async (e: FormEvent, action: () => Promise<unknown>, done: string, failure: string) => {
         e.preventDefault();
         setBusy(true);
@@ -64,12 +67,25 @@ export default function RegistrationActions({ reg, onChanged }: { reg: AdminRegi
         <div className="ad-stack">
             {notice && <SuccessBanner message={notice} onClose={() => setNotice(null)} />}
             {error && <ErrorBanner message={error} actionLabel="Close" onAction={() => setError(null)} />}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <div className="rd-actions">
+                <button className="ad-page-btn" onClick={() => open('status')}>Change status</button>
                 <button className="ad-page-btn" onClick={() => open('edit')}>Edit rider</button>
                 {!cancelled && <button className="ad-page-btn" onClick={() => open('move')}>Move to another entry</button>}
-                {!cancelled && <button className="ad-page-btn" onClick={() => open('cancel')}>Cancel entry</button>}
                 <button className="ad-page-btn" onClick={() => open('refund')}>Refund note</button>
+                {!cancelled && <button className="ad-page-btn rd-cancel" onClick={() => open('cancel')}>Cancel entry</button>}
             </div>
+
+            {panel === 'status' && (
+                <form onSubmit={e => run(e, () => adminApi.registrations.setStatus(reg.id, status), 'Status saved.', 'Could not save the status')} className="ad-stack">
+                    <Field label="Status">
+                        <select className="ad-select" value={status} onChange={e => setStatus(e.target.value)}>
+                            {STATUSES.map(s => <option key={s} value={s}>{statusWord(s)}</option>)}
+                        </select>
+                    </Field>
+                    {reg.type !== 'individual' && <div className="ad-insight">This changes every rider in the {reg.type}.</div>}
+                    <button className="ad-btn ad-btn-primary" disabled={busy || status === reg.status}>Save status</button>
+                </form>
+            )}
 
             {panel === 'edit' && (
                 <form onSubmit={e => run(e, () => adminApi.registrations.editDetails(reg.id, { ...edit, reason }), 'Rider details saved.', 'Could not save the details')} className="ad-stack">
@@ -96,7 +112,7 @@ export default function RegistrationActions({ reg, onChanged }: { reg: AdminRegi
                 <form onSubmit={e => run(e, () => adminApi.registrations.cancel(reg.id, reason), 'Entry cancelled.', 'Could not cancel the entry')} className="ad-stack">
                     <div className="ad-insight">Cancels the whole entry (every rider in the team or family). Bibs and payments are kept for the records.</div>
                     {reasonInput}
-                    <button className="ad-btn ad-btn-primary" disabled={busy}>Cancel entry</button>
+                    <button className="ad-btn rd-cancel" disabled={busy}>Cancel entry</button>
                 </form>
             )}
 
@@ -114,7 +130,7 @@ export default function RegistrationActions({ reg, onChanged }: { reg: AdminRegi
                     : history.data!.notes.map(n => (
                         <div key={n.id} className="ad-drawer-field-val" style={{ marginBottom: 6 }}>
                             {n.amountKes != null && <strong>{kes(n.amountKes)} · </strong>}{n.note}
-                            <div className="ad-feed-sub">{n.adminEmail} · {formatDate(n.createdAt)}</div>
+                            <div className="ad-feed-sub">{n.adminEmail} · {dayTime(n.createdAt)}</div>
                         </div>
                     ))}
             </div>
@@ -122,7 +138,7 @@ export default function RegistrationActions({ reg, onChanged }: { reg: AdminRegi
                 <div className="ad-drawer-field-label">Changes</div>
                 {(history.data?.audit ?? []).length === 0 ? <div className="ad-drawer-field-val">None</div>
                     : history.data!.audit.map(a => (
-                        <div key={a.id} className="ad-feed-sub" style={{ marginBottom: 4 }}>{formatDate(a.createdAt)} · {a.adminEmail} · {actionLabel(a.action)}</div>
+                        <div key={a.id} className="ad-feed-sub" style={{ marginBottom: 4 }}>{dayTime(a.createdAt)} · {a.adminEmail} · {actionLabel(a.action)}</div>
                     ))}
             </div>
         </div>

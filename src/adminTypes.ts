@@ -39,6 +39,45 @@ export interface AdminPayment {
     raffleTicketIds?: string[] | null;
     ticketNumbers?: string[] | null;
     bibNumber?: string | null;
+    /** Only with ?problem=: who it is and what went wrong, in plain words. */
+    problem?: { name: string | null; reason: string | null };
+}
+
+export type ProblemKind = 'FLAGGED' | 'FAILED' | 'EXPIRED';
+
+/** A payment that still needs attention (server/src/services/paymentProblems.ts). */
+export interface PaymentProblem {
+    id: string;
+    kind: ProblemKind;
+    name: string | null;
+    phone: string | null;
+    amount: number;
+    reason: string;
+    purpose: string | null;
+    registrationId: string | null;
+    createdAt: string;
+}
+
+/** A new entry or a received payment, for the Overview. */
+export interface LatestItem {
+    kind: 'ENTRY' | 'PAYMENT';
+    name: string | null;
+    riders: number | null;
+    circuit: string | null;
+    amount: number | null;
+    purpose: string | null;
+    registrationId: string | null;
+    at: string;
+}
+
+/** One Kenyan day of the year's numbers. */
+export interface DayStats {
+    day: string;
+    revenue: number;
+    registrations: number;
+    paid: number;
+    unpaid: number;
+    cancelled: number;
 }
 
 export interface AdminRaffleTicket {
@@ -92,44 +131,23 @@ interface LabelCount {
     color?: string;
 }
 
-interface CircuitStat {
-    id?: string;
-    name?: string;
-    title?: string;
-    color?: string;
-    value?: number;
-    categoryName?: string;
-    [key: string]: unknown;
-}
-
-interface ActivityItem {
-    type?: string;
-    status?: string;
-    title: string;
-    subtitle?: string;
-    date: string;
-}
-
 export interface DashboardData {
     summary?: {
-        revenue?: number;
-        registrations?: { total?: number; paid?: number; unpaid?: number };
+        registrations?: { total?: number; paid?: number; unpaid?: number; cancelled?: number; complimentary?: number };
         raffle?: { total?: number; paid?: number; revenue?: number };
-        pulse?: { staleUnpaid?: number; avgPerDay?: number };
     };
-    financials?: { conversionFunnel?: { label: string; count: number }[] };
-    byCircuit?: CircuitStat[];
-    revenueByCircuit?: CircuitStat[];
     demographics?: {
         genderBreakdown?: LabelCount[];
         militaryBreakdown?: LabelCount[];
-        tshirtBreakdown?: Record<string, unknown>[];
+        tshirtBreakdown?: { size: string; count: number }[];
     };
-    activityFeed?: ActivityItem[];
-    hourlyIntensity?: { registrations: number; [key: string]: unknown }[];
-    dailyStats?: Record<string, unknown>[];
-    statusTrend?: Record<string, unknown>[];
+    hourlyIntensity?: { hour: string; registrations: number }[];
+    dailyStats?: DayStats[];
     ageDistribution?: { band: string; count: number }[];
+    circuits?: { id: string; title: string; distanceKm: number | null; riders: number; revenue: number }[];
+    money?: { payments: number; amount: number; bySource: { purpose: string | null; payments: number; amount: number }[] };
+    paymentProblems?: { kind: ProblemKind; count: number; rows: PaymentProblem[] }[];
+    latest?: LatestItem[];
 }
 
 export interface SummaryStats {

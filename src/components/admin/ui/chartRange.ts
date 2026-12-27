@@ -1,29 +1,25 @@
 /** Shared chart settings for the Overview and Analytics pages. */
-export type ChartRange = '7d' | '30d' | '6m';
+import type { DayStats } from '../../../adminTypes';
+import { shortDay } from './format';
 
-/** Keeps the last 7 or 30 days of a daily series; 6m keeps all of it (the server sends six months). */
-export function sliceRange<T>(rows: T[] | undefined, range: ChartRange): T[] {
-    return (rows ?? []).slice(range === '7d' ? -7 : range === '30d' ? -30 : undefined);
+export type ChartRange = '7d' | '30d' | 'all';
+
+/** The last 7 or 30 days, or every day since the first registration or payment. */
+export function sliceRange(rows: DayStats[] | undefined, range: ChartRange): DayStats[] {
+    const days = rows ?? [];
+    if (range !== 'all') return days.slice(range === '7d' ? -7 : -30);
+    const first = days.findIndex(d => d.registrations > 0 || d.revenue > 0);
+    return first < 0 ? [] : days.slice(first);
 }
 
-/** X-axis props that keep date labels readable for each range. */
-export function rangeAxis(range: ChartRange) {
-    return {
-        interval: range === '7d' ? 0 : range === '30d' ? 4 : 29,
-        tickFormatter: range === '6m' ? (v: string) => v.split(' ')[0] : undefined,
-    };
-}
+export const dayLabel = (day: unknown) => shortDay(`${String(day)}T12:00:00Z`);
 
-const FONT = 'var(--font-sans)';
-
-export const axisTick = { fontSize: 12, fontFamily: FONT, fill: 'var(--ad-t3)' };
+export const axisTick = { fontSize: 12, fontFamily: 'var(--font-sans)', fill: 'var(--ad-t3)' };
 
 /** 12500 -> "12.5k" */
 export const thousands = (v: number) => (v >= 1000 ? `${v / 1000}k` : String(v));
 
-export const legendStyle = { fontFamily: FONT, fontSize: 13 };
-
 /** Chart tooltip box; the variables follow the admin theme. */
 export const tooltipStyle = {
-    backgroundColor: 'var(--ad-surface)', color: 'var(--ad-t1)', border: '1px solid var(--ad-border2)', borderRadius: 8, padding: '8px 12px', fontFamily: FONT, fontSize: 13,
+    backgroundColor: 'var(--ad-surface)', color: 'var(--ad-t1)', border: '1px solid var(--ad-border2)', borderRadius: 4, padding: '8px 12px', fontFamily: 'var(--font-sans)', fontSize: 13,
 };

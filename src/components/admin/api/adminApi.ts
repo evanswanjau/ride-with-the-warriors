@@ -59,7 +59,7 @@ export const adminApi = {
 
     registrations: {
         list: (query: Query) =>
-            requestJson<{ registrations: AdminRegistration[]; pagination: Pagination }>('/admin/registrations', { query }),
+            requestJson<{ registrations: AdminRegistration[]; counts?: Record<string, number>; pagination: Pagination }>('/admin/registrations', { query }),
         stats: (year: Year) => requestJson<SummaryStats>('/admin/registrations/stats/summary', { query: { year } }),
         setStatus: (id: string, status: string) =>
             requestJson<{ registration: AdminRegistration }>(`/admin/registrations/${encodeURIComponent(id)}`, { method: 'PATCH', body: { status } }),

@@ -1,31 +1,29 @@
 import type { AdminRaffleTicket, AdminRegistration } from '../../../adminTypes';
 import { circuitTitle } from '../circuits';
 import type { DrawerField } from '../ui/DetailDrawer';
-import { cap, formatDate, kes } from '../ui/format';
+import { cap, formatDate } from '../ui/format';
 
-/** What the registration detail drawer shows. */
-export function registrationFields(r: AdminRegistration): DrawerField[] {
+/** What a rider's detail shows, in blocks: the ride, how to reach them, their service. */
+export function registrationGroups(r: AdminRegistration): DrawerField[][] {
     return [
-        { label: 'Bib', val: r.bibNumber || 'Assigned after payment', mono: true },
-        { label: 'Reference', val: r.id, mono: true },
-        { label: 'Name', val: `${cap(r.firstName)} ${cap(r.lastName)}` },
-        { label: 'Military Status', val: r.isMilitary ? 'Yes' : 'No' },
-        ...(r.isMilitary ? [
-            { label: 'Service No.', val: r.serviceNumber || '—', mono: true },
-            { label: 'Rank', val: r.rank || '—' },
-            { label: 'Service', val: r.service || '—' },
-            { label: 'Unit', val: r.unit || '—' },
-        ] : []),
-        { label: 'Team', val: r.teamName || '—' },
-        { label: 'Circuit', val: circuitTitle(r.circuitId) },
-        { label: 'Category', val: r.category || '—' },
-        { label: 'Type', val: r.type },
-        { label: 'Kit Size', val: r.tshirtSize || '—' },
-        { label: 'Email', val: r.email || '—' },
-        { label: 'Phone', val: r.phoneNumber || '—' },
-        { label: 'Emergency', val: `${r.emergencyContactName || '—'} · ${r.emergencyPhone || '—'}` },
-        { label: 'Amount', val: kes(r.totalAmount) },
-        { label: 'Status', val: r.status },
+        [
+            { label: 'Circuit', val: cap(circuitTitle(r.circuitId)) },
+            { label: 'Category', val: r.category || 'Rider' },
+            { label: 'Entry', val: r.teamName ? `${cap(r.type)}, ${r.teamName}` : cap(r.type) },
+            { label: 'Kit size', val: r.tshirtSize || 'Not given' },
+        ],
+        [
+            { label: 'Phone', val: r.phoneNumber || 'Not given' },
+            { label: 'Email', val: r.email || 'Not given' },
+            { label: 'Emergency contact', val: r.emergencyContactName || 'Not given' },
+            { label: 'Emergency phone', val: r.emergencyPhone || 'Not given' },
+        ],
+        ...(r.isMilitary ? [[
+            { label: 'Service', val: r.service || 'Not given' },
+            { label: 'Rank', val: r.rank || 'Not given' },
+            { label: 'Service number', val: r.serviceNumber || 'Not given' },
+            { label: 'Unit', val: r.unit || 'Not given' },
+        ]] : []),
     ];
 }
 
