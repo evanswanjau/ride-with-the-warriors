@@ -9,8 +9,8 @@ export interface AdminYear {
     /** Years there are events for, newest first. */
     years: number[];
     ready: boolean;
-    /** The shown year's rider limit; null when it has none or is unknown. */
-    riderCap: number | null;
+    /** The shown year's event; undefined until known. */
+    event: AdminEvent | undefined;
     setYear: (year: number) => void;
 }
 
@@ -55,5 +55,5 @@ export function useAdminYear(): AdminYear {
         return next;
     }, { replace: true });
 
-    return { year, years: shown, ready: loaded || fromUrl !== undefined, setYear, riderCap: events.find(e => e.year === year)?.riderCap ?? null };
+    return { year, years: shown, ready: loaded || fromUrl !== undefined, setYear, event: events.find(e => e.year === year) };
 }
