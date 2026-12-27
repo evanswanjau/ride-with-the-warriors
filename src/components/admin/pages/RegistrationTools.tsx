@@ -11,10 +11,11 @@ interface Props {
     url: ReturnType<typeof useUrlFilters>;
     /** Riders per option; null while they load. */
     counts: OptionCounts | null;
+    placeholder?: string;
 }
 
-/** The search box and the filter buttons above the Registrations list. */
-export default function RegistrationTools({ url, counts }: Props) {
+/** The search box and the filter buttons above the Registrations list and the Bibs. */
+export default function RegistrationTools({ url, counts, placeholder = 'Search name, phone, ID number or team' }: Props) {
     /** The open list: a filter's key, 'date' or 'more'. */
     const [open, setOpen] = useState<string | null>(null);
     const opener = (key: string) => (on: boolean) => setOpen(now => (on ? key : now === key ? null : now));
@@ -35,7 +36,7 @@ export default function RegistrationTools({ url, counts }: Props) {
 
     return (
         <div className="ui-tools rg-tools">
-            <SearchBox value={url.get('search')} onSearch={search => url.set({ search })} placeholder="Search name, phone, ID number or team" />
+            <SearchBox value={url.get('search')} onSearch={search => url.set({ search })} placeholder={placeholder} />
             {MAIN_FILTERS.map(tick)}
             <FilterButton label="Registered" value={rangeLabel(range, kenyaToday())} onClear={() => url.set({ from: '', to: '' })} open={open === 'date'} onOpen={opener('date')}>
                 <DateRange value={range} onChange={r => url.set({ from: r.from, to: r.to })} />
