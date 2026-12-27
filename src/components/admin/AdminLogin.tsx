@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AiOutlineExclamationCircle, AiOutlineEye, AiOutlineEyeInvisible } from 'react-icons/ai';
+import { LuCircleAlert, LuEye, LuEyeOff } from 'react-icons/lu';
 import { adminApi } from './api/adminApi';
 import { errorMessage } from './api/http';
 import type { AdminUser } from '../../types';
@@ -72,14 +72,14 @@ const AdminLogin = ({ onLogin, onBack }: AdminLoginProps) => {
                             onClick={() => setShowPassword(!showPassword)}
                             title={showPassword ? 'Hide password' : 'Show password'}
                         >
-                            {showPassword ? <AiOutlineEyeInvisible /> : <AiOutlineEye />}
+                            {showPassword ? <LuEyeOff /> : <LuEye />}
                         </button>
                     </div>
                 </div>
 
                 {error && (
                     <div className="ad-error" role="alert">
-                        <AiOutlineExclamationCircle />
+                        <LuCircleAlert />
                         <span>{error}</span>
                     </div>
                 )}

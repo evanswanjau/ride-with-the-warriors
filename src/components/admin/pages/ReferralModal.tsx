@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AiOutlineClose } from 'react-icons/ai';
+import { LuX } from 'react-icons/lu';
 import { adminApi, type NewReferral } from '../api/adminApi';
 import { errorMessage } from '../api/http';
 
@@ -34,7 +34,7 @@ export default function ReferralModal({ onClose, onCreated, onError }: ReferralM
             <div className="ad-modal" style={{ maxWidth: 500 }}>
                 <div className="ad-modal-header">
                     <h3 className="ad-modal-title">New referral code</h3>
-                    <button className="ad-modal-close" aria-label="Close" onClick={onClose}><AiOutlineClose /></button>
+                    <button className="ad-modal-close" aria-label="Close" onClick={onClose}><LuX /></button>
                 </div>
                 <div className="ad-modal-body">
                     <div className="ad-m-field">

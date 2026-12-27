@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AiOutlinePrinter } from 'react-icons/ai';
+import { LuPrinter } from 'react-icons/lu';
 import type { AdminRegistration, BibJobProgress } from '../../../adminTypes';
 import type { PricingCategory } from '../../../types';
 import { useCircuitOptions } from '../circuits';
@@ -78,7 +78,7 @@ export default function BibsPage() {
             <PageHeader title="Bibs" actions={
                 <div style={{ display: 'grid', gap: 6 }}>
                     <button className="ad-btn ad-btn-primary" onClick={handleGenerate} disabled={generating} title="Generate PDF on server">
-                        <AiOutlinePrinter />
+                        <LuPrinter />
                         {generating && progress?.total ? `${progress.pct}% (${progress.processed}/${progress.total})` : generating ? 'Starting…' : 'Generate Bibs'}
                     </button>
                     {generating && progress && (

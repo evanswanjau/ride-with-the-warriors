@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { AiOutlineExclamationCircle } from 'react-icons/ai';
+import { LuCircleAlert } from 'react-icons/lu';
 import type { AdminUser } from '../../types';
 import AdminAuthShell from './AdminAuthShell';
 import { adminApi } from './api/adminApi';
@@ -63,13 +63,13 @@ export default function AcceptInvite({ token, onAccepted, onBack }: AcceptInvite
                             <input id="invite-confirm" className="ad-input" type="password" value={confirm} onChange={e => setConfirm(e.target.value)} autoComplete="new-password" />
                         </div>
                         {problem && (
-                            <div className="ad-error" role="alert"><AiOutlineExclamationCircle /><span>{problem}</span></div>
+                            <div className="ad-error" role="alert"><LuCircleAlert /><span>{problem}</span></div>
                         )}
                         <button type="submit" className="ad-btn ad-btn-primary ad-btn-full" disabled={saving}>{saving ? 'Saving…' : 'Set password and sign in'}</button>
                     </form>
                 )}
                 {!details && problem && (
-                    <div className="ad-error" role="alert"><AiOutlineExclamationCircle /><span>{problem}</span></div>
+                    <div className="ad-error" role="alert"><LuCircleAlert /><span>{problem}</span></div>
                 )}
             </div>
         </AdminAuthShell>

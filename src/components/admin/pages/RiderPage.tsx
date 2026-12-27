@@ -1,10 +1,12 @@
 import { Link, useLocation, useParams } from 'react-router-dom';
+import { LuArrowLeft } from 'react-icons/lu';
 import { adminApi } from '../api/adminApi';
 import { useLoad } from '../hooks/useLoad';
 import { hasRole } from '../roles';
 import { ErrorBanner } from '../ui/Feedback';
 import { StatusPill } from '../ui/StatusPill';
 import { cap, dayTime } from '../ui/format';
+import Avatar from '../ui/Avatar';
 import { useAdminShell } from '../useAdminShell';
 import { amountOf, registrationGroups } from './registrationFields';
 import RegistrationActions from './RegistrationActions';
@@ -21,7 +23,7 @@ export default function RiderPage() {
     const facts = reg && (
         <div className="rd-facts">
             {registrationGroups(reg).map(({ title, fields }) => (
-                <section key={title}>
+                <section key={title} className="ov-panel">
                     <h2>{title}</h2>
                     <dl>{fields.map(f => <div key={f.label}><dt>{f.label}</dt><dd>{f.val}</dd></div>)}</dl>
                 </section>
@@ -33,12 +35,15 @@ export default function RiderPage() {
         <>
             {error && <ErrorBanner message={error} onAction={reload} />}
             <div className="rd-head">
-                <Link className="ad-link" to={`/admin/registrations${from}`}>Back to registrations</Link>
+                <Link className="ad-link" to={`/admin/registrations${from}`}><LuArrowLeft aria-hidden /> Back to registrations</Link>
                 {reg && (
-                    <>
-                        <h1 className="ad-page-title">{cap(reg.firstName)} {cap(reg.lastName)}</h1>
-                        <p><StatusPill status={reg.status} /> <span>{amountOf(reg)}</span> <span>Registered {dayTime(reg.createdAt)}</span></p>
-                    </>
+                    <div className="rd-name">
+                        <Avatar name={`${reg.firstName} ${reg.lastName}`} />
+                        <div>
+                            <h1 className="ad-page-title">{cap(reg.firstName)} {cap(reg.lastName)}</h1>
+                            <p><StatusPill status={reg.status} /> <span>{amountOf(reg)}</span> <span>Registered {dayTime(reg.createdAt)}</span></p>
+                        </div>
+                    </div>
                 )}
             </div>
             {!data && !error && <p className="ov-none">Loading…</p>}

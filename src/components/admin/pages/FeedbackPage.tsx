@@ -4,7 +4,7 @@ import { useLoad } from '../hooks/useLoad';
 import { formatDate } from '../ui/format';
 import { useAdminShell } from '../useAdminShell';
 import type { AdminFeedbackEntry as FeedbackEntry } from '../../../adminTypes';
-import { AiOutlineClose, AiOutlineEye, AiOutlineReload } from 'react-icons/ai';
+import { LuX, LuEye, LuRefreshCw } from 'react-icons/lu';
 import { FilterBar, SearchFilter, SelectFilter } from '../ui/Filters';
 import { EmptyState, ErrorBanner, TableHead } from '../ui/Feedback';
 import PageHeader from '../ui/PageHeader';
@@ -53,7 +53,7 @@ const FeedbackPage = () => {
         <>
             {error && <ErrorBanner message={error} onAction={fetchFeedback} />}
             <PageHeader title="Event Feedback" actions={
-                <button className="ad-btn" onClick={fetchFeedback} disabled={loading}><AiOutlineReload className={loading ? 'ad-spinning' : undefined} /> Refresh</button>
+                <button className="ad-btn" onClick={fetchFeedback} disabled={loading}><LuRefreshCw className={loading ? 'ad-spinning' : undefined} /> Refresh</button>
             } />
 
             <div className="ad-panel">
@@ -100,7 +100,7 @@ const FeedbackPage = () => {
                                                     className="ad-row-btn"
                                                     title="View full response" aria-label="View full response"
                                                 >
-                                                    <AiOutlineEye />
+                                                    <LuEye />
                                                 </button>
                                             </td>
                                         </tr>
@@ -119,7 +119,7 @@ const FeedbackPage = () => {
                     <div className="ad-modal" style={{ maxWidth: 560 }} onClick={e => e.stopPropagation()}>
                         <div className="ad-modal-header">
                             <h3 className="ad-modal-title">Feedback Response</h3>
-                            <button className="ad-modal-close" aria-label="Close" onClick={() => setSelected(null)}><AiOutlineClose /></button>
+                            <button className="ad-modal-close" aria-label="Close" onClick={() => setSelected(null)}><LuX /></button>
                         </div>
                         <div className="ad-modal-body">
                             <div className="ad-m-grid">

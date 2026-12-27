@@ -28,7 +28,7 @@ function DayCharts({ days, range }: { days: DayStats[]; range: ChartRange }) {
     const x = <XAxis dataKey="day" tick={axisTick} tickFormatter={dayLabel} axisLine={{ stroke: 'var(--ad-border2)' }} tickLine={false} interval="preserveStart" minTickGap={26} height={24} />;
     return (
         <>
-            <section aria-labelledby="an-reg">
+            <section className="ov-panel" aria-labelledby="an-reg">
                 <div className="ov-head">
                     <h2 id="an-reg">Registrations by day</h2>
                     <span>{sum(days, 'registrations').toLocaleString()} {RANGE_WORDS[range]}</span>
@@ -46,7 +46,7 @@ function DayCharts({ days, range }: { days: DayStats[]; range: ChartRange }) {
                     </BarChart>
                 </ResponsiveContainer>
             </section>
-            <section aria-labelledby="an-money">
+            <section className="ov-panel" aria-labelledby="an-money">
                 <div className="ov-head">
                     <h2 id="an-money">Money by day</h2>
                     <span>{kes(sum(days, 'revenue'))} {RANGE_WORDS[range]}</span>
@@ -57,7 +57,7 @@ function DayCharts({ days, range }: { days: DayStats[]; range: ChartRange }) {
                         {x}
                         <YAxis width={36} axisLine={false} tickLine={false} tick={axisTick} allowDecimals={false} tickCount={4} tickFormatter={thousands} />
                         <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'var(--ad-raised)' }} labelFormatter={dayLabel} formatter={v => [kes(Number(v)), 'Received']} />
-                        <Bar isAnimationActive={false} dataKey="revenue" fill="var(--ad-mark)" radius={[2, 2, 0, 0]} maxBarSize={24} />
+                        <Bar isAnimationActive={false} dataKey="revenue" fill="var(--ad-mark)" radius={[4, 4, 0, 0]} maxBarSize={24} />
                     </BarChart>
                 </ResponsiveContainer>
             </section>
@@ -68,7 +68,7 @@ function DayCharts({ days, range }: { days: DayStats[]; range: ChartRange }) {
 /** The same days as the charts, as numbers, newest first. */
 function DayTable({ days }: { days: DayStats[] }) {
     return (
-        <div className="an-days">
+        <div className="ov-panel an-days">
             <table className="ad-table ad-table--fit">
                 <TableHead columns={['Day', 'Registered', 'Paid', 'Not paid', 'Cancelled', 'Money']} />
                 <tbody>
@@ -89,7 +89,7 @@ function Circuits({ d }: { d: DashboardData }) {
     const rows = d.circuits ?? [];
     const most = Math.max(1, ...rows.map(c => c.riders));
     return (
-        <section aria-labelledby="an-circuits">
+        <section className="ov-panel" aria-labelledby="an-circuits">
             <div className="ov-head"><h2 id="an-circuits">Circuits</h2><span>Paid riders and entry money</span></div>
             {rows.length === 0 && <p className="ov-none">No paid riders yet.</p>}
             <ul className="an-rows">
@@ -110,7 +110,7 @@ function Sources({ d }: { d: DashboardData }) {
     const rows = d.money?.bySource ?? [];
     const sold = d.summary?.raffle?.paid ?? 0;
     return (
-        <section aria-labelledby="an-sources">
+        <section className="ov-panel" aria-labelledby="an-sources">
             <div className="ov-head"><h2 id="an-sources">Where the money came from</h2></div>
             <table className="an-money">
                 <thead><tr><th>For</th><th>Payments</th><th>Amount</th></tr></thead>
@@ -142,15 +142,15 @@ function Riders({ d }: { d: DashboardData }) {
     const others = (d.demographics?.genderBreakdown ?? []).filter(g => !['Female', 'Male'].includes(g.label));
     return (
         <div className="an-riders">
-            <section aria-labelledby="an-kit">
+            <section className="ov-panel" aria-labelledby="an-kit">
                 <div className="ov-head"><h2 id="an-kit">Kit sizes to order</h2></div>
                 <Columns rows={kit.map(k => ({ label: k.size, count: k.count }))} />
             </section>
-            <section aria-labelledby="an-age">
+            <section className="ov-panel" aria-labelledby="an-age">
                 <div className="ov-head"><h2 id="an-age">Ages</h2></div>
                 <Columns rows={(d.ageDistribution ?? []).map(a => ({ label: AGES[a.band] ?? a.band.replace('-', ' to '), count: a.count }))} />
             </section>
-            <section aria-labelledby="an-who">
+            <section className="ov-panel" aria-labelledby="an-who">
                 <div className="ov-head"><h2 id="an-who">Who is riding</h2></div>
                 <Split parts={[{ label: 'Men', count: count('Male') }, { label: 'Women', count: count('Female') }, ...others.map(o => ({ label: cap(o.label), count: o.count ?? 0 }))]} />
                 <Split parts={(d.demographics?.militaryBreakdown ?? []).map(m => ({ label: m.label, count: m.count ?? 0 })).reverse()} />
@@ -163,7 +163,7 @@ function Hours({ d }: { d: DashboardData }) {
     const hours = (d.hourlyIntensity ?? []).map(h => ({ ...h, hour: Number(h.hour.slice(0, 2)) }));
     const clock = (h: unknown) => { const n = Number(h); return `${n % 12 || 12} ${n < 12 ? 'AM' : 'PM'}`; };
     return (
-        <section aria-labelledby="an-hours">
+        <section className="ov-panel" aria-labelledby="an-hours">
             <div className="ov-head"><h2 id="an-hours">Time of day people register</h2><span>All registrations this year, Kenyan time</span></div>
             <ResponsiveContainer width="100%" height={140}>
                 <BarChart data={hours} {...chartBox}>
@@ -171,7 +171,7 @@ function Hours({ d }: { d: DashboardData }) {
                     <XAxis dataKey="hour" tick={axisTick} tickFormatter={clock} axisLine={{ stroke: 'var(--ad-border2)' }} tickLine={false} interval={2} height={24} />
                     <YAxis width={36} axisLine={false} tickLine={false} tick={axisTick} allowDecimals={false} tickCount={4} />
                     <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'var(--ad-raised)' }} labelFormatter={clock} />
-                    <Bar isAnimationActive={false} dataKey="registrations" name="Registrations" fill="var(--ad-mark)" radius={[2, 2, 0, 0]} maxBarSize={24} />
+                    <Bar isAnimationActive={false} dataKey="registrations" name="Registrations" fill="var(--ad-mark)" radius={[4, 4, 0, 0]} maxBarSize={24} />
                 </BarChart>
             </ResponsiveContainer>
         </section>

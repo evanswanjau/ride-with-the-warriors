@@ -17,7 +17,7 @@ export default function MilitaryEntriesPanel({ year }: { year: number | undefine
     const entries = list.data?.entries ?? [];
 
     return (
-        <details className="rg-military">
+        <details className="ov-panel rg-military">
             <summary>Military entries{list.data ? ` (${list.data.total})` : ''}, with service and rank</summary>
             {list.error && <ErrorBanner message={list.error} onAction={() => list.reload()} />}
             <div className="ad-table-wrap">

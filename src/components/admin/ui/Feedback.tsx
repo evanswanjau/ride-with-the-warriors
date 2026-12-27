@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
-import { AiOutlineExclamationCircle } from 'react-icons/ai';
+import { LuCircleAlert } from 'react-icons/lu';
 
 /** Red error bar with one action (Retry or Close). */
 export function ErrorBanner({ message, actionLabel = 'Retry', onAction }: { message: string; actionLabel?: string; onAction?: () => void }) {
     return (
         <div className="ad-error">
-            <AiOutlineExclamationCircle />
+            <LuCircleAlert />
             <span>{message}</span>
             {onAction && <button className="ad-banner-btn" onClick={onAction}>{actionLabel}</button>}
         </div>

@@ -4,7 +4,7 @@ import { adminApi } from '../api/adminApi';
 import { errorMessage } from '../api/http';
 import type { AdminBikeHire as BikeHire } from '../../../adminTypes';
 import { useAdminShell } from '../useAdminShell';
-import { AiOutlineReload } from 'react-icons/ai';
+import { LuRefreshCw } from 'react-icons/lu';
 import { FilterBar, SearchFilter, SelectFilter } from '../ui/Filters';
 import { EmptyState, ErrorBanner, LoadingOverlay, TableHead } from '../ui/Feedback';
 import { statusLabel } from '../ui/format';
@@ -56,7 +56,7 @@ const BikeHiresPage = () => {
         <>
             {error && <ErrorBanner message={error} onAction={fetchHires} />}
             <PageHeader title="Bike Hires" actions={
-                <button className="ad-btn" onClick={fetchHires} disabled={loading}><AiOutlineReload className={loading ? 'ad-spinning' : undefined} /> Refresh</button>
+                <button className="ad-btn" onClick={fetchHires} disabled={loading}><LuRefreshCw className={loading ? 'ad-spinning' : undefined} /> Refresh</button>
             } />
 
             <div className="ad-panel">

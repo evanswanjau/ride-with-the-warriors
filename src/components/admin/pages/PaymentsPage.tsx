@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AiOutlineTable } from 'react-icons/ai';
+import { LuTable } from 'react-icons/lu';
 import type { AdminPayment } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
 import { toCsv } from '../api/csv';
@@ -77,7 +77,7 @@ export default function PaymentsPage() {
             <PageHeader
                
                 title="Payments"
-                actions={<button className="ad-btn ad-btn-primary" onClick={handleExport}><AiOutlineTable /> Export CSV</button>}
+                actions={<button className="ad-btn ad-btn-primary" onClick={handleExport}><LuTable /> Export CSV</button>}
             />
             <div className="ad-panel">
                 <FilterBar>

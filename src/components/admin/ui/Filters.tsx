@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { AiOutlineSearch } from 'react-icons/ai';
+import { LuSearch } from 'react-icons/lu';
 
 export function FilterBar({ children }: { children: ReactNode }) {
     return <div className="ad-filters">{children}</div>;
@@ -26,7 +26,7 @@ export function SearchFilter({ label = 'Search', value, onChange, placeholder, s
     return (
         <FilterGroup label={label} style={style}>
             <div className="ad-search-wrap">
-                <AiOutlineSearch className="ad-search-icon" />
+                <LuSearch className="ad-search-icon" />
                 <input className="ad-input" type="text" value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} />
             </div>
         </FilterGroup>

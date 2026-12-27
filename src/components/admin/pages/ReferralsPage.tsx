@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AiOutlineDelete, AiOutlineLink } from 'react-icons/ai';
+import { LuTrash2, LuLink } from 'react-icons/lu';
 import { SITE_URL } from '../../../config';
 import { adminApi } from '../api/adminApi';
 import { saveFile } from '../api/download';
@@ -58,7 +58,7 @@ export default function ReferralsPage() {
             {error && <ErrorBanner message={error} onAction={() => { setActionError(null); list.reload(); }} />}
             <PageHeader title="Referral System" actions={
                 <div style={{ display: 'flex', gap: 12 }}>
-                    <button className="ad-btn ad-btn-primary" onClick={() => setCreating(true)}><AiOutlineLink /> Create Code</button>
+                    <button className="ad-btn ad-btn-primary" onClick={() => setCreating(true)}><LuLink /> Create Code</button>
                     <button className="ad-btn ad-btn-ghost" onClick={handleExport}>Export CSV</button>
                 </div>
             } />
@@ -91,8 +91,8 @@ export default function ReferralsPage() {
                                             <td className="ad-td"><span className={`ad-badge ad-badge-${r.isActive ? 'paid' : 'failed'}`}>{r.isActive ? 'Active' : 'Inactive'}</span></td>
                                             <td className="ad-td">
                                                 <div className="ad-row-actions">
-                                                    <button className="ad-row-btn blue" title="Copy Referral Link" onClick={() => copyLink(r.code)}><AiOutlineLink /></button>
-                                                    {r.isActive && <button className="ad-row-btn red" title="Deactivate" onClick={() => handleDeactivate(r.id)}><AiOutlineDelete /></button>}
+                                                    <button className="ad-row-btn blue" title="Copy Referral Link" onClick={() => copyLink(r.code)}><LuLink /></button>
+                                                    {r.isActive && <button className="ad-row-btn red" title="Deactivate" onClick={() => handleDeactivate(r.id)}><LuTrash2 /></button>}
                                                 </div>
                                             </td>
                                         </tr>

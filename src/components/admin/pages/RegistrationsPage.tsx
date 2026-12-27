@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { AiOutlineSearch } from 'react-icons/ai';
+import { LuDownload, LuSearch } from 'react-icons/lu';
 import type { AdminRegistration } from '../../../adminTypes';
 import { useCircuitOptions } from '../circuits';
 import { adminApi } from '../api/adminApi';
@@ -8,6 +8,7 @@ import { errorMessage } from '../api/http';
 import { saveFile } from '../api/download';
 import { useDebounced } from '../hooks/useDebounced';
 import { useLoad } from '../hooks/useLoad';
+import Avatar from '../ui/Avatar';
 import { ErrorBanner, TableHead, TableMessage } from '../ui/Feedback';
 import PageHeader from '../ui/PageHeader';
 import Pagination from '../ui/Pagination';
@@ -79,23 +80,22 @@ export default function RegistrationsPage() {
     return (
         <>
             {error && <ErrorBanner message={error} onAction={() => { setActionError(null); list.reload(); }} />}
-            <PageHeader title="Registrations" actions={<button className="ad-btn" onClick={handleExport}>Export CSV</button>} />
+            <PageHeader title="Registrations" actions={<button className="ad-btn" onClick={handleExport}><LuDownload aria-hidden /> Export CSV</button>} />
 
-            <div className="rg-find">
-                <div className="ad-search-wrap">
-                    <AiOutlineSearch className="ad-search-icon" />
-                    <input className="ad-input" type="search" aria-label="Search" value={filter.search} onChange={e => change({ search: e.target.value })} placeholder="Name, team, phone or ID" />
+            <div className="ov-panel">
+                <div className="rg-find">
+                    <div className="ad-search-wrap">
+                        <LuSearch className="ad-search-icon" />
+                        <input className="ad-input" type="search" aria-label="Search" value={filter.search} onChange={e => change({ search: e.target.value })} placeholder="Name, team, phone or ID" />
+                    </div>
+                    <select className="ad-select" aria-label="Circuit" value={filter.circuitId} onChange={e => change({ circuitId: e.target.value })}>
+                        <option value="">All circuits</option>
+                        {circuitOptions.map(([id, title]) => <option key={id} value={id}>{cap(title)}</option>)}
+                    </select>
+                    <select className="ad-select" aria-label="Riders" value={filter.kind} onChange={e => pickKind(e.target.value)}>
+                        {KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                    </select>
                 </div>
-                <select className="ad-select" aria-label="Circuit" value={filter.circuitId} onChange={e => change({ circuitId: e.target.value })}>
-                    <option value="">All circuits</option>
-                    {circuitOptions.map(([id, title]) => <option key={id} value={id}>{cap(title)}</option>)}
-                </select>
-                <select className="ad-select" aria-label="Riders" value={filter.kind} onChange={e => pickKind(e.target.value)}>
-                    {KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                </select>
-            </div>
-
-            <div>
                 <div className="rg-tabs" role="group" aria-label="Status">
                     {TABS.map(t => (
                         <button key={t.value} aria-pressed={tab.value === t.value} onClick={() => pickTab(t.value)}>{t.label} <span>{list.data ? countOf(t.statuses).toLocaleString() : ''}</span></button>
@@ -109,7 +109,7 @@ export default function RegistrationsPage() {
                                 : rows.length === 0 ? <TableMessage colSpan={8}>No riders match. Try fewer filters or another spelling.</TableMessage>
                                     : rows.map(reg => (
                                         <tr key={reg.id} className="ad-tr" onClick={() => navigate(riderPage(reg), { state: { from } })}>
-                                            <td className="ad-td rg-name"><Link to={riderPage(reg)} state={{ from }} onClick={e => e.stopPropagation()}>{cap(reg.firstName)} {cap(reg.lastName)}</Link>{reg.isMilitary && <small>Military</small>}</td>
+                                            <td className="ad-td rg-name"><Avatar name={`${reg.firstName} ${reg.lastName}`} /><Link to={riderPage(reg)} state={{ from }} onClick={e => e.stopPropagation()}>{cap(reg.firstName)} {cap(reg.lastName)}</Link>{reg.isMilitary && <small>Military</small>}</td>
                                             <td className="ad-td rg-team">{reg.teamName}</td>
                                             <td className="ad-td rg-circuit">{circuitShort(reg.circuitId)} <small>{reg.category}</small></td>
                                             <td className="ad-td rg-phone">{reg.phoneNumber}</td>

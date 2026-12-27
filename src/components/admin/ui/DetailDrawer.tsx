@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { AiOutlineClose } from 'react-icons/ai';
+import { LuX } from 'react-icons/lu';
 
 export interface DrawerField {
     label: string;
@@ -15,7 +15,7 @@ export default function DetailDrawer({ title, fields, onClose, children }: { tit
             <aside className="ad-drawer">
                 <div className="ad-drawer-head">
                     <span className="ad-drawer-title">{title}</span>
-                    <button className="ad-drawer-close" aria-label="Close" onClick={onClose}><AiOutlineClose /></button>
+                    <button className="ad-drawer-close" aria-label="Close" onClick={onClose}><LuX /></button>
                 </div>
                 <div className="ad-drawer-body">
                     {fields.map(f => (

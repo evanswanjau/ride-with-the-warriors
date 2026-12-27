@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AiOutlineDelete, AiOutlineEye, AiOutlinePrinter, AiOutlineTable } from 'react-icons/ai';
+import { LuTrash2, LuEye, LuPrinter, LuTable } from 'react-icons/lu';
 import type { AdminRaffleTicket } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
 import { saveFile } from '../api/download';
@@ -63,9 +63,9 @@ export default function RafflePage() {
                 title="Raffle Tickets"
                 actions={
                     <div style={{ display: 'flex', gap: 10 }}>
-                        <button className="ad-btn ad-btn-ghost" onClick={handleExport}><AiOutlineTable /> Export CSV</button>
+                        <button className="ad-btn ad-btn-ghost" onClick={handleExport}><LuTable /> Export CSV</button>
                         <button className="ad-btn ad-btn-primary" onClick={pdf.generate} disabled={pdf.printing}>
-                            <AiOutlinePrinter /> {pdf.printing ? 'Generating…' : 'Generate Tickets'}
+                            <LuPrinter /> {pdf.printing ? 'Generating…' : 'Generate Tickets'}
                         </button>
                     </div>
                 }
@@ -104,8 +104,8 @@ export default function RafflePage() {
                                                     <td className="ad-td ad-mono">{formatDate(tk.createdAt)}</td>
                                                     <td className="ad-td" style={{ textAlign: 'right' }}>
                                                         <div className="ad-row-actions">
-                                                            <button className="ad-row-btn" title="View" onClick={() => setSelected(tk)}><AiOutlineEye /></button>
-                                                            <button className="ad-row-btn red" title="Delete" onClick={() => { if (confirm('Delete this raffle ticket?')) act(() => adminApi.raffle.remove(tk.id), 'Failed to delete ticket'); }}><AiOutlineDelete /></button>
+                                                            <button className="ad-row-btn" title="View" onClick={() => setSelected(tk)}><LuEye /></button>
+                                                            <button className="ad-row-btn red" title="Delete" onClick={() => { if (confirm('Delete this raffle ticket?')) act(() => adminApi.raffle.remove(tk.id), 'Failed to delete ticket'); }}><LuTrash2 /></button>
                                                         </div>
                                                     </td>
                                                 </tr>

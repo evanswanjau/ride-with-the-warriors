@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AiOutlineReload, AiOutlineUpload, AiOutlineDownload } from 'react-icons/ai';
+import { LuRefreshCw, LuUpload, LuDownload } from 'react-icons/lu';
 import { adminApi } from '../api/adminApi';
 import { errorMessage } from '../api/http';
 import type { BulkSendPayload, CommsPreview, CsvRecipient, SmsBalance } from '../../../adminTypes';
@@ -146,7 +146,7 @@ export default function MessagesPage() {
             <PageHeader title="Bulk SMS/Email" actions={balance && (
                 <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
                     <span>SMS credits: <strong className="ad-strong">{balance.credit || 'N/A'}</strong></span>
-                    <button className="ad-hbtn ad-hbtn-icon" onClick={fetchBalance} title="Refresh Balance" aria-label="Refresh Balance"><AiOutlineReload className={refreshing ? 'ad-spinning' : undefined} /></button>
+                    <button className="ad-hbtn ad-hbtn-icon" onClick={fetchBalance} title="Refresh Balance" aria-label="Refresh Balance"><LuRefreshCw className={refreshing ? 'ad-spinning' : undefined} /></button>
                     <button className="ad-btn" onClick={() => setShowRenewInfo(true)}>Top up credits</button>
                 </div>
             )} />
@@ -217,14 +217,14 @@ export default function MessagesPage() {
                                         className="ad-hbtn ad-hbtn-primary"
                                         onClick={() => csvInputRef.current?.click()}
                                     >
-                                        <AiOutlineUpload /> Upload CSV
+                                        <LuUpload /> Upload CSV
                                     </button>
                                     <button
                                         type="button"
                                         className="ad-hbtn"
                                         onClick={downloadCsvTemplate}
                                     >
-                                        <AiOutlineDownload /> Download Template
+                                        <LuDownload /> Download Template
                                     </button>
                                     {csvFileName && (
                                         <span>

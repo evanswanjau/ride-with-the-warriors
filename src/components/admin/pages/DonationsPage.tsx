@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AiOutlineDelete } from 'react-icons/ai';
+import { LuTrash2 } from 'react-icons/lu';
 import { adminApi } from '../api/adminApi';
 import { errorMessage } from '../api/http';
 import { useDebounced } from '../hooks/useDebounced';
@@ -75,7 +75,7 @@ export default function DonationsPage() {
                                                     <td className="ad-td ad-mono">{d.mpesaCode || '—'}</td>
                                                     <td className="ad-td ad-mono">{formatDate(d.createdAt)}</td>
                                                     <td className="ad-td" style={{ textAlign: 'right' }}>
-                                                        <button className="ad-row-btn red" title="Delete" onClick={() => handleDelete(d.id)}><AiOutlineDelete /></button>
+                                                        <button className="ad-row-btn red" title="Delete" onClick={() => handleDelete(d.id)}><LuTrash2 /></button>
                                                     </td>
                                                 </tr>
                                             ))}

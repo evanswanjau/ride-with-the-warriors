@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AiOutlineClose } from 'react-icons/ai';
+import { LuX } from 'react-icons/lu';
 import type { CheckInItem, CheckInRider } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
 import { errorMessage } from '../api/http';
@@ -96,7 +96,7 @@ export default function CheckInPage() {
                         value={query}
                         onChange={e => setQuery(e.target.value)}
                     />
-                    {query && <button type="button" className="ci-clear" aria-label="Clear search" onClick={next}><AiOutlineClose /></button>}
+                    {query && <button type="button" className="ci-clear" aria-label="Clear search" onClick={next}><LuX /></button>}
                 </div>
             </div>
             {(error || search.error) && <ErrorBanner message={error ?? search.error ?? ''} actionLabel="Close" onAction={() => { setError(null); search.clearError(); }} />}

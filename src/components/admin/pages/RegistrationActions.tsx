@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { LuArrowRightLeft, LuCircleCheck, LuCircleX, LuPencil, LuReceiptText } from 'react-icons/lu';
 import type { AdminRegistration, RiderDetailsEdit } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
 import { errorMessage } from '../api/http';
@@ -74,15 +75,15 @@ export default function RegistrationActions({ reg, onChanged, children }: { reg:
             {notice && <SuccessBanner message={notice} onClose={() => setNotice(null)} />}
             {error && <ErrorBanner message={error} actionLabel="Close" onAction={() => setError(null)} />}
             <div className="rd-actions">
-                <button className="ad-btn ad-btn-primary" aria-expanded={panel === 'edit'} onClick={() => open('edit')}>Edit rider</button>
-                <button className="ad-btn" aria-expanded={panel === 'status'} onClick={() => open('status')}>Change status</button>
-                {!cancelled && <button className="ad-btn" aria-expanded={panel === 'move'} onClick={() => open('move')}>Move to another entry</button>}
-                <button className="ad-btn" aria-expanded={panel === 'refund'} onClick={() => open('refund')}>Refund note</button>
-                {!cancelled && <button className="ad-btn rd-cancel" aria-expanded={panel === 'cancel'} onClick={() => open('cancel')}>Cancel entry</button>}
+                <button className="ad-btn ad-btn-primary" aria-expanded={panel === 'edit'} onClick={() => open('edit')}><LuPencil aria-hidden /> Edit rider</button>
+                <button className="ad-btn" aria-expanded={panel === 'status'} onClick={() => open('status')}><LuCircleCheck aria-hidden /> Change status</button>
+                {!cancelled && <button className="ad-btn" aria-expanded={panel === 'move'} onClick={() => open('move')}><LuArrowRightLeft aria-hidden /> Move to another entry</button>}
+                <button className="ad-btn" aria-expanded={panel === 'refund'} onClick={() => open('refund')}><LuReceiptText aria-hidden /> Refund note</button>
+                {!cancelled && <button className="ad-btn rd-cancel" aria-expanded={panel === 'cancel'} onClick={() => open('cancel')}><LuCircleX aria-hidden /> Cancel entry</button>}
             </div>
 
             {panel === 'status' && (
-                <form onSubmit={e => run(e, () => adminApi.registrations.setStatus(reg.id, status), 'Status saved.', 'Could not save the status')} className="rd-form">
+                <form onSubmit={e => run(e, () => adminApi.registrations.setStatus(reg.id, status), 'Status saved.', 'Could not save the status')} className="ov-panel rd-form">
                     <Field label="Status">
                         <select className="ad-select" value={status} onChange={e => setStatus(e.target.value)}>
                             {STATUSES.map(s => <option key={s} value={s}>{statusWord(s)}</option>)}
@@ -94,7 +95,7 @@ export default function RegistrationActions({ reg, onChanged, children }: { reg:
             )}
 
             {panel === 'edit' && (
-                <form onSubmit={e => run(e, () => adminApi.registrations.editDetails(reg.id, { ...edit, reason }), 'Rider details saved.', 'Could not save the details')} className="rd-form">
+                <form onSubmit={e => run(e, () => adminApi.registrations.editDetails(reg.id, { ...edit, reason }), 'Rider details saved.', 'Could not save the details')} className="ov-panel rd-form">
                     {EDIT_FIELDS.map(f => (
                         <Field key={f.key} label={f.label}>
                             <input className="ad-input" type={f.type ?? 'text'} value={edit[f.key] ?? ''} onChange={e => setEdit(v => ({ ...v, [f.key]: e.target.value }))} />
@@ -106,7 +107,7 @@ export default function RegistrationActions({ reg, onChanged, children }: { reg:
             )}
 
             {panel === 'move' && (
-                <form onSubmit={e => run(e, () => adminApi.registrations.move(reg.id, target.trim(), reason), 'Rider moved.', 'Could not move the rider')} className="rd-form">
+                <form onSubmit={e => run(e, () => adminApi.registrations.move(reg.id, target.trim(), reason), 'Rider moved.', 'Could not move the rider')} className="ov-panel rd-form">
                     <div className="ad-insight">Moves this rider into another rider's entry (for example another team). Same circuit, both paid or both unpaid. The rider keeps their bib and amount.</div>
                     <Field label="Reference of a rider in the other entry"><input className="ad-input ad-mono" value={target} onChange={e => setTarget(e.target.value)} required /></Field>
                     {reasonInput}
@@ -115,7 +116,7 @@ export default function RegistrationActions({ reg, onChanged, children }: { reg:
             )}
 
             {panel === 'cancel' && (
-                <form onSubmit={e => run(e, () => adminApi.registrations.cancel(reg.id, reason), 'Entry cancelled.', 'Could not cancel the entry')} className="rd-form">
+                <form onSubmit={e => run(e, () => adminApi.registrations.cancel(reg.id, reason), 'Entry cancelled.', 'Could not cancel the entry')} className="ov-panel rd-form">
                     <div className="ad-insight">Cancels the whole entry (every rider in the team or family). Bibs and payments are kept for the records.</div>
                     {reasonInput}
                     <div className="rd-form-end"><button className="ad-btn rd-cancel" disabled={busy}>Cancel entry</button><button type="button" className="ad-btn" onClick={() => open(null)}>Close</button></div>
@@ -123,7 +124,7 @@ export default function RegistrationActions({ reg, onChanged, children }: { reg:
             )}
 
             {panel === 'refund' && (
-                <form onSubmit={e => run(e, () => adminApi.registrations.addRefundNote(reg.id, note.trim(), amount ? Number(amount) : null), 'Refund note saved.', 'Could not save the note')} className="rd-form">
+                <form onSubmit={e => run(e, () => adminApi.registrations.addRefundNote(reg.id, note.trim(), amount ? Number(amount) : null), 'Refund note saved.', 'Could not save the note')} className="ov-panel rd-form">
                     <Field label="Amount refunded (KES, optional)"><input className="ad-input" type="number" min="0" value={amount} onChange={e => setAmount(e.target.value)} /></Field>
                     <Field label="Note"><textarea className="ad-input" value={note} onChange={e => setNote(e.target.value)} required minLength={3} rows={3} /></Field>
                     <div className="rd-form-end"><button className="ad-btn ad-btn-primary" disabled={busy}>Save note</button><button type="button" className="ad-btn" onClick={() => open(null)}>Close</button></div>
@@ -133,14 +134,14 @@ export default function RegistrationActions({ reg, onChanged, children }: { reg:
             {children}
 
             <div className="rd-facts">
-                <section>
+                <section className="ov-panel">
                     <h2>Changes</h2>
                     {changes.length === 0 && <p className="ov-none">None yet.</p>}
                     <ul>
                         {changes.map(a => <li key={a.id}><b>{changeLabel(a.action)}</b> by {a.adminEmail}<small>{dayTime(a.createdAt)}</small></li>)}
                     </ul>
                 </section>
-                <section>
+                <section className="ov-panel">
                     <h2>Refund notes</h2>
                     {(history.data?.notes ?? []).length === 0 && <p className="ov-none">None yet.</p>}
                     <ul>
