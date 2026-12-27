@@ -7,6 +7,7 @@ import AdminLayout from './AdminLayout';
 const OverviewPage = lazy(() => import('./pages/OverviewPage'));
 const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage'));
 const RegistrationsPage = lazy(() => import('./pages/RegistrationsPage'));
+const RiderPage = lazy(() => import('./pages/RiderPage'));
 const RafflePage = lazy(() => import('./pages/RafflePage'));
 const PaymentsPage = lazy(() => import('./pages/PaymentsPage'));
 const DonationsPage = lazy(() => import('./pages/DonationsPage'));
@@ -28,6 +29,7 @@ export default function AdminRoutes({ admin, onLogout }: { admin: AdminUser | nu
                 <Route index element={<OverviewPage />} />
                 <Route path="analytics" element={<AnalyticsPage />} />
                 <Route path="registrations" element={<RegistrationsPage />} />
+                <Route path="registrations/:id" element={<RiderPage />} />
                 <Route path="raffle" element={<RafflePage />} />
                 <Route path="payments" element={<PaymentsPage />} />
                 <Route path="donations" element={<DonationsPage />} />

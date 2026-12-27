@@ -51,7 +51,7 @@ export default function AdminLayout({ admin, onLogout }: AdminLayoutProps) {
                                     <NavLink
                                         key={label}
                                         to={`/admin${path ? `/${path}` : ''}${yearSearch}`}
-                                        end
+                                        end={!path}
                                         className={({ isActive }) => `ad-nav-btn${isActive ? ' active' : ''}`}
                                         onClick={() => setMenuOpen(false)}
                                     >

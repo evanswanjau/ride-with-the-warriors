@@ -8,7 +8,7 @@
 import type { AdminUser, PricingCategory } from '../../../types';
 import type {
     AdminAccount, AdminBikeHire, AdminDonation, AdminInviteRow, AdminEvent, AdminFeedbackEntry, AdminPayment, AdminRaffleTicket, AdminReferral,
-    AdminRegistration, BulkSendPayload, MilitaryEntry, CheckInItem, CheckInMarks, CheckInRider, RegistrationHistory, RiderDetailsEdit, EventChanges, EventWindow, CommsPreview, DashboardData, Pagination, ReferralsStats, SmsBalance, SummaryStats,
+    AdminRegistration, BulkSendPayload, MilitaryEntry, CheckInItem, LatestItem, CheckInMarks, CheckInRider, RegistrationHistory, RiderDetailsEdit, EventChanges, EventWindow, CommsPreview, DashboardData, Pagination, ReferralsStats, SmsBalance, SummaryStats,
 } from '../../../adminTypes';
 import { requestBlob, requestJson, send, type Query } from './http';
 import type { AdminRole } from '../roles';
@@ -53,6 +53,7 @@ export const adminApi = {
     },
 
     dashboard: (year: Year) => requestJson<DashboardData>('/admin/dashboard', { query: { year } }),
+    latest: (year: Year, take: number) => requestJson<{ latest: LatestItem[] }>('/admin/dashboard/latest', { query: { year, take } }),
 
     pricingCategories: (year: Year) =>
         requestJson<{ categories: PricingCategory[] }>('/registrations/config/categories', { auth: false, query: { year } }),

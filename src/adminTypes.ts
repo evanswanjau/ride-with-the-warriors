@@ -45,19 +45,6 @@ export interface AdminPayment {
 
 export type ProblemKind = 'FLAGGED' | 'FAILED' | 'EXPIRED';
 
-/** A payment that still needs attention (server/src/services/paymentProblems.ts). */
-export interface PaymentProblem {
-    id: string;
-    kind: ProblemKind;
-    name: string | null;
-    phone: string | null;
-    amount: number;
-    reason: string;
-    purpose: string | null;
-    registrationId: string | null;
-    createdAt: string;
-}
-
 /** A new entry or a received payment, for the Overview. */
 export interface LatestItem {
     kind: 'ENTRY' | 'PAYMENT';
@@ -146,7 +133,7 @@ export interface DashboardData {
     ageDistribution?: { band: string; count: number }[];
     circuits?: { id: string; title: string; distanceKm: number | null; riders: number; revenue: number }[];
     money?: { payments: number; amount: number; bySource: { purpose: string | null; payments: number; amount: number }[] };
-    paymentProblems?: { kind: ProblemKind; count: number; rows: PaymentProblem[] }[];
+    paymentProblems?: { kind: ProblemKind; count: number }[];
     latest?: LatestItem[];
 }
 

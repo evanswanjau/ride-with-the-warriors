@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import type { DashboardData, LatestItem, PaymentProblem, ProblemKind } from '../../../adminTypes';
+import type { DashboardData, LatestItem, ProblemKind } from '../../../adminTypes';
+import { adminApi } from '../api/adminApi';
 import { useDashboard } from '../hooks/useDashboard';
+import { useLoad } from '../hooks/useLoad';
 import { useAdminShell } from '../useAdminShell';
 import { axisTick, dayLabel, sliceRange, thousands, tooltipStyle } from '../ui/chartRange';
 import { ErrorBanner } from '../ui/Feedback';
@@ -9,14 +12,17 @@ import { cap, circuitShort, kes as plainKes, rideDay, timeOrDay } from '../ui/fo
 
 /** Kept on one line inside a sentence. */
 const kes = (n: number | null | undefined) => plainKes(n).replace(' ', '\u00a0');
-const LATEST_ROWS = 12;
-/** Most urgent first: money already taken, then people who tried, then people who did not answer. */
-const PROBLEMS: Record<ProblemKind, { title: string; todo: string; rows: number }> = {
-    FLAGGED: { title: 'Money does not match', todo: 'We have their money. Decide what to do.', rows: 4 },
-    FAILED: { title: 'Did not go through', todo: 'They tried to pay. No money came in.', rows: 4 },
-    EXPIRED: { title: 'No answer from M-Pesa', todo: 'The prompt was sent and nothing came back.', rows: 3 },
+const LATEST_ROWS = 5;
+const LATEST_MORE = 10;
+/** Asked for per row shown: an entry and its payment are two items but one row. */
+const ITEMS_PER_ROW = 3;
+const HOUR_MS = 3_600_000;
+const PROBLEMS: Record<ProblemKind, string> = {
+    FLAGGED: 'Money does not match',
+    FAILED: 'Did not go through',
+    EXPIRED: 'No answer from M-Pesa',
 };
-const PAID_FOR: Record<string, string> = { RAFFLE: 'raffle tickets', DONATION: 'donation', BIKE_HIRE: 'bike hire' };
+const PAID_FOR: Record<string, string> = { RAFFLE: 'raffle tickets', BIKE_HIRE: 'bike hire' };
 
 type LinkTo = (page: string, query?: Record<string, string>) => string;
 
@@ -67,82 +73,72 @@ function Money({ d, to }: { d: DashboardData; to: LinkTo }) {
     );
 }
 
-function ProblemRow({ p, to }: { p: PaymentProblem; to: LinkTo }) {
-    const name = p.name ? cap(p.name) : 'No name given';
-    return (
-        <tr>
-            <td className="ov-who">{p.registrationId ? <Link to={to('registrations', { rider: p.registrationId })}>{name}</Link> : name}</td>
-            <td className="ov-what">{p.reason}{p.purpose && PAID_FOR[p.purpose] && <small>{PAID_FOR[p.purpose]}</small>}</td>
-            <td className="ov-amount">{kes(p.amount)}</td>
-            <td className="ov-phone">{p.phone ? <a href={`tel:+${p.phone.replace(/\D/g, '')}`}>{p.phone}</a> : 'No phone'}</td>
-            <td className="ov-when">{timeOrDay(p.createdAt)}</td>
-        </tr>
-    );
-}
-
+/** How many, and where to fix them: each link opens Payments already filtered. */
 function Problems({ d, to }: { d: DashboardData; to: LinkTo }) {
     const groups = (d.paymentProblems ?? []).filter(g => g.count > 0);
     const total = groups.reduce((sum, g) => sum + g.count, 0);
+    if (total === 0) return <p className="ov-none">No payment problems.</p>;
     return (
         <section className="ov-problems" aria-labelledby="ov-problems">
-            <div className="ov-head">
-                <h2 id="ov-problems">{total > 0 ? `${total} payment ${total === 1 ? 'problem' : 'problems'} to sort out` : 'Payment problems'}</h2>
-                {total > 0 && <Link className="ad-link" to={to('payments', { problem: 'ALL' })}>See all {total}</Link>}
-            </div>
-            {total === 0 && <p className="ov-none">None. Every payment went through or was paid on a later try.</p>}
-            {total > 0 && (
-                <table>
-                    {groups.map(g => (
-                        <tbody key={g.kind}>
-                            <tr className="ov-group">
-                                <th colSpan={4} scope="rowgroup"><b>{PROBLEMS[g.kind].title}</b> <span>{PROBLEMS[g.kind].todo}</span></th>
-                                <td><Link className="ad-link" to={to('payments', { problem: g.kind })} aria-label={`${PROBLEMS[g.kind].title}: see all ${g.count}`}>All {g.count}</Link></td>
-                            </tr>
-                            {g.rows.slice(0, PROBLEMS[g.kind].rows).map(p => <ProblemRow key={p.id} p={p} to={to} />)}
-                        </tbody>
-                    ))}
-                </table>
-            )}
+            <h2 id="ov-problems"><b>{total}</b> payment {total === 1 ? 'problem' : 'problems'} to sort out</h2>
+            <ul>
+                {groups.map(g => <li key={g.kind}><Link to={to('payments', { problem: g.kind })}><b>{g.count}</b> {PROBLEMS[g.kind]}</Link></li>)}
+            </ul>
+            <Link className="ad-page-btn" to={to('payments', { problem: 'ALL' })}>Sort them out</Link>
         </section>
     );
 }
 
-/** What happened, as a sentence after the name. */
-function happened(item: LatestItem, paid?: LatestItem): string {
+/** What happened, after the name. The amount has its own column. */
+function happened(item: LatestItem): string {
     if (item.kind === 'PAYMENT') {
-        const forWhat = item.purpose && PAID_FOR[item.purpose];
-        return `paid ${kes(item.amount)}${forWhat ? ` for ${item.purpose === 'DONATION' ? 'a donation' : forWhat}` : ''}`;
+        if (item.purpose === 'DONATION') return 'Gave a donation';
+        const forWhat = item.purpose === 'REGISTRATION' ? 'an entry' : item.purpose && PAID_FOR[item.purpose];
+        return forWhat ? `Paid for ${forWhat}` : 'Paid';
     }
     const who = (item.riders ?? 1) > 1 ? ` with ${item.riders} riders` : '';
-    return `registered for ${circuitShort(item.circuit)}${who}${paid ? `, paid ${kes(paid.amount)}` : ''}`;
+    return `Registered for ${circuitShort(item.circuit)}${who}`;
 }
 
-/** An entry and its payment arrive as two items; they read as one line. */
+/** An entry paid within the hour arrives as two items and reads as one row; a later payment is news of its own. */
 function joined(items: LatestItem[]) {
-    const paidFor = new Map(items.filter(i => i.kind === 'PAYMENT' && i.purpose === 'REGISTRATION' && i.registrationId).map(i => [i.registrationId, i]));
-    const entries = new Set(items.filter(i => i.kind === 'ENTRY').map(i => i.registrationId));
-    return items
-        .filter(i => !(i.kind === 'PAYMENT' && i.purpose === 'REGISTRATION' && entries.has(i.registrationId)))
-        .map(item => ({ item, paid: item.kind === 'ENTRY' ? paidFor.get(item.registrationId) : undefined }));
+    const entries = new Map(items.filter(i => i.kind === 'ENTRY').map(i => [i.registrationId, i]));
+    const paid = new Map<LatestItem, number>();
+    const rest = items.filter(i => {
+        const entry = i.kind === 'PAYMENT' && i.purpose === 'REGISTRATION' ? entries.get(i.registrationId) : undefined;
+        if (!entry || Date.parse(i.at) - Date.parse(entry.at) > HOUR_MS) return true;
+        paid.set(entry, (paid.get(entry) ?? 0) + (i.amount ?? 0));
+        return false;
+    });
+    return rest.map(item => ({ item, amount: item.kind === 'PAYMENT' ? item.amount : paid.get(item) }));
 }
 
-function Latest({ d, to }: { d: DashboardData; to: LinkTo }) {
-    const rows = joined(d.latest ?? []).slice(0, LATEST_ROWS);
+function Latest({ first, year, to }: { first: LatestItem[]; year: number | undefined; to: LinkTo }) {
+    const [shown, setShown] = useState(LATEST_ROWS);
+    const take = shown * ITEMS_PER_ROW;
+    const more = useLoad(async () => (shown > LATEST_ROWS ? { take, items: (await adminApi.latest(year, take)).latest } : null), `latest|${year ?? ''}|${take}`, 'Could not load more activity');
+    const rows = joined(more.data?.items ?? first);
+    const busy = more.loading && shown > LATEST_ROWS;
+    const hasMore = busy || rows.length > shown || (more.data !== null && more.data.items.length >= more.data.take);
     return (
         <section aria-labelledby="ov-latest">
             <div className="ov-head"><h2 id="ov-latest">Latest activity</h2></div>
             {rows.length === 0 && <p className="ov-none">New entries and payments show here.</p>}
             <ol className="ov-latest">
-                {rows.map(({ item, paid }, i) => {
+                {rows.slice(0, shown).map(({ item, amount }) => {
                     const name = item.name ? cap(item.name) : 'Someone';
                     return (
-                        <li key={i}>
+                        <li key={`${item.kind}${item.registrationId}${item.at}${item.name}`}>
                             <time dateTime={item.at}>{timeOrDay(item.at)}</time>
-                            <span>{item.registrationId ? <Link to={to('registrations', { rider: item.registrationId })}>{name}</Link> : <b>{name}</b>} {happened(item, paid)}</span>
+                            {item.registrationId ? <Link to={to(`registrations/${item.registrationId}`)}>{name}</Link> : <b>{name}</b>}
+                            <span>{happened(item)}</span>
+                            <span className="ov-amount">{amount ? kes(amount) : ''}</span>
                         </li>
                     );
                 })}
             </ol>
+            {more.error && <ErrorBanner message={more.error} onAction={more.reload} />}
+            {hasMore && <button className="ad-page-btn" disabled={busy} onClick={() => setShown(n => n + LATEST_MORE)}>{busy ? 'Loading…' : 'Load more'}</button>}
         </section>
     );
 }
@@ -163,23 +159,19 @@ export default function OverviewPage() {
             {!d && !error && <p className="ov-none">Loading…</p>}
             {d && (
                 <div className="ov">
-                    <div className="ov-col">
-                        <section aria-labelledby="ov-reg">
-                            <div className="ov-head">
-                                <h2 id="ov-reg">Registrations</h2>
-                                {places && <span>{Math.max(0, places - (d.summary?.registrations?.paid ?? 0)).toLocaleString()} of {places.toLocaleString()} places left</span>}
-                            </div>
-                            <RegistrationCounts d={d} to={to} />
-                        </section>
-                        <Problems d={d} to={to} />
-                    </div>
-                    <div className="ov-col">
-                        <section aria-labelledby="ov-money">
-                            <div className="ov-head"><h2 id="ov-money">Money received</h2><span>By day, last 30 days</span></div>
-                            <Money d={d} to={to} />
-                        </section>
-                        <Latest d={d} to={to} />
-                    </div>
+                    <section aria-labelledby="ov-reg">
+                        <div className="ov-head">
+                            <h2 id="ov-reg">Registrations</h2>
+                            {places && <span>{Math.max(0, places - (d.summary?.registrations?.paid ?? 0)).toLocaleString()} of {places.toLocaleString()} places left</span>}
+                        </div>
+                        <RegistrationCounts d={d} to={to} />
+                    </section>
+                    <section aria-labelledby="ov-money">
+                        <div className="ov-head"><h2 id="ov-money">Money received</h2><span>By day, last 30 days</span></div>
+                        <Money d={d} to={to} />
+                    </section>
+                    <Problems d={d} to={to} />
+                    <Latest key={year} first={d.latest ?? []} year={year} to={to} />
                 </div>
             )}
         </>
