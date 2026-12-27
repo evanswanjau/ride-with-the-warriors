@@ -12,15 +12,6 @@ export function ErrorBanner({ message, actionLabel = 'Retry', onAction }: { mess
     );
 }
 
-export function SuccessBanner({ message, onClose }: { message: string; onClose: () => void }) {
-    return (
-        <div className="ad-success">
-            <span>{message}</span>
-            <button className="ad-banner-btn" onClick={onClose}>Close</button>
-        </div>
-    );
-}
-
 export function LoadingOverlay() {
     return <div className="ad-loading-overlay"><div className="ad-spinner" /></div>;
 }

@@ -1,9 +1,4 @@
 /** Display helpers shared by the admin pages. */
-export const formatDate = (d: string | null | undefined): string => {
-    if (!d) return 'N/A';
-    const date = new Date(d);
-    return Number.isNaN(date.getTime()) ? 'N/A' : date.toLocaleString();
-};
 
 /** "JANE doe" -> "Jane Doe" */
 export const cap = (s: string | null | undefined): string =>
@@ -61,10 +56,3 @@ export function rideDay(date: string): string {
 
 /** "BLITZ CIRCUIT" -> "Blitz" */
 export const circuitShort = (title: string | null | undefined): string => cap((title ?? '').split(' ')[0]);
-
-/** Colour for registration and raffle statuses. */
-export function statusColor(status: string): string {
-    if (status === 'PAID' || status === 'CONFIRMED' || status === 'COMPLEMENTARY') return 'var(--ad-pl)';
-    if (status === 'CANCELLED') return 'var(--ad-red)';
-    return 'var(--ad-accent)';
-}

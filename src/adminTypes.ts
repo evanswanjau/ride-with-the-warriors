@@ -81,6 +81,11 @@ export interface LatestItem {
     amount: number | null;
     purpose: string | null;
     registrationId: string | null;
+    /** What finds the payment in the Payments list. */
+    payment?: string | null;
+    /** What finds the tickets or the donation in their own list. */
+    paymentId?: string | null;
+    donationId?: string | null;
     at: string;
 }
 
@@ -172,7 +177,7 @@ interface LabelCount {
 
 export interface DashboardData {
     summary?: {
-        registrations?: { total?: number; paid?: number; unpaid?: number; cancelled?: number; complimentary?: number };
+        registrations?: { total?: number; paid?: number; unpaid?: number; cancelled?: number; complimentary?: number; /** Not paid for over 7 days. */ late?: number };
         raffle?: { total?: number; paid?: number; revenue?: number };
     };
     demographics?: {
