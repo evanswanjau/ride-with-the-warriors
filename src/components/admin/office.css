@@ -1,4 +1,4 @@
-/* Overview (ov-), Registrations (rg-), the rider's detail (rd-) and Analytics (an-). Colours: admin.css. */
+/* Overview (ov-), Registrations (rg-), Payments, Raffle and Donations (mn-), the rider's detail (rd-) and Analytics (an-). Colours: admin.css. */
 
 /* ── Shared: a section's heading line ───────────────────────────────── */
 .ov-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 2px 16px; margin-bottom: 10px; }
@@ -98,6 +98,27 @@
 .ui-icon-gap { width: 34px; }
 .rg-list + .ad-pagination { padding: 14px 0 0; }
 
+/* ── Payments, Raffle and Donations ─────────────────────────────────── */
+.rg-tabs .is-todo { padding: 1px 8px 2px; border-radius: 10px; background: var(--ad-todo-soft); box-shadow: inset 0 0 0 1px var(--ad-todo-line); color: var(--ad-accent); font-weight: 600; }
+.mn-kinds { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.mn-kinds button { height: 34px; padding: 0 13px; border: 1px solid var(--ui-line); border-radius: 17px; background: var(--ad-surface); color: var(--ad-t1); font: inherit; font-size: 14px; cursor: pointer; }
+.mn-kinds button:hover { border-color: var(--ui-line-strong); }
+.mn-kinds button[aria-pressed="true"] { border-color: var(--ui-on-line); background: var(--ui-on); color: var(--ui-on-ink); font-weight: 600; }
+.mn-kinds span { margin-left: 3px; font-weight: 400; color: var(--ui-ink); font-variant-numeric: tabular-nums; }
+.mn-table .ad-td { height: 54px; padding: 5px 16px 5px 0; white-space: nowrap; }
+.mn-table .ad-td:last-child { padding-right: 0; }
+.mn-table :is(.mn-who, .mn-for, .mn-mail) { max-width: 230px; overflow: hidden; text-overflow: ellipsis; }
+.mn-name { display: block; max-width: 100%; padding: 0; overflow: hidden; text-overflow: ellipsis; border: 0; background: none; color: var(--ad-t1); font: inherit; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
+.mn-link { color: inherit; text-decoration: none; }
+.mn-name:hover, .mn-link:hover, a.mn-sub:hover { text-decoration: underline; }
+.mn-sub { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 13px; line-height: 1.35; color: var(--ad-t3); text-decoration: none; }
+.mn-table .mn-status .mn-sub { max-width: 240px; margin-top: 2px; white-space: normal; }
+.mn-table .mn-amount { padding-right: 32px; text-align: right; }
+.mn-table td.mn-amount { font-weight: 600; color: var(--ad-t1); }
+.mn-table .mn-acts { text-align: right; }
+.mn-left { color: var(--ad-t2); }
+.mn-left b { font-weight: 600; color: var(--ad-t1); }
+
 /* ── One rider: a page of its own ───────────────────────────────────── */
 .rd-head { display: grid; gap: 14px; justify-items: start; }
 .rd-head > .ad-link { display: inline-flex; align-items: center; gap: 6px; }
@@ -168,7 +189,7 @@
 
 /* ── Smaller screens ────────────────────────────────────────────────── */
 @media (max-width: 1300px) {
-    .rg-table th:nth-child(4), .rg-table .rg-phone { display: none; }
+    .rg-table th:nth-child(4), .rg-table .rg-phone, .mn-table .mn-mail { display: none; }
 }
 @media (max-width: 1080px) {
     .ov, .an { grid-template-columns: minmax(0, 1fr); }
@@ -210,6 +231,24 @@
     .rg-table .rg-status { grid-area: 1 / 2; text-align: right; }
     .rg-table .rg-date { grid-area: 2 / 2; font-size: 13px; }
     .rg-table .rg-amount, .rg-table .rg-acts { display: none; }
+    .mn-kinds button { height: 44px; border-radius: 22px; }
+    .rg-sum:has(.mn-left) { flex-wrap: wrap; }
+    .mn-table { display: block; min-width: 0; }
+    .mn-table thead { display: none; }
+    .mn-table tbody { display: block; }
+    .mn-table .ad-tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px; padding: 11px 0; border-bottom: 1px solid var(--ad-border); }
+    .mn-table .ad-tr:not(:has(.mn-who)) { display: block; }
+    .mn-table .ad-tr .ad-td { height: auto; max-width: none; padding: 0; border: 0; background: none; }
+    .mn-table .mn-who { grid-area: 1 / 1; }
+    .mn-table .mn-status { grid-area: 1 / 2; max-width: 46vw; text-align: right; }
+    .mn-table .mn-for { grid-area: 2 / 1; }
+    .mn-table .mn-amount { grid-area: 2 / 2; }
+    .mn-table .mn-code { grid-area: 3 / 1; }
+    .mn-table .mn-date { grid-area: 3 / 2; font-size: 13px; text-align: right; }
+    .mn-table .mn-acts { grid-area: 4 / 1 / 5 / 3; }
+    .mn-table .mn-mail, .mn-table .mn-acts:empty { display: none; }
+    .mn-table .mn-acts .ui-icon { width: 44px; height: 44px; }
+    .mn-table .mn-acts .ui-icons { margin: 0 -8px -4px 0; }
     .rd-actions .ui-btn { flex: 1 1 40%; }
 
     .an .recharts-bar-rectangle path { stroke-width: 0; }

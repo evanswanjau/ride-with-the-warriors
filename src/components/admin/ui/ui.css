@@ -138,6 +138,15 @@ textarea.ui-in { height: auto; padding: 10px 13px; line-height: 1.45; resize: ve
 .ui-win form > p { margin: 0; color: var(--ad-t2); }
 .ui-win-end { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
 
+/* Labels with their values. */
+.ui-facts { margin: 0; border: 1px solid var(--ui-line); border-radius: 10px; }
+.ui-facts > div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; padding: 10px 12px; }
+.ui-facts > div + div { border-top: 1px solid var(--ad-border); }
+.ui-facts dt { color: var(--ad-t3); }
+.ui-facts dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+
+.ui-back { display: inline-flex; align-items: center; gap: 6px; justify-self: start; align-self: flex-start; }
+
 /* People, one under the other. */
 .ui-people { list-style: none; margin: 0; padding: 0; }
 .ui-people li { display: flex; align-items: center; gap: 11px; min-height: 46px; }

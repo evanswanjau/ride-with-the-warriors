@@ -32,22 +32,42 @@ export interface AdminRegistration {
     unit?: string | null;
 }
 
+export type PaidFor = 'registration' | 'raffle' | 'donation' | 'bike';
+
+/** What M-Pesa reported against what was asked; only the parts that differ. */
+interface PaymentParts { amount?: number | string; phone?: string }
+
 export interface AdminPayment {
     id: string;
     amount: number;
     status: string;
     phone?: string | null;
     mpesaReceiptNumber?: string | null;
-    transactionDate?: string | null;
     createdAt: string;
     registrationId?: string | null;
-    bikeHireId?: string | null;
-    donationId?: string | null;
-    raffleTicketIds?: string[] | null;
-    ticketNumbers?: string[] | null;
-    bibNumber?: string | null;
-    /** Only with ?problem=: who it is and what went wrong, in plain words. */
-    problem?: { name: string | null; reason: string | null };
+    paidFor: PaidFor | null;
+    /** The rider, ticket buyer or donor, and the admin page that shows them. */
+    payer: { name: string; link: string } | null;
+    teamName: string | null;
+    bibNumber: string | null;
+    ticketNumbers: string[];
+    /** Why it did not work, in plain words. */
+    reason: string | null;
+    /** Only while it waits for an admin's decision. */
+    mismatch: { expected: PaymentParts; received: PaymentParts; receipt: string | null } | null;
+}
+
+/** GET /admin/payments */
+export interface PaymentList {
+    payments: AdminPayment[];
+    pagination: Pagination;
+    /** The filtered list, all pages. */
+    totals: { count: number; paidKes: number };
+    /** Payments per status, whatever the tab. */
+    counts: Record<string, number>;
+    /** The ones still to sort out. */
+    problems: Record<ProblemKind, number>;
+    purposes: { value: PaidFor; count: number }[];
 }
 
 export type ProblemKind = 'FLAGGED' | 'FAILED' | 'EXPIRED';
@@ -84,8 +104,22 @@ export interface AdminRaffleTicket {
     idNumber?: string | null;
     gender?: string | null;
     referralCode?: string | null;
+    mpesaCode?: string | null;
+    /** There is a payment, or a try, to open. */
+    hasPayment?: boolean;
     status: string;
     createdAt: string;
+}
+
+/** GET /admin/raffle */
+export interface RaffleList {
+    tickets: AdminRaffleTicket[];
+    pagination: Pagination;
+    /** `sold`: paid tickets of the whole year; the others follow the filters. */
+    totals: { count: number; paidKes: number; sold: number };
+    counts: Record<string, number>;
+    /** Tickets per referral code, most first; NONE is without one. */
+    referrals: { value: string; count: number }[];
 }
 
 export interface AdminDonation {
@@ -95,8 +129,18 @@ export interface AdminDonation {
     phone?: string | null;
     amount: number;
     mpesaCode?: string | null;
+    /** There is a payment, or a try, to open. */
+    hasPayment?: boolean;
     status: string;
     createdAt: string;
+}
+
+/** GET /admin/donations */
+export interface DonationList {
+    donations: AdminDonation[];
+    pagination: Pagination;
+    totals: { count: number; paidKes: number };
+    counts: Record<string, number>;
 }
 
 export interface AdminReferral {
@@ -352,7 +396,8 @@ export interface EntryDetail {
 export interface RiderDetail {
     registration: AdminRegistration;
     entry: EntryDetail;
-    payment: { id: string; state: string | null; amountKes: number | null; mpesaReceiptNumber: string | null; createdAt: string } | null;
+    /** Every payment and try of the entry, newest first. `riderId`: who it is for, when it is not the whole entry. */
+    payments: { id: string; state: string | null; amountKes: number | null; mpesaReceiptNumber: string | null; createdAt: string; paidFor: PaidFor | null; riderId: string | null }[];
     bikeHire: { id: string; status: string } | null;
     checkIn: { bibGivenAt: string | null; tshirtGivenAt: string | null; bikeGivenAt: string | null } | null;
 }

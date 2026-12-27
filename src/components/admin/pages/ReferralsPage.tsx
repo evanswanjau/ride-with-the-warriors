@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { LuTrash2, LuLink } from 'react-icons/lu';
 import { SITE_URL } from '../../../config';
 import { adminApi } from '../api/adminApi';
@@ -18,7 +19,9 @@ const COLUMNS = ['#', 'Code', 'Influencer', 'Email', 'Phone', 'Clicks', 'Direct'
 
 export default function ReferralsPage() {
     const { year } = useAdminShell();
-    const [filter, setFilter] = useState({ status: '', search: '' });
+    // The raffle opens this page with ?search=CODE.
+    const [params] = useSearchParams();
+    const [filter, setFilter] = useState({ status: '', search: params.get('search') ?? '' });
     const [creating, setCreating] = useState(false);
     const [actionError, setActionError] = useState<string | null>(null);
     const search = useDebounced(filter.search);

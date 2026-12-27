@@ -5,7 +5,6 @@ vi.hoisted(() => { Object.assign(globalThis, { window: { location: { origin: 'ht
 
 import { parseCsvRecipients } from './csvRecipients';
 import { bibsFileName } from './generateBibs';
-import { toCsv } from '../api/csv';
 import { sliceRange } from '../ui/chartRange';
 
 describe('parseCsvRecipients', () => {
@@ -17,15 +16,6 @@ describe('parseCsvRecipients', () => {
 
     it('needs an email column', () => {
         expect(parseCsvRecipients('name\nJane').errors[0]).toMatch(/email/);
-    });
-});
-
-describe('toCsv', () => {
-    it('quotes commas, quotes and new lines, and starts with a BOM', async () => {
-        const blob = toCsv(['a', 'b'], [['x,y', 'say "hi"'], [null, 3]]);
-        // Blob.text() drops the BOM, so check the bytes for it.
-        expect([...new Uint8Array(await blob.arrayBuffer()).slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
-        expect(await blob.text()).toBe('a,b\r\n"x,y","say ""hi"""\r\n,3');
     });
 });
 

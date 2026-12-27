@@ -1,123 +1,159 @@
-import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { LuTable } from 'react-icons/lu';
-import type { AdminPayment } from '../../../adminTypes';
+import { useCallback, useState } from 'react';
+import { LuCircleCheck, LuCircleX, LuDownload } from 'react-icons/lu';
+import { Link, useLocation } from 'react-router-dom';
+import type { AdminPayment, ProblemKind } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
-import { toCsv } from '../api/csv';
-import { saveFile } from '../api/download';
-import { errorMessage } from '../api/http';
-import { useDebounced } from '../hooks/useDebounced';
+import { useExport } from '../hooks/useExport';
 import { useLoad } from '../hooks/useLoad';
-import { ErrorBanner, LoadingOverlay, TableHead, TableMessage } from '../ui/Feedback';
-import { FilterBar, FilterGroup, SearchFilter, SelectFilter } from '../ui/Filters';
+import { useUrlFilters } from '../hooks/useUrlFilters';
+import { inYear, searchLink } from '../links';
+import { hasRole } from '../roles';
+import BackLink, { type Back } from '../ui/BackLink';
+import { Button, IconButton } from '../ui/Button';
+import { ErrorBanner, TableMessage } from '../ui/Feedback';
+import { cap, dayTime, kes, statusWord } from '../ui/format';
+import Notice from '../ui/Notice';
 import PageHeader from '../ui/PageHeader';
 import Pagination from '../ui/Pagination';
 import { StatusPill } from '../ui/StatusPill';
-import { cap, formatDate, kes } from '../ui/format';
+import Tabs from '../ui/Tabs';
 import { useAdminShell } from '../useAdminShell';
+import { moneyQuery, pageNumber } from './moneyFilters';
+import MoneyTools from './MoneyTools';
+import ResolvePaymentWindow from './ResolvePaymentWindow';
 
-const LIMIT = 20;
-/** Values of the status filter that mean "still to sort out" and not a stored status. */
-const PROBLEM = 'problem:';
-const EXPORT_LIMIT = 10_000;
-const COLUMNS = ['Transaction Code', 'Phone', 'Amount', 'Status', 'Timestamp', 'For'];
+const LIMIT = 25;
+const COLUMNS = 7;
+const PURPOSES = { registration: 'Ride entry', raffle: 'Raffle', donation: 'Donation', bike: 'Hire bike' };
+const KINDS: ProblemKind[] = ['FLAGGED', 'FAILED', 'EXPIRED'];
+/** Under All: tries that did not end in a payment, the ones since paid included. */
+const OTHER_STATUSES = Object.fromEntries(['PENDING', ...KINDS].map(s => [s, statusWord(s)]));
 
-/** What a payment was for, e.g. "Cycling · Bib 1024". */
-function paidFor(p: AdminPayment): string {
-    if (p.bikeHireId) return `Bike hire${p.bibNumber ? ` · Bib ${p.bibNumber}` : ''}`;
-    if (p.registrationId) return `Cycling · ${p.bibNumber ? `Bib ${p.bibNumber}` : 'no bib yet'}`;
-    if (p.raffleTicketIds?.length) return `Raffle · ${p.ticketNumbers?.length ? p.ticketNumbers.join(', ') : `${p.raffleTicketIds.length} unnumbered`}`;
-    return p.donationId ? 'Donation' : '—';
-}
-
-// The type filter works on the page already loaded: the server cannot filter by type.
-function matchesType(p: AdminPayment, type: string): boolean {
-    if (type === 'cycling') return !!p.registrationId;
-    if (type === 'raffle') return (p.raffleTicketIds?.length ?? 0) > 0;
-    if (type === 'donation') return !!p.donationId;
-    return true;
+/** What the money was for, with the team, bib or ticket numbers. */
+function PaidFor({ p, year, state }: { p: AdminPayment; year: number | undefined; state: { back: Back } }) {
+    if (p.paidFor === 'raffle') {
+        const numbers = p.ticketNumbers.join(', ');
+        return <>{p.ticketNumbers.length > 1 ? 'Raffle tickets' : 'Raffle ticket'}<small className="mn-sub" title={numbers}>{numbers}</small></>;
+    }
+    if (p.paidFor === 'bike') return p.registrationId ? <Link className="mn-link" to={searchLink('bike-hires', p.registrationId, year)} state={state}>Hire bike</Link> : <>Hire bike</>;
+    if (p.paidFor === 'registration') return <>Ride entry<small className="mn-sub">{p.teamName ?? (p.bibNumber && `Bib ${p.bibNumber}`)}</small></>;
+    return <>{p.paidFor === 'donation' ? 'Donation' : 'Not known'}</>;
 }
 
 export default function PaymentsPage() {
-    const { year } = useAdminShell();
-    const [params] = useSearchParams();
-    // The Overview opens this page with ?status=PAID, or ?problem=FAILED for the ones still to sort out.
-    const [filter, setFilter] = useState({ status: params.get('problem') ? `${PROBLEM}${params.get('problem')}` : params.get('status') ?? '', search: params.get('search') ?? '', dateFrom: '', dateTo: '' });
-    const [type, setType] = useState('');
-    const [page, setPage] = useState(1);
-    const [actionError, setActionError] = useState<string | null>(null);
-    const search = useDebounced(filter.search);
+    const { admin, year } = useAdminShell();
+    const url = useUrlFilters();
+    const here = useLocation();
+    // The page a name opens can come back to this same list.
+    const state = { back: { to: `/admin/payments${here.search}`, label: 'payments', state: here.state } };
+    const [acting, setActing] = useState<{ action: 'accept' | 'reject'; payment: AdminPayment } | null>(null);
+    const [notice, setNotice] = useState<string | null>(null);
+    const closeNotice = useCallback(() => setNotice(null), []);
+    const file = useExport();
+    const canChange = hasRole(admin, 'admin');
 
-    const problem = filter.status.startsWith(PROBLEM) ? filter.status.slice(PROBLEM.length) : '';
-    const query = { year, status: problem ? '' : filter.status, problem, search, dateFrom: filter.dateFrom, dateTo: filter.dateTo };
-    const list = useLoad(() => adminApi.payments.list({ ...query, page, limit: LIMIT }), JSON.stringify({ ...query, page }), 'Failed to load payments');
+    const problem = url.get('problem').toUpperCase();
+    const status = problem ? '' : url.get('status').toUpperCase();
+    const tab = problem ? 'PROBLEMS' : status === 'PAID' ? 'PAID' : '';
+    const page = pageNumber(url);
+    const filters = { ...moneyQuery(url, year), status, problem, purpose: url.get('purpose') };
+    const query = { ...filters, page, limit: LIMIT };
+    const list = useLoad(() => adminApi.payments.list(query), JSON.stringify(query), 'Failed to load payments');
+
     const payments = list.data?.payments ?? [];
-    const shown = payments.filter(p => matchesType(p, type));
-    const pagination = list.data?.pagination;
-
-    const change = (patch: Partial<typeof filter>) => { setFilter(f => ({ ...f, ...patch })); setPage(1); };
-
-    const handleExport = async () => {
-        try {
-            const { payments: all } = await adminApi.payments.list({ ...query, search: filter.search, limit: EXPORT_LIMIT });
-            saveFile(toCsv(
-                ['TransactionCode', 'Phone', 'Amount', 'Status', 'Timestamp', 'RegistrationId', 'CreatedAt'],
-                all.map(p => [p.mpesaReceiptNumber, p.phone, p.amount, p.status, p.transactionDate || new Date(p.createdAt).toISOString(), p.registrationId, new Date(p.createdAt).toLocaleString()]),
-            ), `Payments-${year ?? 'all'}.csv`);
-        } catch (e) {
-            setActionError(errorMessage(e, 'Export failed'));
-        }
-    };
-
-    const error = actionError ?? list.error;
+    const totals = list.data?.totals;
+    const counts = list.data?.counts;
+    const problems = list.data?.problems;
+    const toSort = problems && KINDS.reduce((n, k) => n + problems[k], 0);
+    const done = (message: string) => { setActing(null); setNotice(message); list.reload(); };
 
     return (
         <>
-            {error && <ErrorBanner message={error} onAction={() => { setActionError(null); list.reload(); }} />}
-            <PageHeader
-               
-                title="Payments"
-                actions={<button className="ad-btn ad-btn-primary" onClick={handleExport}><LuTable /> Export CSV</button>}
-            />
-            <div className="ad-panel">
-                <FilterBar>
-                    <SearchFilter value={filter.search} onChange={v => change({ search: v })} placeholder="Transaction code or phone…" />
-                    <SelectFilter label="Status" value={filter.status} onChange={v => change({ status: v })}
-                        options={[['', 'All'], ['PAID', 'Paid'], ['PENDING', 'Pending'], ['FAILED', 'Did not go through'], ['EXPIRED', 'No answer'], ['FLAGGED', 'Does not match'],
-                            [`${PROBLEM}ALL`, 'To sort out: all'], [`${PROBLEM}FLAGGED`, 'To sort out: does not match'], [`${PROBLEM}FAILED`, 'To sort out: did not go through'], [`${PROBLEM}EXPIRED`, 'To sort out: no answer']]} />
-                    <FilterGroup label="From">
-                        <input className="ad-input" type="date" value={filter.dateFrom} onChange={e => change({ dateFrom: e.target.value })} style={{ minWidth: 130 }} />
-                    </FilterGroup>
-                    <FilterGroup label="To">
-                        <input className="ad-input" type="date" value={filter.dateTo} onChange={e => change({ dateTo: e.target.value })} style={{ minWidth: 130 }} />
-                    </FilterGroup>
-                    <SelectFilter label="Type" value={type} onChange={setType}
-                        options={[['', 'All Types'], ['cycling', 'Cycling'], ['raffle', 'Raffle'], ['donation', 'Donation']]} />
-                </FilterBar>
-                <div className="ad-panel-rel">
-                    {list.loading && <LoadingOverlay />}
-                    <div className="ad-table-wrap">
-                        <table className="ad-table">
-                            <TableHead columns={COLUMNS} />
-                            <tbody>
-                                {list.loading && payments.length === 0 ? <TableMessage colSpan={6}>Loading…</TableMessage>
-                                    : shown.length === 0 ? <TableMessage colSpan={6}>No payments found.</TableMessage>
-                                        : shown.map(p => (
-                                            <tr key={p.id} className="ad-tr">
-                                                <td className="ad-td ad-mono">{p.mpesaReceiptNumber || '—'}</td>
-                                                <td className="ad-td">{p.phone || '—'}</td>
-                                                <td className="ad-td ad-strong ad-nowrap">{kes(p.amount)}</td>
-                                                <td className="ad-td"><StatusPill status={p.status} />{p.problem?.reason && <div className="ad-sub">{p.problem.reason}</div>}</td>
-                                                <td className="ad-td ad-mono">{p.transactionDate ? String(p.transactionDate).slice(0, 8) : formatDate(p.createdAt)}</td>
-                                                <td className="ad-td ad-mono">{p.problem?.name && <div className="ad-strong">{cap(p.problem.name)}</div>}{paidFor(p)}</td>
-                                            </tr>
-                                        ))}
-                            </tbody>
-                        </table>
+            {list.error && <ErrorBanner message={list.error} onAction={list.reload} />}
+            {file.error && <ErrorBanner message={file.error} actionLabel="Close" onAction={file.clearError} />}
+            <BackLink />
+            <PageHeader title="Payments" actions={(
+                <Button disabled={file.busy} title="Downloads the payments in the list below"
+                    onClick={() => file.run(() => adminApi.exports.payments(filters), `payments-${year ?? 'all'}.csv`, () => setNotice('Payments exported.'))}><LuDownload aria-hidden /> Export</Button>
+            )} />
+
+            <div className="ov-panel">
+                <Tabs label="Payments" value={tab} onPick={v => url.set({ status: v === 'PAID' ? 'PAID' : '', problem: v === 'PROBLEMS' ? 'ALL' : '' })} tabs={[
+                    { value: '', label: 'All', count: counts && Object.values(counts).reduce((n, c) => n + c, 0) },
+                    { value: 'PAID', label: 'Paid', count: counts && (counts.PAID ?? 0) },
+                    { value: 'PROBLEMS', label: 'To sort out', count: toSort, todo: true },
+                ]} />
+                {problem && (
+                    <div className="mn-kinds" role="group" aria-label="What went wrong">
+                        {(['ALL', ...KINDS] as const).map(k => (
+                            <button key={k} type="button" aria-pressed={problem === k} onClick={() => url.set({ problem: k })}>
+                                {k === 'ALL' ? 'All' : statusWord(k)} <span>{(k === 'ALL' ? toSort : problems?.[k])?.toLocaleString() ?? ''}</span>
+                            </button>
+                        ))}
                     </div>
-                    <Pagination page={page} pages={pagination?.pages ?? 1} total={pagination?.total ?? 0} limit={LIMIT} onPage={setPage} />
+                )}
+                <MoneyTools url={url} placeholder="Search name, phone, M-Pesa code or team" ticks={[
+                    { key: 'purpose', label: 'For', names: PURPOSES, counts: list.data?.purposes },
+                    ...(tab === '' ? [{ key: 'status', label: 'Status', names: OTHER_STATUSES, counts: counts && Object.keys(OTHER_STATUSES).map(value => ({ value, count: counts[value] ?? 0 })) }] : []),
+                ]} />
+                <div className="rg-sum">
+                    <p aria-live="polite">
+                        {totals && <span><b>{totals.count.toLocaleString()}</b> {totals.count === 1 ? 'payment' : 'payments'}</span>}
+                        {!!totals?.paidKes && <span><b>{kes(totals.paidKes)}</b> received</span>}
+                    </p>
                 </div>
+                <div className={`rg-list${list.loading ? ' is-loading' : ''}`} aria-busy={list.loading}>
+                    <table className="ad-table mn-table">
+                        <thead>
+                            <tr>
+                                <th className="ad-th">Who paid</th>
+                                <th className="ad-th">For</th>
+                                <th className="ad-th mn-amount">Amount</th>
+                                <th className="ad-th">Status</th>
+                                <th className="ad-th">M-Pesa code</th>
+                                <th className="ad-th">When</th>
+                                <th className="ad-th" aria-label="Actions" />
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {payments.length === 0 && (
+                                <TableMessage colSpan={COLUMNS}>
+                                    {list.error ? 'The list could not be loaded.' : list.loading || !list.data ? 'Loading…'
+                                        : problem && !toSort ? 'Nothing to sort out here.' : 'No payments match. Try fewer filters or another spelling.'}
+                                </TableMessage>
+                            )}
+                            {payments.map(p => {
+                                const who = p.payer ? cap(p.payer.name) : 'Not known';
+                                return (
+                                    <tr key={p.id} className="ad-tr">
+                                        <td className="ad-td mn-who">
+                                            {p.payer ? <Link className="mn-name" to={inYear(p.payer.link, year)} state={state} title={who}>{who}</Link> : <span>{who}</span>}
+                                            {p.phone && <a className="mn-sub" href={`tel:${p.phone}`}>{p.phone}</a>}
+                                        </td>
+                                        <td className="ad-td mn-for"><PaidFor p={p} year={year} state={state} /></td>
+                                        <td className="ad-td mn-amount">{kes(p.amount)}</td>
+                                        <td className="ad-td mn-status"><StatusPill status={p.status} />{p.reason && <small className="mn-sub">{p.reason}</small>}</td>
+                                        <td className="ad-td mn-code">{p.mpesaReceiptNumber ?? p.mismatch?.receipt}</td>
+                                        <td className="ad-td mn-date">{dayTime(p.createdAt)}</td>
+                                        <td className="ad-td mn-acts">
+                                            {canChange && p.status === 'FLAGGED' && (
+                                                <span className="ui-icons">
+                                                    <IconButton label={`Accept the payment of ${who}`} tip="Accept" onClick={() => setActing({ action: 'accept', payment: p })}><LuCircleCheck aria-hidden /></IconButton>
+                                                    <IconButton label={`Reject the payment of ${who}`} tip="Reject" danger onClick={() => setActing({ action: 'reject', payment: p })}><LuCircleX aria-hidden /></IconButton>
+                                                </span>
+                                            )}
+                                        </td>
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    </table>
+                </div>
+                <Pagination page={page} pages={list.data?.pagination.pages ?? 1} total={list.data?.pagination.total ?? 0} limit={LIMIT} onPage={p => url.set({ page: p > 1 ? String(p) : '' })} />
             </div>
+
+            {acting && <ResolvePaymentWindow {...acting} onClose={() => setActing(null)} onDone={done} />}
+            <Notice message={notice} onClose={closeNotice} />
         </>
     );
 }

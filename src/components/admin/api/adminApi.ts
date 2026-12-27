@@ -7,7 +7,7 @@
  */
 import type { AdminUser, PricingCategory } from '../../../types';
 import type {
-    AdminAccount, AdminBikeHire, AdminDonation, AdminInviteRow, AdminEvent, AdminFeedbackEntry, AdminPayment, AdminRaffleTicket, AdminReferral,
+    AdminAccount, AdminBikeHire, AdminInviteRow, AdminEvent, AdminFeedbackEntry, AdminRaffleTicket, AdminReferral, DonationList, PaymentList, RaffleList,
     AdminRegistration, BulkSendPayload, CheckInItem, LatestItem, CheckInMarks, CheckInRider, RegistrationHistory, RegistrationList, OptionCounts, RiderDetail, RiderDetailsEdit, EventChanges, EventWindow, CommsPreview, DashboardData, Pagination, ReferralsStats, SmsBalance, SummaryStats,
 } from '../../../adminTypes';
 import { requestBlob, requestJson, send, type Query } from './http';
@@ -81,19 +81,22 @@ export const adminApi = {
     },
 
     payments: {
-        list: (query: Query) => requestJson<{ payments: AdminPayment[]; pagination: Pagination }>('/admin/payments', { query }),
+        list: (query: Query) => requestJson<PaymentList>('/admin/payments', { query }),
+        /** Settles a payment that does not match: accept pays what it was for, reject marks it as not gone through. */
+        resolve: (id: string, action: 'accept' | 'reject', note?: string) =>
+            requestJson<{ ok: boolean }>(`/admin/payments/${encodeURIComponent(id)}/resolve`, { method: 'POST', body: { action, note } }),
         stats: (year: Year) => requestJson<SummaryStats>('/admin/payments/stats/summary', { query: { year } }),
     },
 
     raffle: {
-        list: (query: Query) => requestJson<{ tickets: AdminRaffleTicket[]; pagination: Pagination }>('/admin/raffle', { query }),
+        list: (query: Query) => requestJson<RaffleList>('/admin/raffle', { query }),
         setStatus: (id: string, status: string) =>
             requestJson<{ ticket: AdminRaffleTicket }>(`/admin/raffle/${encodeURIComponent(id)}`, { method: 'PATCH', body: { status } }),
         remove: (id: string) => requestJson<{ ok: boolean }>(`/admin/raffle/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     },
 
     donations: {
-        list: (query: Query) => requestJson<{ donations: AdminDonation[]; pagination: Pagination }>('/admin/donations', { query }),
+        list: (query: Query) => requestJson<DonationList>('/admin/donations', { query }),
         stats: (year: Year) => requestJson<SummaryStats>('/admin/donations/stats/summary', { query: { year } }),
         remove: (id: string) => requestJson<{ success: boolean }>(`/admin/donations/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     },
@@ -132,11 +135,11 @@ export const adminApi = {
             requestJson<{ checkIn: CheckInMarks }>(`/admin/checkin/${encodeURIComponent(registrationId)}`, { method: 'POST', body: { item, given } }),
     },
 
-    /** Server-built CSV files; every year when `year` is undefined. */
+    /** Server-built CSV files, each with the same filters as its list; every year when `year` is undefined. */
     exports: {
-        /** Takes the same filters as the list. */
         registrations: (query: Query) => requestBlob('/admin/exports/registrations.csv', { query }),
-        raffle: (year: Year) => requestBlob('/admin/exports/raffle.csv', { query: { year } }),
-        donations: (year: Year) => requestBlob('/admin/exports/donations.csv', { query: { year } }),
+        raffle: (query: Query) => requestBlob('/admin/exports/raffle.csv', { query }),
+        donations: (query: Query) => requestBlob('/admin/exports/donations.csv', { query }),
+        payments: (query: Query) => requestBlob('/admin/exports/payments.csv', { query }),
     },
 };

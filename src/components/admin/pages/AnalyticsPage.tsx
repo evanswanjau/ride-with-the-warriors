@@ -8,8 +8,8 @@ import RangeToggle from '../ui/RangeToggle';
 import { axisTick, dayLabel, sliceRange, thousands, tooltipStyle, type ChartRange } from '../ui/chartRange';
 import { ErrorBanner, TableHead } from '../ui/Feedback';
 import { cap, circuitShort, kes } from '../ui/format';
+import { RAFFLE_TARGET } from './moneyFilters';
 
-const RAFFLE_TARGET = 300;
 const SIZES = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
 const sizeOrder = (size: string) => { const i = SIZES.indexOf(size.toUpperCase()); return i < 0 ? SIZES.length : i; };
 const SOURCES: Record<string, string> = { REGISTRATION: 'Entries', RAFFLE: 'Raffle', DONATION: 'Donations', BIKE_HIRE: 'Bike hire' };
