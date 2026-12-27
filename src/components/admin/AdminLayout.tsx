@@ -1,10 +1,12 @@
 import { Suspense, useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import type { AdminUser } from '../../types';
+import { PiMoon, PiSignOut, PiSun } from 'react-icons/pi';
 import logo from '../../assets/logos/web/logo_white.webp';
 import { useAdminYear } from './hooks/useAdminYear';
 import { NAV_GROUPS } from './nav';
 import { hasRole } from './roles';
+import Avatar from './ui/Avatar';
 import { LoadingOverlay } from './ui/Feedback';
 import type { AdminShell } from './useAdminShell';
 import './admin.css';
@@ -47,7 +49,7 @@ export default function AdminLayout({ admin, onLogout }: AdminLayoutProps) {
                         {NAV_GROUPS.map(({ title, items }) => (
                             <div key={title ?? 'top'} className="ad-nav-group">
                                 {title && <div className="ad-nav-title">{title}</div>}
-                                {items.filter(item => !item.minRole || hasRole(admin, item.minRole)).map(({ path, label }) => (
+                                {items.filter(item => !item.minRole || hasRole(admin, item.minRole)).map(({ path, label, icon: Icon, activeIcon: ActiveIcon }) => (
                                     <NavLink
                                         key={label}
                                         to={`/admin${path ? `/${path}` : ''}${yearSearch}`}
@@ -55,16 +57,17 @@ export default function AdminLayout({ admin, onLogout }: AdminLayoutProps) {
                                         className={({ isActive }) => `ad-nav-btn${isActive ? ' active' : ''}`}
                                         onClick={() => setMenuOpen(false)}
                                     >
-                                        {label}
+                                        {({ isActive }) => <>{isActive ? <ActiveIcon aria-hidden /> : <Icon aria-hidden />}{label}</>}
                                     </NavLink>
                                 ))}
                             </div>
                         ))}
                     </nav>
                     <div className="ad-side-foot">
+                        <Avatar name={admin?.name} />
                         <span>{admin?.name}</span>
-                        <button onClick={() => setDark(!dark)}>{dark ? 'Light theme' : 'Dark theme'}</button>
-                        <button onClick={onLogout}>Sign out</button>
+                        <button aria-label={dark ? 'Light theme' : 'Dark theme'} title={dark ? 'Light theme' : 'Dark theme'} onClick={() => setDark(!dark)}>{dark ? <PiSun /> : <PiMoon />}</button>
+                        <button aria-label="Sign out" title="Sign out" onClick={onLogout}><PiSignOut /></button>
                     </div>
                 </div>
             </aside>

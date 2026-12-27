@@ -1,12 +1,17 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import type { DashboardData, LatestItem, ProblemKind } from '../../../adminTypes';
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import type { IconType } from 'react-icons';
+import { PiArrowsLeftRight, PiCaretRight, PiCreditCard, PiDeviceMobileSlash, PiHandHeart, PiMagnifyingGlass, PiTicket, PiXCircle } from 'react-icons/pi';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import riders from '../../../assets/admin-riders.webp';
+import type { AdminEvent, DashboardData, LatestItem, ProblemKind } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
 import { useDashboard } from '../hooks/useDashboard';
 import { useLoad } from '../hooks/useLoad';
 import { useAdminShell } from '../useAdminShell';
-import { axisTick, dayLabel, sliceRange, thousands, tooltipStyle } from '../ui/chartRange';
+import Avatar from '../ui/Avatar';
+import RangeToggle from '../ui/RangeToggle';
+import { axisTick, dayLabel, sliceRange, thousands, tooltipStyle, type ChartRange } from '../ui/chartRange';
 import { ErrorBanner } from '../ui/Feedback';
 import { cap, circuitShort, kes as plainKes, rideDay, timeOrDay } from '../ui/format';
 
@@ -17,74 +22,115 @@ const LATEST_MORE = 10;
 /** Asked for per row shown: an entry and its payment are two items but one row. */
 const ITEMS_PER_ROW = 3;
 const HOUR_MS = 3_600_000;
-const PROBLEMS: Record<ProblemKind, string> = {
-    FLAGGED: 'Money does not match',
-    FAILED: 'Did not go through',
-    EXPIRED: 'No answer from M-Pesa',
+const PROBLEMS: Record<ProblemKind, { title: string; what: string; Icon: IconType }> = {
+    FLAGGED: { title: 'Money does not match', what: 'Wrong amount, or a different phone', Icon: PiArrowsLeftRight },
+    FAILED: { title: 'Did not go through', what: 'They tried to pay and no money came in', Icon: PiXCircle },
+    EXPIRED: { title: 'No answer from M-Pesa', what: 'The prompt was sent and nothing came back', Icon: PiDeviceMobileSlash },
 };
 const PAID_FOR: Record<string, string> = { RAFFLE: 'raffle tickets', BIKE_HIRE: 'bike hire' };
 
 type LinkTo = (page: string, query?: Record<string, string>) => string;
 
-/** Each count is a link to its riders; the bars are parts of one line, so they add up to the first. */
-function RegistrationCounts({ d, to }: { d: DashboardData; to: LinkTo }) {
+/** Finds a rider from anywhere on the page: opens Registrations with the search filled in. */
+function FindRider({ to }: { to: LinkTo }) {
+    const navigate = useNavigate();
+    const [search, setSearch] = useState('');
+    const submit = (e: FormEvent) => { e.preventDefault(); navigate(to('registrations', search.trim() ? { search: search.trim() } : {})); };
+    return (
+        <form className="ov-find" role="search" onSubmit={submit}>
+            <PiMagnifyingGlass aria-hidden />
+            <input className="ad-input" type="search" aria-label="Find a rider" placeholder="Find a rider by name or phone" value={search} onChange={e => setSearch(e.target.value)} />
+        </form>
+    );
+}
+
+/** Four counts, each a link to its riders, over one bar that shows how they split. */
+function Registrations({ d, to }: { d: DashboardData; to: LinkTo }) {
     const r = d.summary?.registrations ?? {};
     const total = r.total ?? 0;
-    const [paid, unpaid, cancelled] = [r.paid ?? 0, r.unpaid ?? 0, r.cancelled ?? 0];
-    const rows = [
-        { label: 'Paid', count: paid, before: 0, status: 'PAID', note: r.complimentary ? `${r.complimentary} ride free` : '' },
-        { label: 'Not paid', count: unpaid, before: paid, status: 'UNPAID', note: '' },
-        { label: 'Cancelled', count: cancelled, before: paid + unpaid, status: 'CANCELLED', note: '' },
+    const today = d.dailyStats?.at(-1)?.registrations ?? 0;
+    const share = (n: number) => `${Math.round((n / Math.max(1, total)) * 100)}%`;
+    const parts = [
+        { label: 'Paid', count: r.paid ?? 0, status: 'PAID', note: `${share(r.paid ?? 0)}, ${r.complimentary ?? 0} ride free` },
+        { label: 'Not paid', count: r.unpaid ?? 0, status: 'UNPAID', note: share(r.unpaid ?? 0) },
+        { label: 'Cancelled', count: r.cancelled ?? 0, status: 'CANCELLED', note: share(r.cancelled ?? 0) },
     ];
     return (
-        <div className="ov-counts">
-            <Link className="ov-count ov-count--total" to={to('registrations')}><b>{total.toLocaleString()}</b><span>Registered</span><span className="ov-part" aria-hidden><i className="is-all" /></span></Link>
-            {rows.map(row => (
-                <Link key={row.label} className="ov-count" to={to('registrations', { status: row.status })}>
-                    <b>{row.count.toLocaleString()}</b>
-                    <span>{row.label}{row.note && <small>{row.note}</small>}</span>
-                    <span className="ov-part" aria-hidden>
-                        <i className={`is-${row.status.toLowerCase()}`} style={{ left: `${(row.before / Math.max(1, total)) * 100}%`, width: `${(row.count / Math.max(1, total)) * 100}%` }} />
-                    </span>
-                </Link>
-            ))}
-        </div>
+        <section className="ov-panel" aria-labelledby="ov-reg">
+            <div className="ov-head"><h2 id="ov-reg">Registrations</h2><Link className="ad-link" to={to('registrations')}>See all</Link></div>
+            <div className="ov-counts">
+                <Link className="ov-count" to={to('registrations')}><span>Registered</span><b>{total.toLocaleString()}</b><small>{today > 0 ? `${today} today` : 'None yet today'}</small></Link>
+                {parts.map(p => (
+                    <Link key={p.status} className="ov-count" to={to('registrations', { status: p.status })}>
+                        <span><i className={`is-${p.status.toLowerCase()}`} aria-hidden />{p.label}</span><b>{p.count.toLocaleString()}</b><small>{p.note}</small>
+                    </Link>
+                ))}
+            </div>
+            <div className="ov-split" aria-hidden>{parts.filter(p => p.count > 0).map(p => <i key={p.status} className={`is-${p.status.toLowerCase()}`} style={{ flexGrow: p.count }} />)}</div>
+        </section>
     );
 }
 
 function Money({ d, to }: { d: DashboardData; to: LinkTo }) {
-    const days = sliceRange(d.dailyStats, '30d');
-    const today = days.at(-1)?.revenue ?? 0;
+    const [range, setRange] = useState<ChartRange>('30d');
+    const days = sliceRange(d.dailyStats, range);
+    const today = d.dailyStats?.at(-1)?.revenue ?? 0;
     return (
-        <>
+        <section className="ov-panel ov-moneybox" aria-labelledby="ov-money">
+            <div className="ov-head"><h2 id="ov-money">Money received</h2><RangeToggle value={range} onChange={setRange} /></div>
             <p className="ov-money">
-                <Link to={to('payments', { status: 'PAID' })}><b>{kes(d.money?.amount)}</b> from <b>{(d.money?.payments ?? 0).toLocaleString()}</b> payments</Link>
+                <Link to={to('payments', { status: 'PAID' })}><b>{kes(d.money?.amount)}</b> in total, from {(d.money?.payments ?? 0).toLocaleString()} payments</Link>
                 <span>{today > 0 ? `${kes(today)} today` : 'Nothing yet today'}</span>
             </p>
-            <ResponsiveContainer width="100%" height={118}>
-                <BarChart data={days} margin={{ top: 6, right: 0, left: 14, bottom: 0 }} barCategoryGap={3}>
-                    <XAxis dataKey="day" tick={axisTick} tickFormatter={dayLabel} axisLine={{ stroke: 'var(--ad-border2)' }} tickLine={false} interval={6} height={22} />
-                    <YAxis orientation="right" width={38} tick={axisTick} axisLine={false} tickLine={false} tickCount={3} tickFormatter={thousands} />
-                    <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'var(--ad-raised)' }} labelFormatter={dayLabel} formatter={v => [kes(Number(v)), 'Received']} />
-                    <Bar isAnimationActive={false} dataKey="revenue" fill="var(--ad-mark)" radius={[2, 2, 0, 0]} maxBarSize={20} />
-                </BarChart>
-            </ResponsiveContainer>
-        </>
+            <div className="ov-chart">
+                <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={days} margin={{ top: 6, right: 0, left: 0, bottom: 0 }} barCategoryGap="22%">
+                        <CartesianGrid vertical={false} stroke="var(--ad-border)" />
+                        <XAxis dataKey="day" tick={axisTick} tickFormatter={dayLabel} axisLine={{ stroke: 'var(--ad-border2)' }} tickLine={false} interval="preserveStartEnd" minTickGap={40} height={24} />
+                        <YAxis width={38} tick={axisTick} axisLine={false} tickLine={false} tickCount={4} tickFormatter={thousands} />
+                        <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'var(--ad-raised)' }} labelFormatter={dayLabel} formatter={v => [kes(Number(v)), 'Received']} />
+                        <Bar isAnimationActive={false} dataKey="revenue" fill="var(--ad-mark)" radius={[4, 4, 0, 0]} maxBarSize={34} />
+                    </BarChart>
+                </ResponsiveContainer>
+            </div>
+        </section>
     );
 }
 
-/** How many, and where to fix them: each link opens Payments already filtered. */
+/** The ride itself: when it is and how full. */
+function RideDay({ date: day, places, paid }: { date: string; places: AdminEvent['riderCap']; paid: number }) {
+    const [date, left] = rideDay(day).split(', ');
+    return (
+        <section className="ov-panel ov-ride" aria-labelledby="ov-ride">
+            <img src={riders} alt="Riders on the road at an earlier ride" />
+            <div className="ov-ride-day">
+                <div><h2 id="ov-ride">Ride day</h2><p>{date}</p></div>
+                {left && <strong>{left}</strong>}
+            </div>
+            {places ? (
+                <div className="ov-places">
+                    <div className="ov-meter" aria-hidden><i style={{ width: `${Math.min(100, (paid / places) * 100)}%` }} /></div>
+                    <p><span>{paid.toLocaleString()} of {places.toLocaleString()} places taken</span><span>{Math.max(0, places - paid).toLocaleString()} left</span></p>
+                </div>
+            ) : null}
+        </section>
+    );
+}
+
+/** How many, and where to fix them: each row opens Payments already filtered. */
 function Problems({ d, to }: { d: DashboardData; to: LinkTo }) {
     const groups = (d.paymentProblems ?? []).filter(g => g.count > 0);
     const total = groups.reduce((sum, g) => sum + g.count, 0);
-    if (total === 0) return <p className="ov-none">No payment problems.</p>;
     return (
-        <section className="ov-problems" aria-labelledby="ov-problems">
-            <h2 id="ov-problems"><b>{total}</b> payment {total === 1 ? 'problem' : 'problems'} to sort out</h2>
+        <section className="ov-panel ov-problems" aria-labelledby="ov-problems">
+            <div className="ov-head"><h2 id="ov-problems">Payment problems{total > 0 && <span className="ov-badge">{total}</span>}</h2>{total > 0 && <Link className="ad-link" to={to('payments', { problem: 'ALL' })}>See all</Link>}</div>
+            {total === 0 && <p className="ov-none">None. Every payment went through.</p>}
             <ul>
-                {groups.map(g => <li key={g.kind}><Link to={to('payments', { problem: g.kind })}><b>{g.count}</b> {PROBLEMS[g.kind]}</Link></li>)}
+                {groups.map(g => {
+                    const { title, what, Icon } = PROBLEMS[g.kind];
+                    return <li key={g.kind}><Link to={to('payments', { problem: g.kind })}><span className="ov-tile" aria-hidden><Icon /></span><span><b>{title}</b><small>{what}</small></span><strong>{g.count}</strong><PiCaretRight aria-hidden /></Link></li>;
+                })}
             </ul>
-            <Link className="ad-page-btn" to={to('payments', { problem: 'ALL' })}>Sort them out</Link>
         </section>
     );
 }
@@ -121,7 +167,7 @@ function Latest({ first, year, to }: { first: LatestItem[]; year: number | undef
     const busy = more.loading && shown > LATEST_ROWS;
     const hasMore = busy || rows.length > shown || (more.data !== null && more.data.items.length >= more.data.take);
     return (
-        <section aria-labelledby="ov-latest">
+        <section className="ov-panel" aria-labelledby="ov-latest">
             <div className="ov-head"><h2 id="ov-latest">Latest activity</h2></div>
             {rows.length === 0 && <p className="ov-none">New entries and payments show here.</p>}
             <ol className="ov-latest">
@@ -129,6 +175,7 @@ function Latest({ first, year, to }: { first: LatestItem[]; year: number | undef
                     const name = item.name ? cap(item.name) : 'Someone';
                     return (
                         <li key={`${item.kind}${item.registrationId}${item.at}${item.name}`}>
+                            {item.kind === 'ENTRY' ? <Avatar name={item.name} /> : <span className="ad-avatar" aria-hidden>{item.purpose === 'RAFFLE' ? <PiTicket /> : item.purpose === 'DONATION' ? <PiHandHeart /> : <PiCreditCard />}</span>}
                             <time dateTime={item.at}>{timeOrDay(item.at)}</time>
                             {item.registrationId ? <Link to={to(`registrations/${item.registrationId}`)}>{name}</Link> : <b>{name}</b>}
                             <span>{happened(item)}</span>
@@ -147,30 +194,19 @@ export default function OverviewPage() {
     const { year, event } = useAdminShell();
     const { data: d, error, reload } = useDashboard(year);
     const to: LinkTo = (page, query = {}) => `/admin/${page}?${new URLSearchParams({ ...query, ...(year ? { year: String(year) } : {}) })}`;
-    const places = event?.riderCap;
 
     return (
         <>
             {error && <ErrorBanner message={error} onAction={reload} />}
-            <div className="ad-page-head ad-page-head--base">
+            <div className="ad-page-head">
                 <h1 className="ad-page-title">Overview</h1>
-                {event?.date && <p>Ride day is {rideDay(event.date)}</p>}
+                <FindRider to={to} />
             </div>
             {!d && !error && <p className="ov-none">Loading…</p>}
             {d && (
                 <div className="ov">
-                    <section aria-labelledby="ov-reg">
-                        <div className="ov-head">
-                            <h2 id="ov-reg">Registrations</h2>
-                            {places && <span>{Math.max(0, places - (d.summary?.registrations?.paid ?? 0)).toLocaleString()} of {places.toLocaleString()} places left</span>}
-                        </div>
-                        <RegistrationCounts d={d} to={to} />
-                    </section>
-                    <section aria-labelledby="ov-money">
-                        <div className="ov-head"><h2 id="ov-money">Money received</h2><span>By day, last 30 days</span></div>
-                        <Money d={d} to={to} />
-                    </section>
-                    <Problems d={d} to={to} />
+                    <div className="ov-col"><Registrations d={d} to={to} /><Money d={d} to={to} /></div>
+                    <div className="ov-col">{event?.date && <RideDay date={event.date} places={event.riderCap} paid={d.summary?.registrations?.paid ?? 0} />}<Problems d={d} to={to} /></div>
                     <Latest key={year} first={d.latest ?? []} year={year} to={to} />
                 </div>
             )}
