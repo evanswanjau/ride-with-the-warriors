@@ -251,7 +251,19 @@ export interface AdminFeedbackEntry {
     lastName: string | null;
     highlights: string | null;
     improvements: string | null;
+    /** The ride it is about. */
+    eventYear: number | null;
     createdAt: string;
+}
+
+export interface FeedbackList {
+    entries: AdminFeedbackEntry[];
+    pagination: Pagination;
+    /** Answers whatever rating is chosen, with their average and how many gave each rating. */
+    total: number;
+    averageRating: number;
+    ratings: { value: string; count: number }[];
+    roles: { value: string; count: number }[];
 }
 
 export interface CsvRecipient {

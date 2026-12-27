@@ -7,7 +7,7 @@
  */
 import type { AdminUser, PricingCategory } from '../../../types';
 import type {
-    AdminAccount, AdminBikeHire, BikeHireList, AdminInviteRow, AdminEvent, AdminFeedbackEntry, AdminRaffleTicket, AdminReferral, DonationList, PaymentList, RaffleList,
+    AdminAccount, AdminBikeHire, BikeHireList, AdminInviteRow, AdminEvent, FeedbackList, AdminRaffleTicket, AdminReferral, DonationList, PaymentList, RaffleList,
     AdminRegistration, BulkMessage, CheckInItem, LatestItem, CheckInMarks, CheckInRider, RegistrationHistory, RegistrationList, OptionCounts, RiderDetail, RiderDetailsEdit, EventChanges, EventWindow, MessagePreview, ReachNumbers, SendResult, DashboardData, ReferralList, SmsBalance, SummaryStats,
 } from '../../../adminTypes';
 import { requestBlob, requestJson, send, type Query } from './http';
@@ -117,7 +117,7 @@ export const adminApi = {
             requestJson<AdminBikeHire>(`/admin/bike-hires/${encodeURIComponent(id)}/status`, { method: 'POST', body: { status } }),
     },
 
-    feedback: (year: Year) => requestJson<{ total: number; averageRating: number; entries: AdminFeedbackEntry[] }>('/admin/feedback', { query: { year } }),
+    feedback: (query: Query) => requestJson<FeedbackList>('/admin/feedback', { query }),
 
     messages: {
         smsBalance: () => requestJson<SmsBalance>('/admin/email/sms-balance'),
@@ -149,5 +149,6 @@ export const adminApi = {
         raffle: (query: Query) => requestBlob('/admin/exports/raffle.csv', { query }),
         donations: (query: Query) => requestBlob('/admin/exports/donations.csv', { query }),
         payments: (query: Query) => requestBlob('/admin/exports/payments.csv', { query }),
+        feedback: (query: Query) => requestBlob('/admin/exports/feedback.csv', { query }),
     },
 };

@@ -1,163 +1,118 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import { LuDownload, LuStar } from 'react-icons/lu';
+import { Link, useLocation } from 'react-router-dom';
+import type { AdminFeedbackEntry } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
+import { useExport } from '../hooks/useExport';
 import { useLoad } from '../hooks/useLoad';
-import { formatDate } from '../ui/format';
-import { useAdminShell } from '../useAdminShell';
-import type { AdminFeedbackEntry as FeedbackEntry } from '../../../adminTypes';
-import { LuX, LuEye, LuRefreshCw } from 'react-icons/lu';
-import { FilterBar, SearchFilter, SelectFilter } from '../ui/Filters';
-import { EmptyState, ErrorBanner, TableHead } from '../ui/Feedback';
+import { useUrlFilters } from '../hooks/useUrlFilters';
+import { inYear, searchLink } from '../links';
+import Avatar from '../ui/Avatar';
+import BackLink from '../ui/BackLink';
+import { Button } from '../ui/Button';
+import { EmptyState, ErrorBanner } from '../ui/Feedback';
+import { dayTime, statusLabel } from '../ui/format';
+import Notice from '../ui/Notice';
 import PageHeader from '../ui/PageHeader';
 import Pagination from '../ui/Pagination';
+import { useAdminShell } from '../useAdminShell';
+import { moneyQuery, pageNumber } from './moneyFilters';
+import MoneyTools from './MoneyTools';
 
-const ROLE_LABELS: Record<string, string> = {
-    CYCLIST: 'Cyclist',
-    ATTENDEE: 'Attendee',
-    SPONSOR: 'Sponsor',
-    ORGANISER: 'Organiser',
-};
+const LIMIT = 20;
+const ROLES: Record<string, string> = { CYCLIST: 'Rider', ATTENDEE: 'Attendee', SPONSOR: 'Sponsor', ORGANISER: 'Organiser' };
+const RATINGS = ['5', '4', '3', '2', '1'];
+const stars = (n: string) => `${n} ${n === '1' ? 'star' : 'stars'}`;
 
-const PAGE_SIZE = 12;
+const nameOf = (e: AdminFeedbackEntry) => [e.firstName, e.lastName].filter(Boolean).join(' ').trim();
 
-const displayName = (entry: FeedbackEntry) => {
-    const name = [entry.firstName, entry.lastName].filter(Boolean).join(' ').trim();
-    return name || 'Anonymous';
-};
-
-const FeedbackPage = () => {
+export default function FeedbackPage() {
     const { year } = useAdminShell();
-    const feedback = useLoad(() => adminApi.feedback(year), String(year ?? ''), 'Failed to load feedback');
-    const entries: FeedbackEntry[] = feedback.data?.entries ?? [];
-    const { loading, error, reload: fetchFeedback } = feedback;
-    const [searchTerm, setSearchTerm] = useState('');
-    const [roleFilter, setRoleFilter] = useState('');
-    const [page, setPage] = useState(1);
-    const [selected, setSelected] = useState<FeedbackEntry | null>(null);
+    const url = useUrlFilters();
+    const here = useLocation();
+    const state = { back: { to: `/admin/feedback${here.search}`, label: 'feedback', state: here.state } };
+    const [notice, setNotice] = useState<string | null>(null);
+    const closeNotice = useCallback(() => setNotice(null), []);
+    const file = useExport();
 
-    const filtered = entries.filter(e => {
-        const q = searchTerm.toLowerCase();
-        const matchesSearch = !q || [
-            displayName(e),
-            e.role,
-            e.highlights,
-            e.improvements,
-        ].some(v => (v || '').toLowerCase().includes(q));
-        const matchesRole = !roleFilter || e.role === roleFilter;
-        return matchesSearch && matchesRole;
-    });
+    const page = pageNumber(url);
+    const filters = { ...moneyQuery(url, year), role: url.get('role'), rating: url.get('rating') };
+    const query = { ...filters, page, limit: LIMIT };
+    const list = useLoad(() => adminApi.feedback(query), JSON.stringify(query), 'Failed to load the feedback');
 
-    const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-    const pageEntries = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    const data = list.data;
+    const entries = data?.entries ?? [];
+    const found = data?.pagination.total ?? 0;
+    const filtered = ['search', 'role', 'rating', 'from', 'to'].some(url.get);
+    const countOf = (rating: string) => data?.ratings.find(r => r.value === rating)?.count ?? 0;
 
     return (
         <>
-            {error && <ErrorBanner message={error} onAction={fetchFeedback} />}
-            <PageHeader title="Event Feedback" actions={
-                <button className="ad-btn" onClick={fetchFeedback} disabled={loading}><LuRefreshCw className={loading ? 'ad-spinning' : undefined} /> Refresh</button>
-            } />
+            {list.error && <ErrorBanner message={list.error} onAction={list.reload} />}
+            {file.error && <ErrorBanner message={file.error} actionLabel="Close" onAction={file.clearError} />}
+            <BackLink />
+            <PageHeader title="Feedback" actions={(
+                <Button disabled={file.busy} title="Downloads the answers in the list below"
+                    onClick={() => file.run(() => adminApi.exports.feedback(filters), `feedback-${year ?? 'all'}.csv`, () => setNotice('Feedback exported.'))}><LuDownload aria-hidden /> Export</Button>
+            )} />
 
-            <div className="ad-panel">
-                <FilterBar>
-                    <SearchFilter value={searchTerm} onChange={v => { setSearchTerm(v); setPage(1); }} placeholder="Name, role or comment…" />
-                    <SelectFilter label="Role" value={roleFilter} onChange={v => { setRoleFilter(v); setPage(1); }} options={[['', 'All'], ...Object.entries(ROLE_LABELS)]} />
-                </FilterBar>
-
-                <div className="ad-panel-rel">
-                    {loading && entries.length === 0 ? <EmptyState>Loading feedback…</EmptyState>
-                        : filtered.length === 0 ? <EmptyState>{entries.length === 0 ? 'No feedback submitted yet.' : 'No responses match your filters.'}</EmptyState> : (
-                        <div className="ad-table-wrap">
-                            <table className="ad-table">
-                                <TableHead columns={['#', 'Respondent', 'Role', 'Rating', 'Highlights', 'Improvements', 'Submitted', '']} />
-                                <tbody>
-                                    {pageEntries.map((entry, index) => (
-                                        <tr key={entry.id} className="ad-tr">
-                                            <td className="ad-td ad-mono">
-                                                {(page - 1) * PAGE_SIZE + index + 1}
-                                            </td>
-                                            <td className="ad-td">
-                                                <div className="ad-strong">{displayName(entry)}</div>
-                                            </td>
-                                            <td className="ad-td">
-                                                {ROLE_LABELS[entry.role] || entry.role}
-                                            </td>
-                                            <td className="ad-td">
-                                                {entry.rating} / 5
-                                            </td>
-                                            <td className="ad-td">
-                                                <div className="ad-clip">
-                                                    {entry.highlights || '—'}
-                                                </div>
-                                            </td>
-                                            <td className="ad-td">
-                                                <div className="ad-clip">
-                                                    {entry.improvements || '—'}
-                                                </div>
-                                            </td>
-                                            <td className="ad-td ad-mono">{formatDate(entry.createdAt)}</td>
-                                            <td className="ad-td" style={{ textAlign: 'right' }}>
-                                                <button
-                                                    onClick={() => setSelected(entry)}
-                                                    className="ad-row-btn"
-                                                    title="View full response" aria-label="View full response"
-                                                >
-                                                    <LuEye />
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
-
-                    {filtered.length > 0 && <Pagination page={page} pages={totalPages} total={filtered.length} limit={PAGE_SIZE} onPage={setPage} />}
-                </div>
-            </div>
-
-            {selected && (
-                <div className="ad-modal-overlay" onClick={() => setSelected(null)}>
-                    <div className="ad-modal" style={{ maxWidth: 560 }} onClick={e => e.stopPropagation()}>
-                        <div className="ad-modal-header">
-                            <h3 className="ad-modal-title">Feedback Response</h3>
-                            <button className="ad-modal-close" aria-label="Close" onClick={() => setSelected(null)}><LuX /></button>
-                        </div>
-                        <div className="ad-modal-body">
-                            <div className="ad-m-grid">
-                                <div>
-                                    <div className="ad-filter-label">Respondent</div>
-                                    <div className="ad-strong">{displayName(selected)}</div>
-                                </div>
-                                <div>
-                                    <div className="ad-filter-label">Role</div>
-                                    <div>{ROLE_LABELS[selected.role] || selected.role}</div>
-                                </div>
-                                <div>
-                                    <div className="ad-filter-label">Rating</div>
-                                    <div>{selected.rating} / 5</div>
-                                </div>
-                                <div>
-                                    <div className="ad-filter-label">Submitted</div>
-                                    <div>{formatDate(selected.createdAt)}</div>
-                                </div>
-                            </div>
-                            <div>
-                                <div className="ad-filter-label">What did we get right?</div>
-                                <p style={{ margin: '4px 0 0', whiteSpace: 'pre-wrap' }}>
-                                    {selected.highlights || '—'}
-                                </p>
-                            </div>
-                            <div>
-                                <div className="ad-filter-label">What should we improve for 2027?</div>
-                                <p style={{ margin: '4px 0 0', whiteSpace: 'pre-wrap' }}>
-                                    {selected.improvements || '—'}
-                                </p>
-                            </div>
-                        </div>
+            <div className="ov-panel">
+                <div className="fb-top">
+                    <p className="fb-average">
+                        <b>{data ? (data.total ? data.averageRating.toFixed(1) : '–') : '…'}</b>
+                        <span>out of 5, from {(data?.total ?? 0).toLocaleString()} {data?.total === 1 ? 'answer' : 'answers'}{year ? ` about the ${year} ride` : ''}</span>
+                    </p>
+                    <div className="fb-bars" role="group" aria-label="Show one rating">
+                        {RATINGS.map(r => {
+                            const only = url.get('rating') === r;
+                            return (
+                                <button key={r} type="button" aria-pressed={url.list('rating').includes(r)} aria-label={`${stars(r)}: ${countOf(r)}`} onClick={() => url.set({ rating: only ? '' : r })}>
+                                    <span>{r} <LuStar aria-hidden /></span>
+                                    <i aria-hidden><i style={{ width: `${data?.total ? (countOf(r) / data.total) * 100 : 0}%` }} /></i>
+                                    <span>{data ? countOf(r).toLocaleString() : ''}</span>
+                                </button>
+                            );
+                        })}
                     </div>
                 </div>
-            )}
+                <MoneyTools url={url} placeholder="Search name or words in the answers" ticks={[
+                    { key: 'role', label: 'Role', names: ROLES, counts: data?.roles },
+                    { key: 'rating', label: 'Rating', names: Object.fromEntries(RATINGS.map(r => [r, stars(r)])), counts: data?.ratings },
+                ]} />
+                {filtered && data && <div className="rg-sum"><p aria-live="polite"><span><b>{found.toLocaleString()}</b> {found === 1 ? 'answer matches' : 'answers match'}</span></p></div>}
+
+                {entries.length === 0 && (
+                    <EmptyState>
+                        {list.error ? 'The feedback could not be loaded.' : list.loading || !data ? 'Loading…' : filtered ? 'No answers match. Try fewer filters or other words.'
+                            : <>No feedback{year ? ` about the ${year} ride` : ''} yet. The form is opened and closed on <Link className="ad-link" to={inYear('/admin/events', year)} state={state}>Events</Link>.</>}
+                    </EmptyState>
+                )}
+                <ul className={`fb-list${list.loading ? ' is-loading' : ''}`} aria-busy={list.loading}>
+                    {entries.map(e => {
+                        const name = nameOf(e);
+                        const next = e.eventYear ? `for ${e.eventYear + 1}` : 'next time';
+                        return (
+                            <li key={e.id}>
+                                <div className="fb-who">
+                                    <Avatar name={name} />
+                                    {name && e.role === 'CYCLIST' ? <Link to={searchLink('registrations', name, e.eventYear ?? year)} state={state} title="Look for this rider in Registrations">{name}</Link> : <b>{name || 'No name given'}</b>}
+                                    <span>{ROLES[e.role] ?? statusLabel(e.role)}</span>
+                                    <span className="fb-stars" role="img" aria-label={`${e.rating} out of 5`}>{[1, 2, 3, 4, 5].map(n => <LuStar key={n} aria-hidden className={n <= e.rating ? 'is-on' : undefined} />)}</span>
+                                    <time dateTime={e.createdAt}>{dayTime(e.createdAt)}</time>
+                                </div>
+                                {(e.highlights || e.improvements) ? (
+                                    <div className="fb-answers">
+                                        {e.highlights && <div><h3>What went well</h3><p>{e.highlights}</p></div>}
+                                        {e.improvements && <div><h3>What to improve {next}</h3><p>{e.improvements}</p></div>}
+                                    </div>
+                                ) : <p className="fb-none">Gave a rating only.</p>}
+                            </li>
+                        );
+                    })}
+                </ul>
+                {found > 0 && <Pagination page={page} pages={data?.pagination.pages ?? 1} total={found} limit={LIMIT} onPage={p => url.set({ page: p > 1 ? String(p) : '' })} />}
+            </div>
+            <Notice message={notice} onClose={closeNotice} />
         </>
     );
-};
-
-export default FeedbackPage;
+}

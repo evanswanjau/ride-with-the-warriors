@@ -11,9 +11,6 @@ export const cap = (s: string | null | undefined): string =>
 
 export const kes = (n: number | null | undefined): string => `KES ${(n ?? 0).toLocaleString()}`;
 
-/** Row number on a paged list, counting from 1. */
-export const rowNumber = (page: number, limit: number, index: number): number => (page - 1) * limit + index + 1;
-
 /** "PAID" -> "Paid" */
 export const statusLabel = (status: string): string => status.charAt(0).toUpperCase() + status.slice(1).toLowerCase();
 

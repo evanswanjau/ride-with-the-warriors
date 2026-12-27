@@ -1,4 +1,4 @@
-/* Overview (ov-), Registrations (rg-), Payments, Raffle and Donations (mn-), Communications (cm-), the rider's detail (rd-) and Analytics (an-). Colours: admin.css. */
+/* Overview (ov-), Registrations (rg-), Payments, Raffle and Donations (mn-), Communications (cm-), Feedback (fb-), the rider's detail (rd-) and Analytics (an-). Colours: admin.css. */
 
 /* ── Shared: a section's heading line ───────────────────────────────── */
 .ov-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 2px 16px; margin-bottom: 10px; }
@@ -171,6 +171,37 @@
 .cm-samples strong { display: block; font-weight: 600; color: var(--ad-t1); }
 .cm-acts { display: flex; flex-wrap: wrap; gap: 10px; }
 
+/* ── Feedback: the ratings, then every answer in full ───────────────── */
+.fb-top { display: grid; grid-template-columns: minmax(200px, auto) minmax(0, 460px); align-items: center; gap: 12px 48px; }
+.fb-average { display: grid; gap: 2px; margin: 0; }
+.fb-average b { font-size: 40px; font-weight: 600; line-height: 1.1; color: var(--ad-t1); font-variant-numeric: tabular-nums; }
+.fb-average span { color: var(--ad-t2); }
+.fb-bars { display: grid; gap: 2px; }
+.fb-bars button { display: grid; grid-template-columns: 34px minmax(0, 1fr) 44px; align-items: center; gap: 10px; min-height: 28px; padding: 2px 8px; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--ad-t1); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.fb-bars button:hover { background: var(--ad-raised); }
+.fb-bars button[aria-pressed="true"] { border-color: var(--ui-on-line); background: var(--ui-on); color: var(--ui-on-ink); font-weight: 600; }
+.fb-bars span { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.fb-bars span:last-child { justify-content: flex-end; }
+.fb-bars svg { font-size: 13px; }
+.fb-bars button > i { height: 8px; border-radius: 4px; overflow: hidden; background: var(--ad-track); }
+.fb-bars i i { display: block; height: 100%; border-radius: 4px; background: var(--ad-mark); }
+.fb-list { margin: 8px 0 0; padding: 0; list-style: none; }
+.fb-list.is-loading { opacity: 0.55; }
+.fb-list li { padding: 18px 0; border-bottom: 1px solid var(--ad-border); }
+.fb-list li:last-child { border-bottom: 0; }
+.fb-list + .ad-pagination { padding: 14px 0 0; }
+.fb-who { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; color: var(--ad-t2); }
+.fb-who .ad-avatar { width: 30px; height: 30px; font-size: 11px; }
+.fb-who :is(a, b) { font-weight: 600; color: var(--ad-t1); text-decoration: none; overflow-wrap: anywhere; }
+.fb-who a:hover { text-decoration: underline; }
+.fb-who time { margin-left: auto; color: var(--ad-t3); font-size: 13px; }
+.fb-stars { display: inline-flex; gap: 2px; font-size: 15px; color: var(--ad-quiet); }
+.fb-stars .is-on { color: var(--ad-mark); fill: currentColor; }
+.fb-answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 32px; margin: 12px 0 0 44px; }
+.fb-answers h3 { margin: 0 0 4px; font-size: 13px; font-weight: 400; color: var(--ad-t3); }
+.fb-answers p { margin: 0; max-width: 70ch; line-height: 1.55; color: var(--ad-t1); white-space: pre-wrap; overflow-wrap: anywhere; }
+.fb-none { margin: 8px 0 0 44px; color: var(--ad-t3); }
+
 /* ── One rider: a page of its own ───────────────────────────────────── */
 .rd-head { display: grid; gap: 14px; justify-items: start; }
 .rd-name { display: flex; align-items: center; gap: 16px; }
@@ -308,6 +339,10 @@
     .mn-table .mn-mail, .mn-table .mn-acts:empty { display: none; }
     .mn-table .mn-acts .ui-icon { width: 44px; height: 44px; }
     .mn-table .mn-acts .ui-icons { margin: 0 -8px -4px 0; }
+    .fb-top, .fb-answers { grid-template-columns: minmax(0, 1fr); }
+    .fb-bars button { min-height: 44px; }
+    .fb-who time { margin-left: 0; }
+    .fb-answers, .fb-none { margin-left: 0; }
     .rf-table .ad-tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .rf-table .mn-who { grid-area: 1 / 1 / 2 / 3; }
     .rf-table .mn-status { grid-area: 1 / 3; }
