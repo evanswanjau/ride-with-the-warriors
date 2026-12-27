@@ -258,28 +258,50 @@ export interface CsvRecipient {
     phone?: string;
 }
 
-export interface BulkSendPayload {
+/** Who a message goes to and by what, as the server reads it. */
+export interface BulkAudience {
     mode: 'sms' | 'email' | 'both';
     targetEntity: 'cyclist' | 'raffle' | 'donor' | 'custom' | 'csv';
-    targetStatus: 'all' | 'paid' | 'unpaid';
-    customPhones: string;
-    customEmails: string;
+    targetStatus?: string;
+    /** Riders: the Registrations list's own query. */
+    filters?: Record<string, string | number | boolean | null | undefined>;
+    customPhones?: string;
+    customEmails?: string;
     csvRecipients?: CsvRecipient[];
-    message: string;
-    subject: string;
-    testMode: boolean;
     /** Riders, ticket buyers or donors of this event only; every year when absent. */
     year?: number;
 }
 
-interface CommsStats { success?: number; failed?: number; [key: string]: unknown }
+export interface BulkMessage extends BulkAudience {
+    message: string;
+    subject: string;
+}
 
-export interface CommsPreview {
-    recipientsCount?: number;
-    sampleRecipients?: { name?: string; contact?: string; compiledMessage?: string }[];
-    smsStats?: CommsStats;
-    emailStats?: CommsStats;
-    [key: string]: unknown;
+/** How many a message reaches; the count, the preview and the send answer with the same numbers. */
+export interface ReachNumbers {
+    /** People who get at least one message. */
+    recipientsCount: number;
+    smsCount: number;
+    emailCount: number;
+    chosenCount: number;
+    /** Same phone or email as someone already in the list. */
+    repeatedCount: number;
+    unreachableCount: number;
+    /** The first five. */
+    unreachable: { id: string; name: string }[];
+    noNumberCount: number;
+}
+
+export interface MessagePreview extends ReachNumbers {
+    /** Both go back with the real send: what was previewed, and which preview it was. */
+    check: string;
+    sendId: string;
+    sampleRecipients: { id: string; name: string; phone: string | null; email: string | null; subject: string | null; compiledMessage: string }[];
+}
+
+export interface SendResult extends ReachNumbers {
+    smsStats: { success: number; failed: number };
+    emailStats: { success: number; failed: number };
 }
 
 export interface SmsBalance {

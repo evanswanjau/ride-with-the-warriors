@@ -8,7 +8,7 @@
 import type { AdminUser, PricingCategory } from '../../../types';
 import type {
     AdminAccount, AdminBikeHire, BikeHireList, AdminInviteRow, AdminEvent, AdminFeedbackEntry, AdminRaffleTicket, AdminReferral, DonationList, PaymentList, RaffleList,
-    AdminRegistration, BulkSendPayload, CheckInItem, LatestItem, CheckInMarks, CheckInRider, RegistrationHistory, RegistrationList, OptionCounts, RiderDetail, RiderDetailsEdit, EventChanges, EventWindow, CommsPreview, DashboardData, Pagination, ReferralsStats, SmsBalance, SummaryStats,
+    AdminRegistration, BulkMessage, CheckInItem, LatestItem, CheckInMarks, CheckInRider, RegistrationHistory, RegistrationList, OptionCounts, RiderDetail, RiderDetailsEdit, EventChanges, EventWindow, MessagePreview, ReachNumbers, SendResult, DashboardData, Pagination, ReferralsStats, SmsBalance, SummaryStats,
 } from '../../../adminTypes';
 import { requestBlob, requestJson, send, type Query } from './http';
 import type { AdminRole } from '../roles';
@@ -120,7 +120,13 @@ export const adminApi = {
 
     messages: {
         smsBalance: () => requestJson<SmsBalance>('/admin/email/sms-balance'),
-        bulkSend: (payload: BulkSendPayload) => requestJson<CommsPreview>('/admin/email/bulk-send', { method: 'POST', body: payload }),
+        /** Counts who a message reaches. Its texts may be only their {names}: those decide who can share one message. */
+        reach: (message: BulkMessage) => requestJson<ReachNumbers>('/admin/email/recipients', { method: 'POST', body: message }),
+        /** Sends nothing. */
+        preview: (message: BulkMessage) => requestJson<MessagePreview>('/admin/email/bulk-send', { method: 'POST', body: { ...message, testMode: true } }),
+        /** Sends to real people. Refused unless it is exactly what the preview showed; the same preview never sends twice. */
+        send: (message: BulkMessage, preview: MessagePreview) =>
+            requestJson<SendResult>('/admin/email/bulk-send', { method: 'POST', body: { ...message, testMode: false, check: preview.check, sendId: preview.sendId } }),
     },
 
     bibs: {

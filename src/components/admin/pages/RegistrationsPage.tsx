@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { LuCircleX, LuClock, LuDownload, LuEye, LuPencil, LuSend } from 'react-icons/lu';
+import { LuCircleX, LuDownload, LuEye, LuPencil, LuSend } from 'react-icons/lu';
 import type { AdminRegistration } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
 import { errorMessage } from '../api/http';
@@ -22,8 +22,9 @@ import { useAdminShell } from '../useAdminShell';
 import CancelEntryWindow from './CancelEntryWindow';
 import EditRiderWindow from './EditRiderWindow';
 import { amountOf, fullName } from './registrationFields';
-import { listQuery, messageLink, STATUS_TABS } from './registrationFilters';
+import { listQuery, messageLink } from './registrationFilters';
 import RegistrationTools from './RegistrationTools';
+import RiderTabs from './RiderTabs';
 
 const LIMIT = 25;
 const COLUMNS = 8;
@@ -52,10 +53,7 @@ export default function RegistrationsPage() {
     const options = useLoad(() => adminApi.registrations.options(filters), JSON.stringify(filters), 'Failed to count the filters');
 
     const rows = list.data?.registrations ?? [];
-    const counts = list.data?.counts ?? {};
     const totals = list.data?.totals;
-    const countOf = (statuses: string[]) => (statuses.length ? statuses : Object.keys(counts)).reduce((n, s) => n + (counts[s] ?? 0), 0);
-    const late = !!url.get('late');
 
     const riderPage = (r: AdminRegistration) => `/admin/registrations/${r.id}${year ? `?year=${year}` : ''}`;
     const onSort = (s: Sort) => url.set(s.by === NEWEST.by && s.dir === NEWEST.dir ? { sort: '', dir: '' } : { sort: s.by, dir: s.dir });
@@ -88,12 +86,9 @@ export default function RegistrationsPage() {
             )} />
 
             <div className="ov-panel">
-                <div className="rg-tabs" role="group" aria-label="Status">
-                    {STATUS_TABS.map(t => (
-                        <button key={t.value} type="button" aria-pressed={!late && url.get('status') === t.value} onClick={() => url.set({ status: t.value, late: '' })}>{t.label} <span>{list.data ? countOf(t.statuses).toLocaleString() : ''}</span></button>
-                    ))}
-                    <button type="button" className="rg-late" aria-pressed={late} onClick={() => url.set({ late: late ? '' : '1', status: '' })}><LuClock aria-hidden />Not paid for over 7 days <span>{list.data?.lateCount?.toLocaleString() ?? ''}</span></button>
-                </div>
+                <RiderTabs url={url} list={list.data}>
+                    {hasRole(admin, 'super_admin') && !!list.data?.lateCount && <Link className="ad-link rg-write" to={messageLink(here.search, { late: '1', status: '' })} state={state}><LuSend aria-hidden />Message them</Link>}
+                </RiderTabs>
                 <RegistrationTools url={url} counts={options.data?.options ?? null} />
                 <div className="rg-sum">
                     <p aria-live="polite">

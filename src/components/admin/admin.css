@@ -283,11 +283,3 @@ textarea.ad-input { padding: 10px 12px; line-height: 1.5; }
     .ad-panel-head, .ad-panel-body, .ad-filters, .ad-pagination { padding-left: 16px; padding-right: 16px; }
     .ad-table-wrap { padding-left: 16px; padding-right: 16px; }
 }
-
-/* ── Messages page ──────────────────────────────────────────────────── */
-.ad-compose { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-.ad-compose-preview { position: sticky; top: 80px; }
-@media (max-width: 1000px) {
-    .ad-compose { grid-template-columns: minmax(0, 1fr); }
-    .ad-compose-preview { position: static; }
-}
