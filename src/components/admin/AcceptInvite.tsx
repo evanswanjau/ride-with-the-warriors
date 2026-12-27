@@ -45,35 +45,31 @@ export default function AcceptInvite({ token, onAccepted, onBack }: AcceptInvite
     return (
         <AdminAuthShell onBack={onBack}>
             <div className="al-card">
-                <div className="al-card-eyebrow">Admin invitation</div>
-                <div className="al-card-title">Set your password</div>
+                <h1 className="al-card-title">Set your password</h1>
                 <p className="al-card-sub">
                     {details
                         ? <>Welcome, {details.name}. You are joining as <strong>{ROLE_LABELS[details.role as AdminRole] ?? details.role}</strong> with {details.email}.</>
                         : invite.loading ? 'Checking your invite…' : 'This link cannot be used.'}
                 </p>
-                <div className="al-divider" />
 
                 {details && (
                     <form onSubmit={submit}>
                         <div className="al-field">
                             <label className="al-label" htmlFor="invite-password">New password</label>
-                            <input id="invite-password" className="al-input" type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" autoFocus />
+                            <input id="invite-password" className="ad-input" type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" autoFocus />
                         </div>
                         <div className="al-field">
                             <label className="al-label" htmlFor="invite-confirm">Type it again</label>
-                            <input id="invite-confirm" className="al-input" type="password" value={confirm} onChange={e => setConfirm(e.target.value)} autoComplete="new-password" />
+                            <input id="invite-confirm" className="ad-input" type="password" value={confirm} onChange={e => setConfirm(e.target.value)} autoComplete="new-password" />
                         </div>
                         {problem && (
-                            <div className="al-error"><AiOutlineExclamationCircle className="al-error-icon" /><span>{problem}</span></div>
+                            <div className="ad-error" role="alert"><AiOutlineExclamationCircle /><span>{problem}</span></div>
                         )}
-                        <button type="submit" className="al-submit" disabled={saving}>
-                            {saving ? <div className="al-spinner" /> : <><span>Set password and sign in</span><span className="al-submit-arrow">&rarr;</span></>}
-                        </button>
+                        <button type="submit" className="ad-btn ad-btn-primary ad-btn-full" disabled={saving}>{saving ? 'Saving…' : 'Set password and sign in'}</button>
                     </form>
                 )}
                 {!details && problem && (
-                    <div className="al-error"><AiOutlineExclamationCircle className="al-error-icon" /><span>{problem}</span></div>
+                    <div className="ad-error" role="alert"><AiOutlineExclamationCircle /><span>{problem}</span></div>
                 )}
             </div>
         </AdminAuthShell>

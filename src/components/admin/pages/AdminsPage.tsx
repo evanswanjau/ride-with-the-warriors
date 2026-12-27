@@ -65,11 +65,11 @@ export default function AdminsPage() {
         <>
             {notice && <SuccessBanner message={notice} onClose={() => setNotice(null)} />}
             {(error || list.error) && <ErrorBanner message={error ?? list.error ?? ''} onAction={() => { setError(null); list.reload(); }} />}
-            <PageHeader eyebrow="Access" title="Admins" />
+            <PageHeader title="Admins" />
 
             <div className="ad-panel">
                 <div className="ad-panel-head"><div className="ad-panel-title">Invite an admin</div></div>
-                <form className="ad-filters" onSubmit={invite} style={{ borderBottom: 'none' }}>
+                <form className="ad-filters" onSubmit={invite}>
                     <div className="ad-filter-group" style={{ flex: 1, minWidth: 180 }}>
                         <label className="ad-filter-label" htmlFor="invite-name">Name</label>
                         <input id="invite-name" className="ad-input" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} required />
@@ -86,7 +86,7 @@ export default function AdminsPage() {
                     </div>
                     <button className="ad-btn ad-btn-primary" type="submit" disabled={busy}>Send invite</button>
                 </form>
-                <div className="ad-insight" style={{ margin: '0 20px 20px' }}>
+                <div className="ad-insight">
                     Viewer: reads only. Admin: also edits registrations and marks payments. Super admin: also events, admins, deletes and bulk messages.
                 </div>
             </div>
@@ -108,7 +108,7 @@ export default function AdminsPage() {
                                                 {ROLES.map(r => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
                                             </select>
                                         </td>
-                                        <td className="ad-td ad-mono" style={{ fontSize: '0.72rem' }}>{a.lastLogin ? formatDate(a.lastLogin) : 'Never'}</td>
+                                        <td className="ad-td ad-mono">{a.lastLogin ? formatDate(a.lastLogin) : 'Never'}</td>
                                         <td className="ad-td"><span className={`ad-badge ad-badge-${a.disabledAt ? 'cancelled' : 'paid'}`}>{a.disabledAt ? 'Disabled' : 'Active'}</span></td>
                                         <td className="ad-td" style={{ textAlign: 'right' }}>
                                             <button className="ad-page-btn" disabled={busy} onClick={() => setDisabled(a, !a.disabledAt)}>{a.disabledAt ? 'Enable' : 'Disable'}</button>
@@ -133,7 +133,7 @@ export default function AdminsPage() {
                                         <td className="ad-td">{i.name}</td>
                                         <td className="ad-td">{i.email}</td>
                                         <td className="ad-td">{ROLE_LABELS[i.role as AdminRole] ?? i.role}</td>
-                                        <td className="ad-td ad-mono" style={{ fontSize: '0.72rem' }}>{formatDate(i.expiresAt)}</td>
+                                        <td className="ad-td ad-mono">{formatDate(i.expiresAt)}</td>
                                         <td className="ad-td" style={{ textAlign: 'right' }}>
                                             <button className="ad-page-btn" disabled={busy} onClick={() => run(() => adminApi.admins.revokeInvite(i.id), `Invite to ${i.email} withdrawn.`, 'Could not withdraw the invite')}>Withdraw</button>
                                         </td>

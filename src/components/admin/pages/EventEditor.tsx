@@ -70,7 +70,7 @@ export default function EventEditor({ event, canEdit, onSaved }: EventEditorProp
                     <div className="ad-panel-val">{event.name}</div>
                 </div>
                 {canEdit && (
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                         {WINDOWS.filter(w => w.what === 'feedback' || event.current).map(w => {
                             const isOpen = w.open(event);
                             return (
@@ -82,7 +82,7 @@ export default function EventEditor({ event, canEdit, onSaved }: EventEditorProp
                     </div>
                 )}
             </div>
-            <div className="ad-panel-body" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+            <div className="ad-panel-body ad-stack">
                 {error && <ErrorBanner message={error} actionLabel="Close" onAction={() => setError(null)} />}
                 <div className="ad-m-grid">
                     <Field label="Name">{input('name')}</Field>

@@ -72,16 +72,16 @@ export default function PaymentsPage() {
         <>
             {error && <ErrorBanner message={error} onAction={() => { setActionError(null); list.reload(); stats.reload(); }} />}
             <PageHeader
-                eyebrow="Transactions"
+               
                 title="Payments"
                 actions={<button className="ad-btn ad-btn-primary" onClick={handleExport}><AiOutlineTable /> Export CSV</button>}
             />
             {s && (
                 <KpiGrid items={[
                     { label: 'Total', val: s.total },
-                    { label: 'Paid', val: s.paid, cls: 'green' },
-                    { label: 'Failed', val: s.failed, cls: 'red' },
-                    { label: 'Revenue', val: kes(Number(s.revenue || 0)), cls: 'green' },
+                    { label: 'Paid', val: s.paid },
+                    { label: 'Failed', val: s.failed, cls: s.failed ? 'red' : undefined },
+                    { label: 'Revenue', val: kes(Number(s.revenue || 0)) },
                 ]} />
             )}
             <div className="ad-panel">
@@ -110,10 +110,10 @@ export default function PaymentsPage() {
                                             <tr key={p.id} className="ad-tr">
                                                 <td className="ad-td ad-mono">{p.mpesaReceiptNumber || '—'}</td>
                                                 <td className="ad-td">{p.phone || '—'}</td>
-                                                <td className="ad-td" style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: '1rem', color: 'var(--ad-pl)' }}>{kes(p.amount)}</td>
+                                                <td className="ad-td ad-strong ad-nowrap">{kes(p.amount)}</td>
                                                 <td className="ad-td"><StatusPill status={p.status} /></td>
-                                                <td className="ad-td ad-mono" style={{ fontSize: '0.72rem' }}>{p.transactionDate ? String(p.transactionDate).slice(0, 8) : formatDate(p.createdAt)}</td>
-                                                <td className="ad-td ad-mono" style={{ fontSize: '0.65rem' }}>{paidFor(p)}</td>
+                                                <td className="ad-td ad-mono">{p.transactionDate ? String(p.transactionDate).slice(0, 8) : formatDate(p.createdAt)}</td>
+                                                <td className="ad-td ad-mono">{paidFor(p)}</td>
                                             </tr>
                                         ))}
                             </tbody>

@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { AiOutlineArrowLeft, AiOutlineMoon, AiOutlineSun } from 'react-icons/ai';
-import logo from '../../assets/logos/logo.png';
+import logo from '../../assets/logos/web/logo_white.webp';
+import './admin.css';
 import './AdminLogin.css';
 
-/** The admin sign-in frame: dark left panel, theme toggle, and a card on the right. */
+/** The admin sign-in frame: back link, theme toggle, emblem, and one card. */
 export default function AdminAuthShell({ onBack, children }: { onBack: () => void; children: ReactNode }) {
     const [dm, setDm] = useState(() => localStorage.getItem('adminTheme') === 'dark');
     const toggleTheme = () => {
@@ -14,52 +15,15 @@ export default function AdminAuthShell({ onBack, children }: { onBack: () => voi
 
     return (
         <div className={`al-root ${dm ? 'dark' : 'light'}`}>
-
-            {/* ── Left panel ── */}
-            <div className="al-left">
-                <img src={logo} alt="Ride With The Warriors" className="al-left-logo" />
-
-                <div className="al-left-eyebrow">Admin Access</div>
-                <div className="al-left-title">Command<br />Portal</div>
-                <p className="al-left-subtitle">
-                    Restricted access. Only authorised event personnel may proceed beyond this point.
-                </p>
-
-                <div className="al-left-spacer" />
-
-                <div className="al-event-badge">
-                    <span className="al-event-badge-label">Current Event</span>
-                    <span className="al-event-badge-val">
-                        <span className="al-event-badge-dot" />
-                        Ride With The Warriors 2026
-                    </span>
-                    <span className="al-event-badge-val" style={{ color: 'rgba(255,255,255,0.45)', fontSize: '0.78rem' }}>
-                        05 July 2026 &mdash; Ulinzi Sports Complex
-                    </span>
-                </div>
-
-                <p className="al-warning">
-                    All access attempts are logged.<br />
-                    Unauthorised access is prohibited.
-                </p>
+            <div className="al-topbar">
+                <button className="ad-hbtn ad-hbtn-ghost" onClick={onBack}><AiOutlineArrowLeft /> Back to Home</button>
+                <button className="ad-hbtn ad-hbtn-icon" onClick={toggleTheme} title="Toggle theme" aria-label="Toggle theme">{dm ? <AiOutlineSun /> : <AiOutlineMoon />}</button>
             </div>
-
-            {/* ── Right panel ── */}
-            <div className="al-right">
-
-                {/* Top bar */}
-                <div className="al-topbar">
-                    <button className="al-back-btn" onClick={onBack}>
-                        <AiOutlineArrowLeft style={{ fontSize: '0.9rem' }} />
-                        Back to Home
-                    </button>
-                    <button className="al-theme-btn" onClick={toggleTheme} title="Toggle theme">
-                        {dm ? <AiOutlineSun /> : <AiOutlineMoon />}
-                    </button>
-                </div>
-
+            <main className="al-main">
+                <div className="al-brand"><img src={logo} alt="" /> Ride With The Warriors</div>
                 {children}
-            </div>
+                <p className="al-footnote">Sign-ins are logged.</p>
+            </main>
         </div>
     );
 }

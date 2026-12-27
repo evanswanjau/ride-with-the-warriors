@@ -36,17 +36,15 @@ const AdminLogin = ({ onLogin, onBack }: AdminLoginProps) => {
         <AdminAuthShell onBack={onBack}>
         {/* Form card */}
         <div className="al-card">
-            <div className="al-card-eyebrow">Secure Login</div>
-            <div className="al-card-title">Authenticate</div>
-            <p className="al-card-sub">Enter your credentials to access the event management workspace.</p>
-
-            <div className="al-divider" />
+            <h1 className="al-card-title">Admin sign in</h1>
+            <p className="al-card-sub">For event staff only.</p>
 
             <form onSubmit={handleSubmit}>
                 <div className="al-field">
-                    <label className="al-label">Email Address</label>
+                    <label className="al-label" htmlFor="al-email">Email</label>
                     <input
-                        className="al-input"
+                        id="al-email"
+                        className="ad-input"
                         type="email"
                         value={email}
                         onChange={e => setEmail(e.target.value)}
@@ -57,16 +55,16 @@ const AdminLogin = ({ onLogin, onBack }: AdminLoginProps) => {
                 </div>
 
                 <div className="al-field">
-                    <label className="al-label">Password</label>
+                    <label className="al-label" htmlFor="al-password">Password</label>
                     <div className="al-pass-wrap">
                         <input
-                            className="al-input"
+                            id="al-password"
+                            className="ad-input"
                             type={showPassword ? 'text' : 'password'}
                             value={password}
                             onChange={e => setPassword(e.target.value)}
                             placeholder="••••••••"
                             autoComplete="current-password"
-                            style={{ paddingRight: 48 }}
                         />
                         <button
                             type="button"
@@ -80,28 +78,14 @@ const AdminLogin = ({ onLogin, onBack }: AdminLoginProps) => {
                 </div>
 
                 {error && (
-                    <div className="al-error">
-                        <AiOutlineExclamationCircle className="al-error-icon" />
+                    <div className="ad-error" role="alert">
+                        <AiOutlineExclamationCircle />
                         <span>{error}</span>
                     </div>
                 )}
 
-                <button type="submit" className="al-submit" disabled={loading}>
-                    {loading ? (
-                        <div className="al-spinner" />
-                    ) : (
-                        <>
-                            <span>Access Workspace</span>
-                            <span className="al-submit-arrow">&rarr;</span>
-                        </>
-                    )}
-                </button>
+                <button type="submit" className="ad-btn ad-btn-primary ad-btn-full" disabled={loading}>{loading ? 'Signing in…' : 'Sign in'}</button>
             </form>
-
-            <div className="al-footnote">
-                Ride With The Warriors 2026 &mdash; KDF Airborne Fraternity<br />
-                Unauthorised access attempts are monitored and logged
-            </div>
         </div>
         </AdminAuthShell>
     );

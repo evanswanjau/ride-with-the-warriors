@@ -48,21 +48,21 @@ export default function DonationsPage() {
     return (
         <>
             {error && <ErrorBanner message={error} onAction={() => { setActionError(null); list.reload(); stats.reload(); }} />}
-            <PageHeader eyebrow="Contributions" title="Donations" />
+            <PageHeader title="Donations" />
 
             {s && (
                 <KpiGrid items={[
                     { label: 'Total Count', val: s.totalCount },
-                    { label: 'Paid Count', val: s.paidCount, cls: 'green' },
-                    { label: 'Unpaid Count', val: s.unpaidCount ?? 0, cls: 'amber' },
-                    { label: 'Total Revenue', val: kes(s.totalAmount), cls: 'green' },
+                    { label: 'Paid Count', val: s.paidCount },
+                    { label: 'Unpaid Count', val: s.unpaidCount ?? 0 },
+                    { label: 'Total Revenue', val: kes(s.totalAmount) },
                 ]} />
             )}
 
             <div className="ad-panel">
                 <FilterBar>
                     <SearchFilter value={filter.search} onChange={v => change({ search: v })} placeholder="Name, email, phone or code…" style={{ flex: 1 }} />
-                    <SelectFilter label="Status" value={filter.status} onChange={v => change({ status: v })} style={{ marginLeft: 'auto' }}
+                    <SelectFilter label="Status" value={filter.status} onChange={v => change({ status: v })}
                         options={[['', 'All'], ['PAID', 'Paid'], ['PENDING', 'Pending'], ['FAILED', 'Failed']]} />
                 </FilterBar>
 
@@ -77,18 +77,18 @@ export default function DonationsPage() {
                                         <tbody>
                                             {donations.map((d, i) => (
                                                 <tr key={d.id} className="ad-tr">
-                                                    <td className="ad-td ad-mono" style={{ opacity: 0.5 }}>{rowNumber(page, LIMIT, i)}</td>
-                                                    <td className="ad-td"><div style={{ fontWeight: 700, color: 'var(--ad-t1)' }}>{d.name || 'Anonymous'}</div></td>
+                                                    <td className="ad-td ad-mono">{rowNumber(page, LIMIT, i)}</td>
+                                                    <td className="ad-td"><div className="ad-strong">{d.name || 'Anonymous'}</div></td>
                                                     <td className="ad-td">
-                                                        <div style={{ fontSize: '0.78rem', color: 'var(--ad-t2)' }}>{d.email}</div>
-                                                        <div style={{ fontSize: '0.75rem', color: 'var(--ad-t3)' }}>{d.phone}</div>
+                                                        <div className="ad-nowrap">{d.email}</div>
+                                                        <div className="ad-sub">{d.phone}</div>
                                                     </td>
-                                                    <td className="ad-td" style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: '1.1rem', color: 'var(--ad-pl)' }}>{kes(d.amount)}</td>
+                                                    <td className="ad-td ad-strong ad-nowrap">{kes(d.amount)}</td>
                                                     <td className="ad-td"><StatusPill status={d.status} /></td>
-                                                    <td className="ad-td ad-mono" style={{ fontSize: '0.78rem' }}>{d.mpesaCode || '—'}</td>
-                                                    <td className="ad-td ad-mono" style={{ fontSize: '0.72rem' }}>{formatDate(d.createdAt)}</td>
+                                                    <td className="ad-td ad-mono">{d.mpesaCode || '—'}</td>
+                                                    <td className="ad-td ad-mono">{formatDate(d.createdAt)}</td>
                                                     <td className="ad-td" style={{ textAlign: 'right' }}>
-                                                        <button className="ad-row-btn red" style={{ marginLeft: 'auto' }} title="Delete" onClick={() => handleDelete(d.id)}><AiOutlineDelete /></button>
+                                                        <button className="ad-row-btn red" title="Delete" onClick={() => handleDelete(d.id)}><AiOutlineDelete /></button>
                                                     </td>
                                                 </tr>
                                             ))}
@@ -96,7 +96,7 @@ export default function DonationsPage() {
                                     </table>
                                 </div>
                             )}
-                    <Pagination spaced page={page} pages={pagination?.pages ?? 1} total={pagination?.total ?? 0} limit={LIMIT} onPage={setPage} />
+                    <Pagination page={page} pages={pagination?.pages ?? 1} total={pagination?.total ?? 0} limit={LIMIT} onPage={setPage} />
                 </div>
             </div>
         </>

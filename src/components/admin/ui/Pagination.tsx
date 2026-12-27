@@ -9,15 +9,14 @@ interface PaginationProps {
     info?: ReactNode;
     limit?: number;
     total?: number;
-    spaced?: boolean;
 }
 
-export default function Pagination({ page, pages, onPage, info, limit = 0, total = 0, spaced }: PaginationProps) {
+export default function Pagination({ page, pages, onPage, info, limit = 0, total = 0 }: PaginationProps) {
     const lastPage = Math.max(1, pages);
     return (
-        <div className="ad-pagination" style={spaced ? { marginTop: 20 } : undefined}>
+        <div className="ad-pagination">
             <span className="ad-page-info">
-                {info ?? <>Showing {(page - 1) * limit + 1}–{Math.min(page * limit, total)} of {total}</>}
+                {info ?? <>Showing {Math.min((page - 1) * limit + 1, total)}–{Math.min(page * limit, total)} of {total}</>}
             </span>
             <div className="ad-page-btns">
                 <button className="ad-page-btn" onClick={() => onPage(Math.max(1, page - 1))} disabled={page <= 1}><AiOutlineLeft /> Prev</button>

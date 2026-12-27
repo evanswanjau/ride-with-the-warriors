@@ -1,8 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { AiOutlineSearch } from 'react-icons/ai';
 
-export function FilterBar({ children, flush }: { children: ReactNode; flush?: boolean }) {
-    return <div className="ad-filters" style={flush ? { borderBottom: 'none' } : undefined}>{children}</div>;
+export function FilterBar({ children }: { children: ReactNode }) {
+    return <div className="ad-filters">{children}</div>;
 }
 
 export function FilterGroup({ label, children, style }: { label: string; children: ReactNode; style?: CSSProperties }) {

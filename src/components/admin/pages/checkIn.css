@@ -1,17 +1,35 @@
-/* Race-day check-in: big touch targets, one column on a phone. */
-.ci-page { display: flex; flex-direction: column; gap: 16px; max-width: 720px; width: 100%; }
-.ci-search { width: 100%; min-width: 0; font-size: 18px; padding: 14px 16px; }
-.ci-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.ci-card { background: var(--ad-surface); border: 1px solid var(--ad-border); padding: 14px; display: flex; flex-direction: column; gap: 12px; }
-.ci-head { display: flex; align-items: center; gap: 14px; }
-.ci-bib { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; line-height: 1; color: var(--ad-pl); min-width: 64px; }
-.ci-name { font-weight: 700; font-size: 1rem; color: var(--ad-t1); }
-.ci-items { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
-.ci-item {
-    min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-    border: 1px solid var(--ad-border2); background: var(--ad-raised); color: var(--ad-t1); cursor: pointer;
-    font-family: 'Barlow Condensed', sans-serif; font-size: 0.95rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
-}
-.ci-item small { font-family: 'Barlow', sans-serif; font-size: 0.7rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: inherit; opacity: 0.85; }
-.ci-item.done { background: var(--ad-primary); border-color: var(--ad-primary); color: #fff; }
-.ci-item:disabled { opacity: 0.5; cursor: not-allowed; }
+/* Race-day check-in: made for a phone in sunlight. Big targets, near-black on white. */
+.ci-page { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 640px; --ci-green: #14522b; }
+.ci-search-label { display: block; margin-bottom: 8px; font-size: 17px; font-weight: 600; }
+.ci-search-box { position: relative; }
+.ci-search { width: 100%; height: 104px; padding: 0 76px 0 18px; border: 3px solid var(--ad-t1); border-radius: 10px; background: var(--ad-surface); color: var(--ad-t1); font: inherit; font-size: 26px; font-weight: 600; }
+.ci-search.is-bib { font-size: 66px; letter-spacing: -0.01em; }
+.ci-search::placeholder { color: var(--ad-t3); opacity: 1; font-weight: 400; }
+.ci-search::-webkit-search-cancel-button { display: none; }
+.ci-clear { position: absolute; right: 14px; top: 26px; display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; border: 0; border-radius: 8px; background: var(--ad-track); color: var(--ad-t1); font-size: 28px; cursor: pointer; }
+.ci-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 22px; }
+.ci-list > li + li { padding-top: 20px; border-top: 1px solid var(--ad-border2); }
+.ci-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.ci-name { font-size: 28px; font-weight: 600; line-height: 1.15; }
+.ci-bib { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ci-meta { margin-top: 6px; font-size: 18px; font-weight: 600; color: var(--ad-t2); }
+.ci-items { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+.ci-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 100px; padding: 12px 20px; border: 2px solid var(--ad-t1); border-radius: 10px; background: var(--ad-surface); color: var(--ad-t1); font: inherit; text-align: left; cursor: pointer; }
+.ci-item b { display: block; font-size: 24px; font-weight: 600; line-height: 1.2; }
+.ci-item small { display: block; margin-top: 4px; font-size: 16px; overflow-wrap: anywhere; }
+.ci-item > svg { flex: none; }
+.ci-ring { flex: none; width: 36px; height: 36px; border: 3px solid currentColor; border-radius: 50%; }
+.ci-item.done { background: var(--ci-green); border-color: var(--ci-green); color: #ffffff; }
+.ci-item:disabled { opacity: 0.6; cursor: not-allowed; }
+/* Every item given: one screen-wide answer, readable at arm's length. */
+.ci-all { padding: 26px 16px; border-radius: 10px; background: var(--ci-green); color: #ffffff; text-align: center; }
+.ci-all svg { margin: 0 auto 8px; }
+.ci-all-bib { font-size: 80px; font-weight: 600; letter-spacing: -0.02em; line-height: 1; }
+.ci-all-word { margin-top: 8px; font-size: 32px; font-weight: 600; line-height: 1.2; }
+.ci-all-name { margin-top: 6px; font-size: 20px; }
+.ci-items--given { gap: 8px; }
+.ci-items--given p { margin: 0; font-size: 16px; font-weight: 600; }
+.ci-items--given .ci-item { min-height: 54px; padding: 6px 16px; border-width: 1px; border-color: var(--ad-pl); background: var(--ad-surface); color: var(--ad-pl); }
+.ci-items--given .ci-item b { font-size: 18px; }
+.ci-items--given .ci-item small { margin: 0; color: var(--ad-t1); }
+.ci-next { width: 100%; min-height: 72px; margin-top: 12px; border: 0; border-radius: 10px; background: var(--ci-green); color: #ffffff; font: inherit; font-size: 22px; font-weight: 600; cursor: pointer; }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AiOutlineCheckCircle, AiOutlineClose } from 'react-icons/ai';
+import { AiOutlineClose } from 'react-icons/ai';
 import { adminApi, type NewReferral } from '../api/adminApi';
 import { errorMessage } from '../api/http';
 
@@ -33,15 +33,15 @@ export default function ReferralModal({ onClose, onCreated, onError }: ReferralM
         <div className="ad-modal-overlay">
             <div className="ad-modal" style={{ maxWidth: 500 }}>
                 <div className="ad-modal-header">
-                    <h3 className="ad-modal-title">New Referral Portal</h3>
-                    <button className="ad-modal-close" onClick={onClose}><AiOutlineClose /></button>
+                    <h3 className="ad-modal-title">New referral code</h3>
+                    <button className="ad-modal-close" aria-label="Close" onClick={onClose}><AiOutlineClose /></button>
                 </div>
-                <div className="ad-modal-body" style={{ position: 'relative', paddingTop: 32 }}>
+                <div className="ad-modal-body">
                     <div className="ad-m-field">
                         <div className="ad-m-label">Referral Code (Unique)</div>
-                        <input className="ad-input" style={{ textTransform: 'uppercase', fontSize: '1.1rem', fontWeight: 700, letterSpacing: '0.05em' }} type="text" placeholder="e.g. JAMES2026"
+                        <input className="ad-input" type="text" placeholder="e.g. JAMES2026"
                             value={form.code} onChange={e => set({ code: e.target.value.toUpperCase().replace(/\s+/g, '') })} />
-                        <div style={{ fontSize: '0.65rem', color: 'var(--ad-t3)', marginTop: 4 }}>This code will be appended to URLs for tracking.</div>
+                        <div className="ad-sub">This code will be appended to URLs for tracking.</div>
                     </div>
                     <div className="ad-m-field">
                         <div className="ad-m-label">Full Name</div>
@@ -61,14 +61,7 @@ export default function ReferralModal({ onClose, onCreated, onError }: ReferralM
                 <div className="ad-modal-footer">
                     <button className="ad-btn ad-btn-ghost" onClick={onClose}>Discard</button>
                     <button className="ad-btn ad-btn-primary" onClick={handleCreate} disabled={saving}>
-                        {saving ? (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                <div className="ad-spinner" style={{ width: 14, height: 14, borderWidth: 2 }} />
-                                <span>Processing…</span>
-                            </div>
-                        ) : (
-                            <><AiOutlineCheckCircle /><span>Confirm &amp; Create</span></>
-                        )}
+                        {saving ? 'Saving…' : 'Create code'}
                     </button>
                 </div>
             </div>

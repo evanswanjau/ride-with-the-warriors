@@ -61,10 +61,10 @@ export default function RegistrationActions({ reg, onChanged }: { reg: AdminRegi
     const cancelled = reg.status === 'CANCELLED';
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div className="ad-stack">
             {notice && <SuccessBanner message={notice} onClose={() => setNotice(null)} />}
             {error && <ErrorBanner message={error} actionLabel="Close" onAction={() => setError(null)} />}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 <button className="ad-page-btn" onClick={() => open('edit')}>Edit rider</button>
                 {!cancelled && <button className="ad-page-btn" onClick={() => open('move')}>Move to another entry</button>}
                 {!cancelled && <button className="ad-page-btn" onClick={() => open('cancel')}>Cancel entry</button>}
@@ -72,7 +72,7 @@ export default function RegistrationActions({ reg, onChanged }: { reg: AdminRegi
             </div>
 
             {panel === 'edit' && (
-                <form onSubmit={e => run(e, () => adminApi.registrations.editDetails(reg.id, { ...edit, reason }), 'Rider details saved.', 'Could not save the details')} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <form onSubmit={e => run(e, () => adminApi.registrations.editDetails(reg.id, { ...edit, reason }), 'Rider details saved.', 'Could not save the details')} className="ad-stack">
                     {EDIT_FIELDS.map(f => (
                         <Field key={f.key} label={f.label}>
                             <input className="ad-input" type={f.type ?? 'text'} value={edit[f.key] ?? ''} onChange={e => setEdit(v => ({ ...v, [f.key]: e.target.value }))} />
@@ -84,7 +84,7 @@ export default function RegistrationActions({ reg, onChanged }: { reg: AdminRegi
             )}
 
             {panel === 'move' && (
-                <form onSubmit={e => run(e, () => adminApi.registrations.move(reg.id, target.trim(), reason), 'Rider moved.', 'Could not move the rider')} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <form onSubmit={e => run(e, () => adminApi.registrations.move(reg.id, target.trim(), reason), 'Rider moved.', 'Could not move the rider')} className="ad-stack">
                     <div className="ad-insight">Moves this rider into another rider's entry (for example another team). Same circuit, both paid or both unpaid. The rider keeps their bib and amount.</div>
                     <Field label="Reference of a rider in the other entry"><input className="ad-input ad-mono" value={target} onChange={e => setTarget(e.target.value)} required /></Field>
                     {reasonInput}
@@ -93,7 +93,7 @@ export default function RegistrationActions({ reg, onChanged }: { reg: AdminRegi
             )}
 
             {panel === 'cancel' && (
-                <form onSubmit={e => run(e, () => adminApi.registrations.cancel(reg.id, reason), 'Entry cancelled.', 'Could not cancel the entry')} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <form onSubmit={e => run(e, () => adminApi.registrations.cancel(reg.id, reason), 'Entry cancelled.', 'Could not cancel the entry')} className="ad-stack">
                     <div className="ad-insight">Cancels the whole entry (every rider in the team or family). Bibs and payments are kept for the records.</div>
                     {reasonInput}
                     <button className="ad-btn ad-btn-primary" disabled={busy}>Cancel entry</button>
@@ -101,7 +101,7 @@ export default function RegistrationActions({ reg, onChanged }: { reg: AdminRegi
             )}
 
             {panel === 'refund' && (
-                <form onSubmit={e => run(e, () => adminApi.registrations.addRefundNote(reg.id, note.trim(), amount ? Number(amount) : null), 'Refund note saved.', 'Could not save the note')} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <form onSubmit={e => run(e, () => adminApi.registrations.addRefundNote(reg.id, note.trim(), amount ? Number(amount) : null), 'Refund note saved.', 'Could not save the note')} className="ad-stack">
                     <Field label="Amount refunded (KES, optional)"><input className="ad-input" type="number" min="0" value={amount} onChange={e => setAmount(e.target.value)} /></Field>
                     <Field label="Note"><textarea className="ad-input" value={note} onChange={e => setNote(e.target.value)} required minLength={3} rows={3} /></Field>
                     <button className="ad-btn ad-btn-primary" disabled={busy}>Save note</button>
@@ -112,7 +112,7 @@ export default function RegistrationActions({ reg, onChanged }: { reg: AdminRegi
                 <div className="ad-drawer-field-label">Refund notes</div>
                 {(history.data?.notes ?? []).length === 0 ? <div className="ad-drawer-field-val">None</div>
                     : history.data!.notes.map(n => (
-                        <div key={n.id} className="ad-drawer-field-val" style={{ fontWeight: 500, marginBottom: 6 }}>
+                        <div key={n.id} className="ad-drawer-field-val" style={{ marginBottom: 6 }}>
                             {n.amountKes != null && <strong>{kes(n.amountKes)} · </strong>}{n.note}
                             <div className="ad-feed-sub">{n.adminEmail} · {formatDate(n.createdAt)}</div>
                         </div>

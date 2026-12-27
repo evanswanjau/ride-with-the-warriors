@@ -64,7 +64,7 @@ export default function RafflePage() {
         <>
             {error && <ErrorBanner message={error} onAction={() => { setActionError(null); list.reload(); dashboard.reload(); }} />}
             <PageHeader
-                eyebrow="Engagement"
+               
                 title="Raffle Tickets"
                 actions={
                     <div style={{ display: 'flex', gap: 10 }}>
@@ -76,15 +76,15 @@ export default function RafflePage() {
                 }
             />
 
-            <KpiGrid spacing={24} items={[
+            <KpiGrid items={[
                 { label: 'Total Tickets', val: t.raffleTotal },
-                { label: 'Paid Tickets', val: t.rafflePaid, cls: 'green' },
-                { label: 'Unpaid Tickets', val: t.raffleUnpaid, cls: 'amber' },
-                { label: 'Raffle Revenue', val: kes(t.raffleRevenue), cls: 'green' },
+                { label: 'Paid Tickets', val: t.rafflePaid },
+                { label: 'Unpaid Tickets', val: t.raffleUnpaid },
+                { label: 'Raffle Revenue', val: kes(t.raffleRevenue) },
             ]} />
 
             <div className="ad-panel">
-                <FilterBar flush>
+                <FilterBar>
                     <SearchFilter value={filter.search} onChange={v => change({ search: v })} placeholder="Ticket code or name…" style={{ flex: 1 }} />
                     <SelectFilter label="Status" value={filter.status} onChange={v => change({ status: v })} options={[['', 'All'], ['PAID', 'Paid'], ['UNPAID', 'Unpaid']]} />
                     <FilterGroup label="Referral Code">
@@ -103,17 +103,17 @@ export default function RafflePage() {
                                         <tbody>
                                             {tickets.map((tk, i) => (
                                                 <tr key={tk.id} className="ad-tr">
-                                                    <td className="ad-td ad-mono" style={{ fontSize: '0.65rem', color: 'var(--ad-t3)' }}>{rowNumber(page, LIMIT, i)}</td>
-                                                    <td className="ad-td ad-mono" style={{ fontWeight: 700, color: 'var(--ad-accent)' }}>{tk.ticketNumber || <span style={{ color: 'var(--ad-t3)', fontWeight: 400 }}>Unpaid</span>}</td>
-                                                    <td className="ad-td" style={{ fontWeight: 600 }}>{cap(tk.firstName)} {cap(tk.lastName)}</td>
-                                                    <td className="ad-td" style={{ fontSize: '0.75rem' }}>{tk.email || '—'}</td>
-                                                    <td className="ad-td ad-mono" style={{ fontSize: '0.75rem' }}>{tk.phoneNumber || '—'}</td>
-                                                    <td className="ad-td"><span className="ad-badge ad-badge-blue" style={{ fontSize: '0.65rem' }}>{tk.referralCode || 'Direct'}</span></td>
+                                                    <td className="ad-td ad-mono">{rowNumber(page, LIMIT, i)}</td>
+                                                    <td className="ad-td ad-strong">{tk.ticketNumber || <span className="ad-sub">Unpaid</span>}</td>
+                                                    <td className="ad-td ad-strong ad-nowrap">{cap(tk.firstName)} {cap(tk.lastName)}</td>
+                                                    <td className="ad-td">{tk.email || '—'}</td>
+                                                    <td className="ad-td ad-mono">{tk.phoneNumber || '—'}</td>
+                                                    <td className="ad-td">{tk.referralCode || 'Direct'}</td>
                                                     <td className="ad-td">
                                                         <StatusSelect value={tk.status} options={['UNPAID', 'PAID']} color={tk.status === 'PAID' ? 'var(--ad-pl)' : 'var(--ad-accent)'}
                                                             onChange={s => act(() => adminApi.raffle.setStatus(tk.id, s), 'Failed to update ticket')} />
                                                     </td>
-                                                    <td className="ad-td ad-mono" style={{ fontSize: '0.72rem' }}>{formatDate(tk.createdAt)}</td>
+                                                    <td className="ad-td ad-mono">{formatDate(tk.createdAt)}</td>
                                                     <td className="ad-td" style={{ textAlign: 'right' }}>
                                                         <div className="ad-row-actions">
                                                             <button className="ad-row-btn" title="View" onClick={() => setSelected(tk)}><AiOutlineEye /></button>
@@ -126,7 +126,7 @@ export default function RafflePage() {
                                     </table>
                                 </div>
                             )}
-                    <Pagination spaced page={page} pages={pagination?.pages ?? 1} total={pagination?.total ?? 0} limit={LIMIT} onPage={setPage} />
+                    <Pagination page={page} pages={pagination?.pages ?? 1} total={pagination?.total ?? 0} limit={LIMIT} onPage={setPage} />
                 </div>
             </div>
 

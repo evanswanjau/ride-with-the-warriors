@@ -56,7 +56,7 @@ export default function EventsPage() {
         <>
             {notice && <SuccessBanner message={notice} onClose={() => setNotice(null)} />}
             {(error || list.error) && <ErrorBanner message={error ?? list.error ?? ''} onAction={() => { setError(null); list.reload(); }} />}
-            <PageHeader eyebrow="Configuration" title="Events" actions={canEdit
+            <PageHeader title="Events" actions={canEdit
                 ? <button className="ad-btn ad-btn-primary" onClick={startNextYear} disabled={starting || list.loading}>{starting ? 'Starting…' : `Start ${nextYear}`}</button>
                 : undefined} />
 
@@ -70,14 +70,14 @@ export default function EventsPage() {
                                 <tbody>
                                     {events.map(e => (
                                         <tr key={e.year} className="ad-tr" style={e.year === selected?.year ? { background: 'var(--ad-raised)' } : undefined}>
-                                            <td className="ad-td ad-mono">{e.year}{e.current ? ' ★' : ''}</td>
+                                            <td className="ad-td ad-mono">{e.year}{e.current ? ' (current)' : ''}</td>
                                             <td className="ad-td">{e.name}</td>
                                             <td className="ad-td ad-mono">{e.date ?? '—'}</td>
                                             <td className="ad-td"><StatePill state={e.registrationState} /></td>
                                             <td className="ad-td"><StatePill state={e.raffleState} /></td>
-                                            <td className="ad-td"><span className={`ad-badge ad-badge-${e.feedbackOpen ? 'paid' : 'pending'}`}>{e.feedbackOpen ? 'on' : 'off'}</span></td>
-                                            <td className="ad-td">{kes(e.rafflePrice)}</td>
-                                            <td className="ad-td">{kes(e.bikeHirePrice)}</td>
+                                            <td className="ad-td"><span className={`ad-badge ad-badge-${e.feedbackOpen ? 'paid' : 'pending'}`}>{e.feedbackOpen ? 'On' : 'Off'}</span></td>
+                                            <td className="ad-td ad-nowrap">{kes(e.rafflePrice)}</td>
+                                            <td className="ad-td ad-nowrap">{kes(e.bikeHirePrice)}</td>
                                             <td className="ad-td ad-mono">{e.riderCap ?? 'No limit'}</td>
                                             <td className="ad-td" style={{ textAlign: 'right' }}>
                                                 <button className="ad-page-btn" onClick={() => setSelectedYear(e.year)}>{canEdit ? 'Edit' : 'View'}</button>

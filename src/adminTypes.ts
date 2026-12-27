@@ -113,7 +113,7 @@ interface ActivityItem {
 export interface DashboardData {
     summary?: {
         revenue?: number;
-        registrations?: { total?: number; paid?: number };
+        registrations?: { total?: number; paid?: number; unpaid?: number };
         raffle?: { total?: number; paid?: number; revenue?: number };
         pulse?: { staleUnpaid?: number; avgPerDay?: number };
     };
@@ -129,7 +129,7 @@ export interface DashboardData {
     hourlyIntensity?: { registrations: number; [key: string]: unknown }[];
     dailyStats?: Record<string, unknown>[];
     statusTrend?: Record<string, unknown>[];
-    ageDistribution?: Record<string, unknown>[];
+    ageDistribution?: { band: string; count: number }[];
 }
 
 export interface SummaryStats {

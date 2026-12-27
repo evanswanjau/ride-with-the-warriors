@@ -15,6 +15,10 @@ export function useDashboard(year: number | undefined) {
             revenue: s?.revenue ?? 0,
             totalPaid,
             totalRegs,
+            unpaid: s?.registrations?.unpaid ?? 0,
+            military: loaded.data?.demographics?.militaryBreakdown?.find(m => m.label === 'Military')?.count ?? 0,
+            // The server's daily series ends today.
+            today: Number(loaded.data?.dailyStats?.at(-1)?.revenue ?? 0),
             convRate: totalRegs > 0 ? Math.round((totalPaid / totalRegs) * 100) : 0,
             rafflePaid,
             raffleTotal,

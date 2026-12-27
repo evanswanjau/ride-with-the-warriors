@@ -32,13 +32,13 @@ export default function MilitaryEntriesPanel({ year }: { year: number | undefine
                                     <tr key={e.id} className="ad-tr">
                                         <td className="ad-td">
                                             {e.riders.length === 0 && <div className="ad-feed-sub">No riders yet</div>}
-                                            {e.riders.map(r => <div key={r.id} style={{ fontWeight: 700, color: 'var(--ad-t1)' }}>{cap(r.firstName)} {cap(r.lastName)}</div>)}
+                                            {e.riders.map(r => <div key={r.id} className="ad-strong">{cap(r.firstName)} {cap(r.lastName)}</div>)}
                                             {e.teamName && <div className="ad-feed-sub">Team: {e.teamName}</div>}
                                         </td>
-                                        <td className="ad-td ad-mono" style={{ fontSize: '0.75rem' }}>{e.riders.map(r => <div key={r.id}>{serviceOf(r) || '—'}</div>)}</td>
+                                        <td className="ad-td ad-mono">{e.riders.map(r => <div key={r.id}>{serviceOf(r) || '—'}</div>)}</td>
                                         <td className="ad-td">{e.circuitId.toUpperCase()}</td>
                                         <td className="ad-td">{cap(e.status.toLowerCase())}</td>
-                                        <td className="ad-td ad-mono" style={{ fontSize: '0.72rem' }}>{formatDate(e.createdAt)}</td>
+                                        <td className="ad-td ad-mono">{formatDate(e.createdAt)}</td>
                                     </tr>
                                 ))}
                     </tbody>

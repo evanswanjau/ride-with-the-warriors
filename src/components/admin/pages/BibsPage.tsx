@@ -75,22 +75,20 @@ export default function BibsPage() {
     return (
         <>
             {list.error && <ErrorBanner message={list.error} onAction={list.reload} />}
-            <PageHeader eyebrow="Participant IDs" title="Bibs" actions={
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 3 }}>
+            <PageHeader title="Bibs" actions={
+                <div style={{ display: 'grid', gap: 6 }}>
                     <button className="ad-btn ad-btn-primary" onClick={handleGenerate} disabled={generating} title="Generate PDF on server">
                         <AiOutlinePrinter />
                         {generating && progress?.total ? `${progress.pct}% (${progress.processed}/${progress.total})` : generating ? 'Starting…' : 'Generate Bibs'}
                     </button>
                     {generating && progress && (
-                        <div style={{ height: 3, borderRadius: 2, background: 'var(--ad-border2)', overflow: 'hidden' }}>
-                            <div style={{ height: '100%', width: `${progress.pct}%`, background: 'var(--ad-pl)', borderRadius: 2, transition: 'width 0.3s ease' }} />
-                        </div>
+                        <div className="ad-progress"><div style={{ width: `${progress.pct}%` }} /></div>
                     )}
                 </div>
             } />
 
             <div className="ad-panel">
-                <FilterBar flush>
+                <FilterBar>
                     <SearchFilter value={filter.search} onChange={v => change({ search: v })} placeholder="Name, team or ID…" style={{ flex: 1 }} />
                     <SelectFilter label="Circuit" value={filter.circuitId} onChange={v => change({ circuitId: v, category: '' })}
                         options={[['', 'All Circuits'], ...circuitOptions]} />
@@ -100,8 +98,7 @@ export default function BibsPage() {
                         <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                             <input type="date" className="ad-input" style={{ minWidth: 0, width: 150 }} value={filter.dateFrom} onChange={e => change({ dateFrom: e.target.value })} />
                             {filter.dateFrom && (
-                                <button onClick={() => change({ dateFrom: '' })} title="Clear date filter"
-                                    style={{ background: 'none', border: '1px solid var(--ad-border)', color: 'var(--ad-t3)', padding: '10px 10px', cursor: 'pointer', fontFamily: "'Barlow Condensed', sans-serif", fontSize: '0.7rem', fontWeight: 800, lineHeight: 1 }}>✕</button>
+                                <button onClick={() => change({ dateFrom: '' })} title="Clear date filter" className="ad-row-btn" aria-label="Clear date filter">✕</button>
                             )}
                         </div>
                     </FilterGroup>
@@ -114,13 +111,13 @@ export default function BibsPage() {
                         : regs.length === 0 ? <EmptyState>No registrations found matching filters.</EmptyState>
                             : <AdminBibVisual registrations={bibCards(regs, categories, sortBy)} />}
                     <Pagination
-                        spaced
+                       
                         page={page}
                         pages={list.data?.pagination?.pages ?? 1}
                         onPage={setPage}
                         info={<>
                             Showing {regs.length} bibs
-                            {filter.status && <span style={{ marginLeft: 8, padding: '2px 8px', background: filter.status === 'PAID' ? 'rgba(76,175,80,0.12)' : 'rgba(245,158,11,0.12)', color: filter.status === 'PAID' ? 'var(--ad-pl)' : 'var(--ad-accent)', fontFamily: "'Barlow Condensed', sans-serif", fontSize: '0.6rem', fontWeight: 800, letterSpacing: '0.14em', textTransform: 'uppercase' }}>{filter.status}</span>}
+                            {filter.status && `, ${filter.status.toLowerCase()} only`}
                         </>}
                     />
                 </div>

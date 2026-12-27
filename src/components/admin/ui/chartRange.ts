@@ -14,11 +14,16 @@ export function rangeAxis(range: ChartRange) {
     };
 }
 
-export const axisTick = { fontSize: 10, fontFamily: "'Barlow Condensed', sans-serif", fontWeight: 700, fill: 'var(--ad-t3)' };
+const FONT = 'var(--font-sans)';
 
-export const legendStyle = { fontFamily: "'Barlow Condensed', sans-serif", fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase' as const };
+export const axisTick = { fontSize: 13, fontFamily: FONT, fill: 'var(--ad-t3)' };
 
-/** Chart tooltip box; follows the admin theme. */
-export function tooltipStyle(dark: boolean) {
-    return { backgroundColor: dark ? '#0d1a0d' : '#ffffff', border: `1px solid ${dark ? '#2d6a2d' : '#d8d4cc'}`, borderRadius: 0, padding: '10px 14px', fontFamily: "'Barlow Condensed', sans-serif", fontSize: 13, fontWeight: 700 };
-}
+/** 12500 -> "12.5k" */
+export const thousands = (v: number) => (v >= 1000 ? `${v / 1000}k` : String(v));
+
+export const legendStyle = { fontFamily: FONT, fontSize: 14 };
+
+/** Chart tooltip box; the variables follow the admin theme. */
+export const tooltipStyle = {
+    backgroundColor: 'var(--ad-surface)', color: 'var(--ad-t1)', border: '1px solid var(--ad-border2)', borderRadius: 8, padding: '8px 12px', fontFamily: FONT, fontSize: 14,
+};

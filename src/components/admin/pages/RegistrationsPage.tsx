@@ -25,7 +25,6 @@ import { hasRole } from '../roles';
 const LIMIT = 10;
 const STATUSES = ['UNPAID', 'PAID', 'CONFIRMED', 'COMPLEMENTARY', 'CANCELLED'] as const;
 const COLUMNS = ['Bib', 'Participant', 'Circuit / Category', 'Amount', 'Status', 'Registered', 'Actions'];
-const subLine = { fontFamily: "'Barlow Condensed', sans-serif", letterSpacing: '0.1em', textTransform: 'uppercase', marginTop: 2 } as const;
 
 export default function RegistrationsPage() {
     const circuitOptions = useCircuitOptions();
@@ -79,7 +78,7 @@ export default function RegistrationsPage() {
         <>
             {error && <ErrorBanner message={error} onAction={() => { setActionError(null); list.reload(); stats.reload(); }} />}
             <PageHeader
-                eyebrow="Participants"
+               
                 title="Registrations"
                 actions={<button className="ad-btn ad-btn-primary" onClick={handleExport}><AiOutlineTable /> Export CSV</button>}
             />
@@ -87,9 +86,9 @@ export default function RegistrationsPage() {
             {s && (
                 <KpiGrid items={[
                     { label: 'Total', val: s.total },
-                    { label: 'Paid', val: s.paid, cls: 'green' },
-                    { label: 'Unpaid', val: s.unpaid, cls: 'amber' },
-                    { label: 'Revenue', val: kes(Number(s.revenue || 0)), cls: 'green' },
+                    { label: 'Paid', val: s.paid },
+                    { label: 'Unpaid', val: s.unpaid },
+                    { label: 'Revenue', val: kes(Number(s.revenue || 0)) },
                 ]} />
             )}
 
@@ -113,22 +112,22 @@ export default function RegistrationsPage() {
                                     : rows.length === 0 ? <TableMessage colSpan={7}>No registrations found.</TableMessage>
                                         : rows.map(reg => (
                                             <tr key={reg.id} className="ad-tr">
-                                                <td className="ad-td ad-mono">{reg.bibNumber || <span style={{ color: 'var(--ad-t3)' }}>Unpaid</span>}</td>
+                                                <td className="ad-td ad-mono">{reg.bibNumber || <span className="ad-sub">Unpaid</span>}</td>
                                                 <td className="ad-td">
-                                                    <div style={{ fontWeight: 700, color: 'var(--ad-t1)' }}>{cap(reg.firstName)} {cap(reg.lastName)}</div>
-                                                    {reg.teamName && <div style={{ ...subLine, fontSize: '0.72rem', color: 'var(--ad-t3)' }}>Team: {reg.teamName}</div>}
-                                                    {reg.isMilitary && <div style={{ ...subLine, fontSize: '0.65rem', color: 'var(--ad-pl)' }}>[Military]</div>}
+                                                    <div className="ad-strong">{cap(reg.firstName)} {cap(reg.lastName)}</div>
+                                                    {reg.teamName && <div className="ad-sub">Team: {reg.teamName}</div>}
+                                                    {reg.isMilitary && <div className="ad-sub">Military</div>}
                                                 </td>
                                                 <td className="ad-td">
-                                                    <div style={{ fontWeight: 700, color: 'var(--ad-t1)', fontSize: '0.8rem' }}>{reg.category || 'Rider'}</div>
-                                                    <div style={{ ...subLine, fontSize: '0.65rem', color: 'var(--ad-t3)', letterSpacing: '0.14em' }}>{reg.circuitId?.toUpperCase()}</div>
+                                                    <div >{reg.category || 'Rider'}</div>
+                                                    <div className="ad-sub">{reg.circuitId?.toUpperCase()}</div>
                                                 </td>
-                                                <td className="ad-td" style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: '1rem', color: 'var(--ad-pl)' }}>{kes(reg.totalAmount)}</td>
+                                                <td className="ad-td ad-strong ad-nowrap">{kes(reg.totalAmount)}</td>
                                                 <td className="ad-td">
                                                     <StatusSelect value={reg.status} options={STATUSES} color={statusColor(reg.status)}
                                                         onChange={s => act(() => adminApi.registrations.setStatus(reg.id, s), 'Failed to update registration')} />
                                                 </td>
-                                                <td className="ad-td ad-mono" style={{ fontSize: '0.72rem' }}>{formatDate(reg.createdAt)}</td>
+                                                <td className="ad-td ad-mono">{formatDate(reg.createdAt)}</td>
                                                 <td className="ad-td" style={{ textAlign: 'right' }}>
                                                     <div className="ad-row-actions">
                                                         <button className="ad-row-btn" title="View" onClick={() => setSelected(reg)}><AiOutlineEye /></button>

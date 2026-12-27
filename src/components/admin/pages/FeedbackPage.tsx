@@ -4,15 +4,12 @@ import { useLoad } from '../hooks/useLoad';
 import { formatDate } from '../ui/format';
 import { useAdminShell } from '../useAdminShell';
 import type { AdminFeedbackEntry as FeedbackEntry } from '../../../adminTypes';
-import {
-    AiOutlineSearch,
-    AiOutlineReload,
-    AiOutlineLeft,
-    AiOutlineRight,
-    AiOutlineEye,
-    AiOutlineClose,
-    AiFillStar,
-} from 'react-icons/ai';
+import { AiOutlineClose, AiOutlineEye, AiOutlineReload } from 'react-icons/ai';
+import { FilterBar, SearchFilter, SelectFilter } from '../ui/Filters';
+import { EmptyState, ErrorBanner, TableHead } from '../ui/Feedback';
+import KpiGrid from '../ui/KpiGrid';
+import PageHeader from '../ui/PageHeader';
+import Pagination from '../ui/Pagination';
 
 const ROLE_LABELS: Record<string, string> = {
     CYCLIST: 'Cyclist',
@@ -51,7 +48,6 @@ const FeedbackPage = () => {
         return matchesSearch && matchesRole;
     });
 
-
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
     const pageEntries = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
@@ -62,119 +58,63 @@ const FeedbackPage = () => {
 
     return (
         <>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
-                <div>
-                    <div className="ad-section-head"><div className="ad-section-line" /><span className="ad-section-eyebrow">Post-Event</span></div>
-                    <div className="ad-page-title" style={{ marginBottom: 0 }}>Event Feedback</div>
-                </div>
-                <button className="ad-btn ad-btn-primary" onClick={fetchFeedback} disabled={loading}>
-                    <AiOutlineReload style={loading ? { animation: 'spin 1s linear infinite' } : {}} /> Refresh
-                </button>
-            </div>
+            {error && <ErrorBanner message={error} onAction={fetchFeedback} />}
+            <PageHeader title="Event Feedback" actions={
+                <button className="ad-btn" onClick={fetchFeedback} disabled={loading}><AiOutlineReload className={loading ? 'ad-spinning' : undefined} /> Refresh</button>
+            } />
 
-            {error && (
-                <div className="ad-error" style={{ marginBottom: 20 }}>
-                    <span>{error}</span>
-                </div>
-            )}
-
-            <div className="ad-kpi-grid" style={{ marginBottom: 24 }}>
-                {[
-                    { label: 'Total Responses', val: entries.length, cls: '' },
-                    { label: 'Average Rating', val: entries.length ? `${averageRating} / 5` : '—', cls: 'amber' },
-                    { label: 'Cyclists', val: roleCounts.CYCLIST || 0, cls: 'green' },
-                    { label: 'Attendees', val: roleCounts.ATTENDEE || 0, cls: '' },
-                    { label: 'Sponsors', val: roleCounts.SPONSOR || 0, cls: '' },
-                    { label: 'Organisers', val: roleCounts.ORGANISER || 0, cls: '' },
-                ].map(stat => (
-                    <div key={stat.label} className="ad-kpi">
-                        <div className="ad-kpi-label">{stat.label}</div>
-                        <div className={`ad-kpi-value ${stat.cls}`}>{stat.val}</div>
-                    </div>
-                ))}
-            </div>
+            <KpiGrid items={[
+                { label: 'Responses', val: entries.length },
+                { label: 'Average rating', val: entries.length ? `${averageRating} / 5` : '—' },
+                { label: 'Cyclists', val: roleCounts.CYCLIST || 0 },
+                { label: 'Attendees', val: roleCounts.ATTENDEE || 0 },
+                { label: 'Sponsors', val: roleCounts.SPONSOR || 0 },
+                { label: 'Organisers', val: roleCounts.ORGANISER || 0 },
+            ]} />
 
             <div className="ad-panel">
-                <div className="ad-filters">
-                    <div className="ad-filter-group" style={{ flex: 1 }}>
-                        <label className="ad-filter-label">Search</label>
-                        <div className="ad-search-wrap">
-                            <AiOutlineSearch className="ad-search-icon" />
-                            <input
-                                className="ad-input"
-                                type="text"
-                                value={searchTerm}
-                                onChange={e => { setSearchTerm(e.target.value); setPage(1); }}
-                                placeholder="Name, role, highlights or improvements…"
-                            />
-                        </div>
-                    </div>
-                    <div className="ad-filter-group" style={{ marginLeft: 'auto' }}>
-                        <label className="ad-filter-label">Role</label>
-                        <select className="ad-select" value={roleFilter} onChange={e => { setRoleFilter(e.target.value); setPage(1); }}>
-                            <option value="">All roles</option>
-                            {Object.entries(ROLE_LABELS).map(([value, label]) => (
-                                <option key={value} value={value}>{label}</option>
-                            ))}
-                        </select>
-                    </div>
-                </div>
+                <FilterBar>
+                    <SearchFilter value={searchTerm} onChange={v => { setSearchTerm(v); setPage(1); }} placeholder="Name, role or comment…" />
+                    <SelectFilter label="Role" value={roleFilter} onChange={v => { setRoleFilter(v); setPage(1); }} options={[['', 'All'], ...Object.entries(ROLE_LABELS)]} />
+                </FilterBar>
 
                 <div className="ad-panel-rel">
-                    {loading && entries.length === 0 ? (
-                        <div style={{ padding: 60, textAlign: 'center', color: 'var(--ad-t3)' }}>Loading feedback…</div>
-                    ) : filtered.length === 0 ? (
-                        <div style={{ padding: 60, textAlign: 'center', color: 'var(--ad-t3)' }}>
-                            {entries.length === 0 ? 'No feedback submitted yet.' : 'No responses match your filters.'}
-                        </div>
-                    ) : (
+                    {loading && entries.length === 0 ? <EmptyState>Loading feedback…</EmptyState>
+                        : filtered.length === 0 ? <EmptyState>{entries.length === 0 ? 'No feedback submitted yet.' : 'No responses match your filters.'}</EmptyState> : (
                         <div className="ad-table-wrap">
                             <table className="ad-table">
-                                <thead>
-                                    <tr>
-                                        {['#', 'Respondent', 'Role', 'Rating', 'Highlights', 'Improvements', 'Submitted', ''].map(h => (
-                                            <th key={h || 'actions'} className="ad-th">{h}</th>
-                                        ))}
-                                    </tr>
-                                </thead>
+                                <TableHead columns={['#', 'Respondent', 'Role', 'Rating', 'Highlights', 'Improvements', 'Submitted', '']} />
                                 <tbody>
                                     {pageEntries.map((entry, index) => (
                                         <tr key={entry.id} className="ad-tr">
-                                            <td className="ad-td ad-mono" style={{ opacity: 0.5 }}>
+                                            <td className="ad-td ad-mono">
                                                 {(page - 1) * PAGE_SIZE + index + 1}
                                             </td>
                                             <td className="ad-td">
-                                                <div style={{ fontWeight: 700, color: 'var(--ad-t1)' }}>{displayName(entry)}</div>
+                                                <div className="ad-strong">{displayName(entry)}</div>
                                             </td>
                                             <td className="ad-td">
-                                                <span className="ad-badge ad-badge-paid">{ROLE_LABELS[entry.role] || entry.role}</span>
+                                                {ROLE_LABELS[entry.role] || entry.role}
                                             </td>
                                             <td className="ad-td">
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: 2, color: 'var(--ad-accent)' }}>
-                                                    {Array.from({ length: 5 }).map((_, i) => (
-                                                        <AiFillStar key={i} size={14} style={{ opacity: i < entry.rating ? 1 : 0.2 }} />
-                                                    ))}
-                                                    <span style={{ marginLeft: 6, fontFamily: "'Bebas Neue', sans-serif", fontSize: '1rem', color: 'var(--ad-t1)' }}>
-                                                        {entry.rating}
-                                                    </span>
-                                                </div>
+                                                {entry.rating} / 5
                                             </td>
-                                            <td className="ad-td" style={{ maxWidth: 220 }}>
-                                                <div style={{ fontSize: '0.78rem', color: 'var(--ad-t2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                            <td className="ad-td">
+                                                <div className="ad-clip">
                                                     {entry.highlights || '—'}
                                                 </div>
                                             </td>
-                                            <td className="ad-td" style={{ maxWidth: 220 }}>
-                                                <div style={{ fontSize: '0.78rem', color: 'var(--ad-t2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                            <td className="ad-td">
+                                                <div className="ad-clip">
                                                     {entry.improvements || '—'}
                                                 </div>
                                             </td>
-                                            <td className="ad-td ad-mono" style={{ fontSize: '0.72rem' }}>{formatDate(entry.createdAt)}</td>
+                                            <td className="ad-td ad-mono">{formatDate(entry.createdAt)}</td>
                                             <td className="ad-td" style={{ textAlign: 'right' }}>
                                                 <button
                                                     onClick={() => setSelected(entry)}
-                                                    style={{ background: 'none', border: '1px solid var(--ad-border)', color: 'var(--ad-t3)', padding: '5px 8px', cursor: 'pointer', fontSize: '0.95rem' }}
-                                                    title="View full response"
+                                                    className="ad-row-btn"
+                                                    title="View full response" aria-label="View full response"
                                                 >
                                                     <AiOutlineEye />
                                                 </button>
@@ -186,22 +126,7 @@ const FeedbackPage = () => {
                         </div>
                     )}
 
-                    {filtered.length > 0 && (
-                        <div className="ad-pagination" style={{ marginTop: 20 }}>
-                            <span className="ad-page-info">
-                                Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filtered.length)} of {filtered.length}
-                            </span>
-                            <div className="ad-page-btns">
-                                <button className="ad-page-btn" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
-                                    <AiOutlineLeft /> Prev
-                                </button>
-                                <span className="ad-page-cur">Page {page} / {totalPages}</span>
-                                <button className="ad-page-btn" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages}>
-                                    Next <AiOutlineRight />
-                                </button>
-                            </div>
-                        </div>
-                    )}
+                    {filtered.length > 0 && <Pagination page={page} pages={totalPages} total={filtered.length} limit={PAGE_SIZE} onPage={setPage} />}
                 </div>
             </div>
 
@@ -210,41 +135,36 @@ const FeedbackPage = () => {
                     <div className="ad-modal" style={{ maxWidth: 560 }} onClick={e => e.stopPropagation()}>
                         <div className="ad-modal-header">
                             <h3 className="ad-modal-title">Feedback Response</h3>
-                            <button className="ad-modal-close" onClick={() => setSelected(null)}><AiOutlineClose /></button>
+                            <button className="ad-modal-close" aria-label="Close" onClick={() => setSelected(null)}><AiOutlineClose /></button>
                         </div>
                         <div className="ad-modal-body">
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 20 }}>
+                            <div className="ad-m-grid">
                                 <div>
                                     <div className="ad-filter-label">Respondent</div>
-                                    <div style={{ fontWeight: 700, color: 'var(--ad-t1)' }}>{displayName(selected)}</div>
+                                    <div className="ad-strong">{displayName(selected)}</div>
                                 </div>
                                 <div>
                                     <div className="ad-filter-label">Role</div>
-                                    <div style={{ color: 'var(--ad-t2)' }}>{ROLE_LABELS[selected.role] || selected.role}</div>
+                                    <div>{ROLE_LABELS[selected.role] || selected.role}</div>
                                 </div>
                                 <div>
                                     <div className="ad-filter-label">Rating</div>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: 2, color: 'var(--ad-accent)' }}>
-                                        {Array.from({ length: 5 }).map((_, i) => (
-                                            <AiFillStar key={i} size={16} style={{ opacity: i < selected.rating ? 1 : 0.2 }} />
-                                        ))}
-                                        <span style={{ marginLeft: 8, color: 'var(--ad-t1)', fontWeight: 700 }}>{selected.rating} / 5</span>
-                                    </div>
+                                    <div>{selected.rating} / 5</div>
                                 </div>
                                 <div>
                                     <div className="ad-filter-label">Submitted</div>
-                                    <div style={{ color: 'var(--ad-t2)', fontSize: '0.85rem' }}>{formatDate(selected.createdAt)}</div>
+                                    <div>{formatDate(selected.createdAt)}</div>
                                 </div>
                             </div>
-                            <div style={{ marginBottom: 16 }}>
+                            <div>
                                 <div className="ad-filter-label">What did we get right?</div>
-                                <p style={{ margin: '6px 0 0', color: 'var(--ad-t2)', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>
+                                <p style={{ margin: '4px 0 0', whiteSpace: 'pre-wrap' }}>
                                     {selected.highlights || '—'}
                                 </p>
                             </div>
                             <div>
                                 <div className="ad-filter-label">What should we improve for 2027?</div>
-                                <p style={{ margin: '6px 0 0', color: 'var(--ad-t2)', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>
+                                <p style={{ margin: '4px 0 0', whiteSpace: 'pre-wrap' }}>
                                     {selected.improvements || '—'}
                                 </p>
                             </div>

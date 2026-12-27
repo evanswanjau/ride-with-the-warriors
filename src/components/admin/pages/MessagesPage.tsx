@@ -8,6 +8,7 @@ import MessagesPreview from './MessagesPreview';
 import { useAdminShell } from '../useAdminShell';
 import SmsTopUpModal from './SmsTopUpModal';
 import { ErrorBanner, SuccessBanner } from '../ui/Feedback';
+import PageHeader from '../ui/PageHeader';
 import { saveFile } from '../api/download';
 
 export default function MessagesPage() {
@@ -142,54 +143,27 @@ export default function MessagesPage() {
 
     return (
         <>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <div>
-                    <div className="ad-section-head">
-                        <div className="ad-section-line" />
-                        <span className="ad-section-eyebrow">Communication</span>
-                    </div>
-                    <div className="ad-page-title">Bulk SMS/Email</div>
+            <PageHeader title="Bulk SMS/Email" actions={balance && (
+                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                    <span>SMS credits: <strong className="ad-strong">{balance.credit || 'N/A'}</strong></span>
+                    <button className="ad-hbtn ad-hbtn-icon" onClick={fetchBalance} title="Refresh Balance" aria-label="Refresh Balance"><AiOutlineReload className={refreshing ? 'ad-spinning' : undefined} /></button>
+                    <button className="ad-btn" onClick={() => setShowRenewInfo(true)}>Top up credits</button>
                 </div>
-                
-                {balance && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginTop: '10px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <div style={{ display: 'flex', flexDirection: 'column', textAlign: 'right' }}>
-                                <span style={{ fontSize: '0.55rem', color: 'var(--ad-t3)', fontWeight: 800, textTransform: 'uppercase', lineHeight: 1 }}>SMS Credits</span>
-                                <span style={{ fontSize: '1.8rem', fontFamily: "'Bebas Neue', sans-serif", color: 'var(--ad-pl)', lineHeight: 1 }}>{balance.credit || 'N/A'}</span>
-                            </div>
-                            <button 
-                                className={`ad-hbtn ad-hbtn-icon ${refreshing ? 'ad-spin' : ''}`} 
-                                onClick={fetchBalance}
-                                style={{ padding: '8px', minWidth: 'auto', border: 'none', background: 'none', color: 'var(--ad-t3)' }}
-                                title="Refresh Balance"
-                            >
-                                <AiOutlineReload size={16} />
-                            </button>
-                        </div>
-                        <button 
-                            className="ad-hbtn ad-hbtn-primary" 
-                            onClick={() => setShowRenewInfo(true)}
-                        >
-                            Top Up Credits
-                        </button>
-                    </div>
-                )}
-            </div>
+            )} />
 
             {showRenewInfo && <SmsTopUpModal onClose={() => setShowRenewInfo(false)} />}
 
-            {errorMsg && <div style={{ marginBottom: '20px' }}><ErrorBanner message={errorMsg} actionLabel="Close" onAction={() => setErrorMsg(null)} /></div>}
+            {errorMsg && <ErrorBanner message={errorMsg} actionLabel="Close" onAction={() => setErrorMsg(null)} />}
             {successMsg && <SuccessBanner message={successMsg} onClose={() => setSuccessMsg(null)} />}
 
-            {/* Split layout: 2fr for composer, 1fr for preview inside standard grid container or flex */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.8fr) minmax(0, 1.2fr)', gap: '20px', alignItems: 'flex-start' }}>
+            {/* Composer beside the preview; one under the other on a phone. */}
+            <div className="ad-compose">
                 <div className="ad-panel">
                     <div className="ad-panel-head">
-                        <div className="ad-panel-title">Composer</div>
+                        <div className="ad-panel-title">Message</div>
                     </div>
 
-                    <div className="ad-panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                    <div className="ad-panel-body ad-stack">
                         
                         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                             <div className="ad-filter-group" style={{ flex: 1 }}>
@@ -229,7 +203,7 @@ export default function MessagesPage() {
                         </div>
 
                         {targetEntity === 'csv' && (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', background: 'var(--ad-bg)', padding: '14px', borderRadius: '4px', border: '1px solid var(--ad-border)' }}>
+                            <div className="ad-box">
                                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
                                     <input
                                         ref={csvInputRef}
@@ -249,29 +223,28 @@ export default function MessagesPage() {
                                         type="button"
                                         className="ad-hbtn"
                                         onClick={downloadCsvTemplate}
-                                        style={{ border: '1px solid var(--ad-border)', background: 'transparent' }}
                                     >
                                         <AiOutlineDownload /> Download Template
                                     </button>
                                     {csvFileName && (
-                                        <span style={{ fontSize: '0.8rem', color: 'var(--ad-t2)' }}>
+                                        <span>
                                             {csvFileName} · {csvRecipients.length} recipient{csvRecipients.length === 1 ? '' : 's'}
                                         </span>
                                     )}
                                 </div>
-                                <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--ad-t3)', lineHeight: 1.5 }}>
+                                <p className="ad-help" style={{ margin: 0 }}>
                                     CSV columns: <code>firstName</code>, <code>email</code> (required). Optional: <code>lastName</code>, <code>phone</code>.
                                     Use <code>{'{firstName}'}</code> in your message for personalisation.
                                 </p>
                                 {csvErrors.length > 0 && (
-                                    <div style={{ fontSize: '0.75rem', color: 'var(--ad-accent)', lineHeight: 1.5 }}>
+                                    <div className="ad-warn" style={{ display: 'block' }}>
                                         {csvErrors.slice(0, 5).map((err, i) => <div key={i}>{err}</div>)}
                                         {csvErrors.length > 5 && <div>…and {csvErrors.length - 5} more</div>}
                                     </div>
                                 )}
                                 {csvRecipients.length > 0 && (
-                                    <div style={{ maxHeight: '120px', overflowY: 'auto', border: '1px solid var(--ad-border)', borderRadius: '4px' }}>
-                                        <table className="ad-table" style={{ minWidth: '100%' }}>
+                                    <div style={{ maxHeight: 160, overflowY: 'auto' }}>
+                                        <table className="ad-table ad-table--fit">
                                             <thead>
                                                 <tr>
                                                     {['First Name', 'Email'].map(h => <th key={h} className="ad-th">{h}</th>)}
@@ -281,13 +254,13 @@ export default function MessagesPage() {
                                                 {csvRecipients.slice(0, 5).map((r, i) => (
                                                     <tr key={i} className="ad-tr">
                                                         <td className="ad-td">{r.firstName}</td>
-                                                        <td className="ad-td ad-mono" style={{ fontSize: '0.75rem' }}>{r.email}</td>
+                                                        <td className="ad-td ad-mono">{r.email}</td>
                                                     </tr>
                                                 ))}
                                             </tbody>
                                         </table>
                                         {csvRecipients.length > 5 && (
-                                            <div style={{ padding: '8px 12px', fontSize: '0.72rem', color: 'var(--ad-t3)' }}>
+                                            <div className="ad-help">
                                                 + {csvRecipients.length - 5} more rows
                                             </div>
                                         )}
@@ -297,7 +270,7 @@ export default function MessagesPage() {
                         )}
 
                         {targetEntity === 'custom' && (
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', background: 'var(--ad-bg)', padding: '12px', borderRadius: '4px', border: '1px solid var(--ad-border)' }}>
+                            <div className="ad-box">
                                 {(mode === 'sms' || mode === 'both') && (
                                     <div className="ad-filter-group" style={{ flex: 1 }}>
                                         <label className="ad-filter-label">Custom Phones (comma separated)</label>
@@ -328,7 +301,7 @@ export default function MessagesPage() {
 
                         <div className="ad-filter-group">
                             <label className="ad-filter-label">Message Content</label>
-                            <div style={{ fontSize: '0.75rem', color: 'var(--ad-t3)', marginBottom: '6px' }}>
+                            <div className="ad-help">
                                 Variables: <code>{'{firstName}'}</code>, <code>{'{lastName}'}</code>, <code>{'{bibNumber}'}</code>
                                 {(mode === 'email' || mode === 'both') && (
                                     <> · Paste full URLs (e.g. <code>https://…</code>) — they will be clickable in email.</>
@@ -343,22 +316,22 @@ export default function MessagesPage() {
                             />
                         </div>
 
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', background: 'rgba(245,158,11,0.1)', padding: '10px 14px', borderRadius: '4px', border: '1px solid rgba(245,158,11,0.3)' }}>
+                        <div className="ad-warn">
                             <input 
                                 type="checkbox" 
                                 id="testMode" 
                                 checked={testMode} 
                                 onChange={(e) => setTestMode(e.target.checked)}
-                                style={{ accentColor: 'var(--ad-accent)' }}
+                                style={{ width: 20, height: 20, accentColor: 'var(--ad-pl)' }}
                             />
-                            <label htmlFor="testMode" style={{ color: 'var(--ad-accent)', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer' }}>
-                                TEST MODE ACTIVE - Generates preview without real sends
+                            <label htmlFor="testMode" style={{ cursor: 'pointer' }}>
+                                {testMode ? 'Test mode is on. Nothing is sent; you only see a preview.' : 'Test mode is off. Messages go to real people.'}
                             </label>
                         </div>
 
-                        <div style={{ display: 'flex', justifyContent: 'flex-start', borderTop: '1px solid var(--ad-border)', paddingTop: '20px' }}>
+                        <div>
                             <button 
-                                className="ad-hbtn ad-hbtn-primary" 
+                                className="ad-btn ad-btn-primary"
                                 onClick={handleSend}
                                 disabled={loading}
                             >
