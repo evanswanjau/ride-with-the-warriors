@@ -16,14 +16,14 @@ export function rangeAxis(range: ChartRange) {
 
 const FONT = 'var(--font-sans)';
 
-export const axisTick = { fontSize: 13, fontFamily: FONT, fill: 'var(--ad-t3)' };
+export const axisTick = { fontSize: 12, fontFamily: FONT, fill: 'var(--ad-t3)' };
 
 /** 12500 -> "12.5k" */
 export const thousands = (v: number) => (v >= 1000 ? `${v / 1000}k` : String(v));
 
-export const legendStyle = { fontFamily: FONT, fontSize: 14 };
+export const legendStyle = { fontFamily: FONT, fontSize: 13 };
 
 /** Chart tooltip box; the variables follow the admin theme. */
 export const tooltipStyle = {
-    backgroundColor: 'var(--ad-surface)', color: 'var(--ad-t1)', border: '1px solid var(--ad-border2)', borderRadius: 8, padding: '8px 12px', fontFamily: FONT, fontSize: 14,
+    backgroundColor: 'var(--ad-surface)', color: 'var(--ad-t1)', border: '1px solid var(--ad-border2)', borderRadius: 8, padding: '8px 12px', fontFamily: FONT, fontSize: 13,
 };

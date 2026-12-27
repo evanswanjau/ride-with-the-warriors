@@ -5,7 +5,7 @@ export default function SmsTopUpModal({ onClose }: { onClose: () => void }) {
             <div className="ad-modal" style={{ maxWidth: 460 }}>
                 <div className="ad-modal-header"><h3 className="ad-modal-title">Top up SMS credits</h3></div>
                 <div className="ad-modal-body">
-                    <ol style={{ margin: 0, paddingLeft: 20, listStyle: 'decimal', display: 'grid', gap: 10, fontSize: 16 }}>
+                    <ol style={{ margin: 0, paddingLeft: 20, listStyle: 'decimal', display: 'grid', gap: 10, fontSize: 14 }}>
                         <li>Select <strong>Pay Bill</strong> on M-Pesa</li>
                         <li>Business Number: <strong>4093753</strong></li>
                         <li>Account: <strong>Airborne</strong></li>
