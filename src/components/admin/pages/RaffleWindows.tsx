@@ -62,7 +62,7 @@ export function MarkTicketWindow({ ticket: t, onClose, onDone }: ActionProps) {
     return (
         <ConfirmWindow
             title={paid ? 'Mark this ticket not paid?' : 'Mark this ticket paid?'}
-            body={paid ? 'It leaves the draw and the printed tickets, and no longer counts as sold. No money is sent back.'
+            body={paid ? 'It is left out of the printed tickets and no longer counts as sold. No money is sent back.'
                 : `It counts as sold${t.ticketNumber ? '' : ' and gets a ticket number'}. No payment is recorded and no message is sent to the buyer.`}
             names={[{ name: fullName(t), note: t.ticketNumber ?? undefined }]}
             confirmLabel={paid ? 'Mark not paid' : 'Mark paid'}
