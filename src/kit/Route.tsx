@@ -1,5 +1,5 @@
 /**
- * The route line (guide section 5): ink underneath, yellow on top, one path, round ends.
+ * The route line (guide section 5): ink underneath, logo green on top, one path, round ends.
  * Drawn in SVG user units so it scales with its viewBox. The rider dot moves with SVG
  * <animateMotion>, which CSS cannot stop, so under reduce-motion the dot sits still,
  * 8% along the route (placed with offset-path, which inside an SVG uses its user units).
@@ -41,7 +41,7 @@ export function RouteLine({ d, viewBox, inkWidth = 13, roadWidth = 7, draw, dot,
     );
 }
 
-/** A yellow pin with an ink ring; the finish pin is finish green. Pops in once. */
+/** A logo green pin with an ink ring; the finish pin is finish green. Pops in once. */
 export function Pin({ x, y, r = 12, finish }: { x: number; y: number; r?: number; finish?: boolean }) {
     return (
         <circle

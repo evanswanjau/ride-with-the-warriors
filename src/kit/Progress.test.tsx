@@ -13,7 +13,7 @@ describe('RouteProgress', () => {
         expect(m).toMatch(/stroke="var\(--color-road\)"[^>]*stroke-dasharray="267 400"/);
     });
 
-    it('past and current pins are yellow, the current one larger', () => {
+    it('past and current pins are logo green, the current one larger', () => {
         const circles = [...m.matchAll(/<circle [^>]*>/g)].map((c) => c[0]);
         expect(circles).toHaveLength(4);
         expect(circles.filter((c) => c.includes('fill="var(--color-road)"'))).toHaveLength(3);

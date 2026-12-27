@@ -43,7 +43,7 @@ describe('TagLink and TextLink', () => {
         expect(classes(m)).toEqual(expect.arrayContaining(['k-tag', 'k-tag--gold']));
     });
 
-    it('TextLink has the yellow-underline class', () => {
+    it('TextLink has the green-underline class', () => {
         const m = html(<TextLink to="/circuits">See the routes</TextLink>);
         expect(m).toMatch(/href="\/circuits"/);
         expect(classes(m)).toContain('k-link');

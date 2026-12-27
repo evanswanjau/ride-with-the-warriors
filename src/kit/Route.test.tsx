@@ -33,7 +33,7 @@ describe('RouteLine', () => {
 });
 
 describe('Pin, MapTag, MiniRoute', () => {
-    it('Pin is yellow with an ink ring, finish green when finish', () => {
+    it('Pin is logo green with an ink ring, finish green when finish', () => {
         const p = renderToStaticMarkup(<svg><Pin x={5} y={6} /></svg>);
         expect(p).toMatch(/<circle[^>]*class="k-pin"[^>]*cx="5"[^>]*cy="6"[^>]*r="12"[^>]*fill="var\(--color-road\)"[^>]*stroke="var\(--color-ink\)"/);
         expect(renderToStaticMarkup(<svg><Pin x={0} y={0} finish /></svg>)).toContain('fill="var(--color-finish)"');

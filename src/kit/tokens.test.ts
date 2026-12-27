@@ -12,7 +12,9 @@ const COLOURS: Record<string, string> = {
     paper: '#eef0e4',
     ink: '#10281a',
     green: '#1f6b3a',
-    road: '#f5d90a',
+    logo: '#477537',
+    'logo-light': '#8fd175',
+    warn: '#e08a00',
     finish: '#2fa35a',
     white: '#ffffff',
     'body-2': '#2c4433',
@@ -53,7 +55,9 @@ describe('contrastRatio matches the guide table', () => {
     const c = COLOURS;
     it.each([
         ['ink on paper', c.ink, c.paper, 13.6],
-        ['yellow on ink', c.road, c.ink, 11.0],
+        ['lighter logo green on ink', c['logo-light'], c.ink, 8.6],
+        ['ink on lighter logo green', c.ink, c['logo-light'], 8.6],
+        ['logo green on paper', c.logo, c.paper, 4.7],
         ['sage on ink', c.sage, c.ink, 10.1],
         ['body 2 on paper', c['body-2'], c.paper, 9.2],
         ['muted on paper', c.muted, c.paper, 6.8],
@@ -65,7 +69,14 @@ describe('contrastRatio matches the guide table', () => {
         expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(4.5);
     });
 
-    it('yellow on paper is too low for text', () => {
-        expect(contrastRatio(c.road, c.paper)).toBeLessThan(1.5);
+    it('neither logo green works as text on the other ground', () => {
+        expect(contrastRatio(c['logo-light'], c.paper)).toBeLessThan(2);
+        expect(contrastRatio(c.logo, c.ink)).toBeLessThan(3);
+    });
+
+    it('the road is the exact green, and the lighter one on dark sections', () => {
+        expect(token('color-road')).toBe('var(--color-logo)');
+        const kit = fs.readFileSync(new URL('./kit.css', import.meta.url), 'utf8');
+        expect(kit).toContain('.k-dark { --color-road: var(--color-logo-light); }');
     });
 });

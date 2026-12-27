@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-/** A choice as a card with a real radio (or checkbox) inside. Selected: white fill and a 6px yellow edge. */
+/** A choice as a card with a real radio (or checkbox) inside. Selected: white fill and a 6px green edge. */
 export function OptionCard({ name, value, checked, onChange, title, children, type = 'radio' }: {
     name: string;
     value: string;

@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 
 /**
  * Paper card with a 2px ink border (guide section 5). On a dark section it gets a paper
- * border and an 8px yellow edge by itself; `edge` adds that edge on paper too.
+ * border and an 8px green edge by itself; `edge` adds that edge on paper too.
  * `hole` is for the large bib only: the hole belongs to buttons and the bib, never cards in general.
  */
 export function Card({ as: Tag = 'div', edge, hole, photo, className, style, children }: {

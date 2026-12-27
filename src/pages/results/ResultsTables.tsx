@@ -15,7 +15,7 @@ const Table = ({ label, heads, children }: { label: string; heads: string[]; chi
 
 const Cell = ({ className, children }: { className: string; children: ReactNode }) => <td role="cell" className={className}>{children}</td>;
 
-/** 1 to 3 on yellow; a dash when the rider has no place. */
+/** 1 to 3 on green; a dash when the rider has no place. */
 const Place = ({ value }: { value: number | string | null }) => (
     <Cell className="position-cell"><b className={['1', '2', '3'].includes(String(value)) ? 'p27-top3' : undefined}>{value || '–'}</b></Cell>
 );
