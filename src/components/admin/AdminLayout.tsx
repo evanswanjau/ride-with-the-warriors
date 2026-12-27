@@ -10,6 +10,7 @@ import Avatar from './ui/Avatar';
 import { LoadingOverlay } from './ui/Feedback';
 import type { AdminShell } from './useAdminShell';
 import './admin.css';
+import './ui/ui.css';
 import './office.css';
 
 interface AdminLayoutProps {

@@ -1,7 +1,7 @@
-import type { AdminRaffleTicket, AdminRegistration } from '../../../adminTypes';
+import type { AdminRaffleTicket, AdminRegistration, EntryRider, RiderDetail } from '../../../adminTypes';
 import { circuitTitle } from '../circuits';
 import type { DrawerField } from '../ui/DetailDrawer';
-import { cap, formatDate, kes } from '../ui/format';
+import { cap, formatDate, formatDay, kes, statusWord } from '../ui/format';
 
 /** The captain or parent carries the entry's price; the others show why theirs is empty. */
 export function amountOf(r: AdminRegistration): string {
@@ -11,20 +11,47 @@ export function amountOf(r: AdminRegistration): string {
     return kes(r.totalAmount);
 }
 
-/** What a rider's page shows: the ride, how to reach them, their service. */
-export function registrationGroups(r: AdminRegistration): { title: string; fields: DrawerField[] }[] {
+type Named = { firstName: string; lastName: string };
+export const fullName = (r: Named): string => cap(`${r.firstName} ${r.lastName}`.trim());
+
+/** "Captain" in a team, "Parent" or "Cubs" in a family. */
+export const roleInEntry = (r: EntryRider): string => (r.isCaptain ? 'Captain' : ['Parent', 'Cubs', 'Champs'].includes(r.category ?? '') ? r.category! : '');
+
+interface Fact {
+    label: string;
+    val: string;
+    /** The page where it is handled. */
+    to?: string;
+}
+
+const BIKE: Record<string, string> = { PENDING: 'Asked for, not paid', PAID: 'Paid, not collected', COLLECTED: 'Collected', RETURNED: 'Returned' };
+
+function checkInWords(c: RiderDetail['checkIn']): string {
+    const given = [c?.bibGivenAt && 'bib', c?.tshirtGivenAt && 'kit', c?.bikeGivenAt && 'bike'].filter(Boolean).join(', ');
+    return given ? `${given.charAt(0).toUpperCase()}${given.slice(1)} given` : 'Nothing given yet';
+}
+
+/** What a rider's page shows: the ride, how to reach them, their service. Things handled on another page link there. */
+export function riderFacts({ registration: r, payment, bikeHire, checkIn }: RiderDetail, yearSearch: string): { title: string; fields: Fact[] }[] {
+    const page = (path: string, search: string) => `/admin/${path}${yearSearch}${yearSearch ? '&' : '?'}search=${encodeURIComponent(search)}`;
+    const receipt = payment?.mpesaReceiptNumber;
     return [
         { title: 'Ride', fields: [
             { label: 'Circuit', val: cap(circuitTitle(r.circuitId)) },
             { label: 'Category', val: r.category || 'Rider' },
             { label: 'Entry', val: r.teamName ? `${cap(r.type)}, ${r.teamName}` : cap(r.type) },
             { label: 'Kit size', val: r.tshirtSize || 'Not given' },
-            { label: 'Bib', val: r.bibNumber || 'Not given yet' },
+            r.bibNumber ? { label: 'Bib', val: r.bibNumber, to: page('bibs', r.bibNumber) } : { label: 'Bib', val: 'Not given yet' },
+            ...(r.bibNumber ? [{ label: 'Check-in', val: checkInWords(checkIn), to: page('checkin', r.bibNumber) }] : []),
+            ...(bikeHire ? [{ label: 'Hire bike', val: BIKE[bikeHire.status] ?? cap(bikeHire.status), to: page('bike-hires', r.id) }] : []),
+            ...(payment ? [{ label: 'Payment', val: `${kes(payment.amountKes)}, ${receipt ?? statusWord(payment.state ?? 'PENDING').toLowerCase()}`, to: receipt ? page('payments', receipt) : undefined }] : []),
             { label: 'Reference', val: r.id },
         ] },
         { title: 'Contact', fields: [
             { label: 'Phone', val: r.phoneNumber || 'Not given' },
             { label: 'Email', val: r.email || 'Not given' },
+            { label: 'ID number', val: r.idNumber || 'Not given' },
+            { label: 'Date of birth', val: r.dob ? formatDay(r.dob) : 'Not given' },
             { label: 'Emergency contact', val: r.emergencyContactName || 'Not given' },
             { label: 'Emergency phone', val: r.emergencyPhone || 'Not given' },
         ] },

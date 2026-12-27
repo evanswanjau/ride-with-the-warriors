@@ -70,12 +70,17 @@
 .ov-latest .ov-amount { font-weight: 600; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* ── Registrations ──────────────────────────────────────────────────── */
-.rg-find { display: grid; grid-template-columns: minmax(240px, 1fr) 210px 170px; gap: 10px; }
-.rg-tabs { display: flex; gap: 26px; margin-top: 14px; border-bottom: 1px solid var(--ad-border2); }
+.rg-tabs { display: flex; gap: 26px; border-bottom: 1px solid var(--ad-border2); }
 .rg-tabs button { margin-bottom: -1px; padding: 8px 0 9px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--ad-t2); font: inherit; cursor: pointer; }
 .rg-tabs button:hover { color: var(--ad-t1); border-bottom-color: var(--ad-border2); }
 .rg-tabs button[aria-pressed="true"] { border-bottom-color: var(--ad-mark); color: var(--ad-t1); font-weight: 600; }
 .rg-tabs span { margin-left: 3px; font-weight: 400; color: var(--ad-t3); font-variant-numeric: tabular-nums; }
+.rg-late { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.rg-tools { margin-top: 16px; }
+.rg-sum { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
+.rg-sum p { display: flex; flex-wrap: wrap; gap: 2px 26px; margin: 0; color: var(--ad-t2); }
+.rg-sum b { font-weight: 600; color: var(--ad-t1); font-variant-numeric: tabular-nums; }
+.rg-sum .rg-sort { display: none; width: auto; }
 .rg-list { overflow-x: auto; }
 .rg-list.is-loading { opacity: 0.55; }
 .rg-table .ad-td { height: 46px; padding-top: 3px; padding-bottom: 3px; white-space: nowrap; }
@@ -88,13 +93,9 @@
 .rg-table th:nth-child(5), .rg-table .rg-amount { padding-right: 32px; text-align: right; }
 .rg-amount.is-none { color: var(--ad-t3); }
 .rg-date { color: var(--ad-t2); }
-.rg-view { text-align: right; }
-.rg-view .ad-page-btn { min-height: 30px; padding: 0 12px; text-decoration: none; }
+.rg-acts { text-align: right; }
+.ui-icon-gap { width: 34px; }
 .rg-list + .ad-pagination { padding: 14px 0 0; }
-.ov-panel.rg-military { padding: 0 22px; }
-.rg-military[open] { padding-bottom: 14px; }
-.rg-military summary { padding: 15px 0; cursor: pointer; font-weight: 600; }
-.rg-military .ad-table-wrap { padding-left: 0; padding-right: 0; }
 
 /* ── One rider: a page of its own ───────────────────────────────────── */
 .rd-head { display: grid; gap: 14px; justify-items: start; }
@@ -103,20 +104,25 @@
 .rd-name .ad-avatar { width: 56px; height: 56px; font-size: 19px; }
 .rd-head p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin: 5px 0 0; color: var(--ad-t2); }
 .rd-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.ad-btn.rd-cancel { border-color: var(--ad-red); color: var(--ad-red); }
-.rd-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px 20px; }
-.rd-form > .ad-insight, .rd-form-end { grid-column: 1 / -1; }
-.rd-form-end { display: flex; gap: 8px; }
+.rd-move { gap: 8px; }
+.rd-found { max-height: 250px; overflow-y: auto; }
+.rd-found p { margin: 8px 0; font-size: 14px; color: var(--ad-t2); }
+.rd-found .ui-pop-row { min-height: 50px; }
+.rd-found .ad-avatar { width: 30px; height: 30px; font-size: 11px; }
+.rd-found :is(b, small) { display: block; }
+.rd-found b { font-weight: 600; }
+.rd-found small { font-size: 13px; color: var(--ad-t3); }
 .rd-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 20px; margin-top: 6px; }
 .rd-facts h2 { margin: 0; padding-bottom: 8px; border-bottom: 1px solid var(--ad-border2); font-size: 16px; font-weight: 600; }
+.rd-facts > section > .ui-people { padding-top: 2px; }
 .rd-facts dl, .rd-facts ul { margin: 0; padding: 0; list-style: none; }
 .rd-facts dl > div { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--ad-border); }
 .rd-facts dt { color: var(--ad-t3); }
 .rd-facts dd { margin: 0; overflow-wrap: anywhere; }
-.rd-facts li { padding: 9px 0; border-bottom: 1px solid var(--ad-border); }
-.rd-facts :is(dl > div, li):last-child { padding-bottom: 0; border-bottom: 0; }
-.rd-facts li b { font-weight: 600; }
-.rd-facts li small { display: block; font-size: 13px; color: var(--ad-t3); }
+.rd-past li { padding: 9px 0; border-bottom: 1px solid var(--ad-border); }
+.rd-facts dl > div:last-child, .rd-past li:last-child { padding-bottom: 0; border-bottom: 0; }
+.rd-past li b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.rd-past li small { display: block; font-size: 13px; color: var(--ad-t3); }
 .rd-facts .ov-none { padding-top: 9px; }
 
 /* ── Analytics ──────────────────────────────────────────────────────── */
@@ -169,7 +175,6 @@
 }
 @media (max-width: 760px) {
     .ov, .ov-col, .an, .an-col, .an-riders, .rd-facts { gap: 14px; }
-    .ov-panel.rg-military { padding: 0 16px; }
     .ov-find { width: 100%; }
     .ov-panel:not(.ov-ride) { padding: 16px; }
     .ov-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 -10px; }
@@ -185,9 +190,12 @@
     .ov-latest li > span:not(.ad-avatar):not(.ov-amount) { grid-area: 2 / 2; }
     .ov-latest .ov-amount { grid-area: 2 / 3; }
 
-    .rg-find { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .rg-find .ad-search-wrap { grid-column: 1 / -1; }
-    .rg-tabs { gap: 0; justify-content: space-between; }
+    .rg-tabs { flex-wrap: wrap; gap: 0; justify-content: space-between; }
+    .rg-tabs .rg-late { flex: 1 1 100%; margin: 0; }
+    .rg-tabs .rg-late span { display: inline; margin-left: auto; }
+    .rg-sum { padding: 10px 0 6px; }
+    .rg-sum p { display: grid; }
+    .rg-sum .rg-sort { display: block; }
     .rg-tabs button { min-height: 44px; text-align: left; }
     .rg-tabs span { display: block; margin: 0; }
     .rg-table { display: block; min-width: 0; }
@@ -200,8 +208,8 @@
     .rg-table .rg-circuit { grid-area: 2 / 1; overflow: hidden; text-overflow: ellipsis; }
     .rg-table .rg-status { grid-area: 1 / 2; text-align: right; }
     .rg-table .rg-date { grid-area: 2 / 2; font-size: 13px; }
-    .rg-table .rg-amount, .rg-table .rg-view { display: none; }
-    .rd-actions .ad-btn { flex: 1 1 40%; }
+    .rg-table .rg-amount, .rg-table .rg-acts { display: none; }
+    .rd-actions .ui-btn { flex: 1 1 40%; }
 
     .an .recharts-bar-rectangle path { stroke-width: 0; }
     .an-riders { grid-template-columns: minmax(0, 1fr); }

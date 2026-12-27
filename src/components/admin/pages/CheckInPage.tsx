@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { LuX } from 'react-icons/lu';
 import type { CheckInItem, CheckInRider } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
@@ -28,7 +29,8 @@ const Tick = ({ size }: { size: number }) => (
 export default function CheckInPage() {
     const { admin, year } = useAdminShell();
     const canMark = hasRole(admin, 'admin');
-    const [query, setQuery] = useState('');
+    const [params] = useSearchParams();
+    const [query, setQuery] = useState(params.get('search') ?? '');
     const q = useDebounced(query.trim(), 300);
     const search = useLoad(() => (q.length >= 2 ? adminApi.checkIn.search(q, year) : Promise.resolve({ riders: [] as CheckInRider[] })), `${year}|${q}`, 'Search failed');
     const [overrides, setOverrides] = useState<Record<string, CheckInRider['checkIn']>>({});

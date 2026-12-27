@@ -42,7 +42,7 @@ export default function PaymentsPage() {
     const { year } = useAdminShell();
     const [params] = useSearchParams();
     // The Overview opens this page with ?status=PAID, or ?problem=FAILED for the ones still to sort out.
-    const [filter, setFilter] = useState({ status: params.get('problem') ? `${PROBLEM}${params.get('problem')}` : params.get('status') ?? '', search: '', dateFrom: '', dateTo: '' });
+    const [filter, setFilter] = useState({ status: params.get('problem') ? `${PROBLEM}${params.get('problem')}` : params.get('status') ?? '', search: params.get('search') ?? '', dateFrom: '', dateTo: '' });
     const [type, setType] = useState('');
     const [page, setPage] = useState(1);
     const [actionError, setActionError] = useState<string | null>(null);

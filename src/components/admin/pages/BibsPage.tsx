@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { LuPrinter } from 'react-icons/lu';
 import type { AdminRegistration, BibJobProgress } from '../../../adminTypes';
 import type { PricingCategory } from '../../../types';
@@ -41,7 +42,8 @@ function bibCards(regs: AdminRegistration[], categories: PricingCategory[], sort
 export default function BibsPage() {
     const circuitOptions = useCircuitOptions();
     const { year } = useAdminShell();
-    const [filter, setFilter] = useState({ search: '', circuitId: '', category: '', status: '', dateFrom: '' });
+    const [params] = useSearchParams();
+    const [filter, setFilter] = useState({ search: params.get('search') ?? '', circuitId: '', category: '', status: '', dateFrom: '' });
     const [sortBy, setSortBy] = useState<SortBy>('id');
     const [page, setPage] = useState(1);
     const [progress, setProgress] = useState<BibJobProgress | null>(null);

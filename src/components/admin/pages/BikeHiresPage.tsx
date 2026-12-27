@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useLoad } from '../hooks/useLoad';
 import { adminApi } from '../api/adminApi';
 import { errorMessage } from '../api/http';
@@ -20,7 +21,8 @@ const BikeHiresPage = () => {
     // Status changes made here, shown until the next reload.
     const [changed, setChanged] = useState<Record<string, BikeHire['status']>>({});
     const [actionError, setActionError] = useState<string | null>(null);
-    const [searchTerm, setSearchTerm] = useState('');
+    const [params] = useSearchParams();
+    const [searchTerm, setSearchTerm] = useState(params.get('search') ?? '');
     const [statusFilter, setStatusFilter] = useState('ALL');
     const [hiresPage, setHiresPage] = useState(1);
     const HIRES_LIMIT = 10;

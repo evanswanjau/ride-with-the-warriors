@@ -36,6 +36,12 @@ export const shortDay = (d: string | Date): string => {
     return date.toLocaleDateString('en-GB', { timeZone: KENYA, day: 'numeric', month: 'short', ...(thisYear ? {} : { year: 'numeric' }) });
 };
 
+/** A plain date, "1980-10-30" -> "30 October 1980" */
+export const formatDay = (d: string): string => {
+    const date = new Date(`${d.slice(0, 10)}T12:00:00Z`);
+    return Number.isNaN(date.getTime()) ? d : date.toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
+};
+
 /** "27 Dec, 8:51 PM" */
 export const dayTime = (d: string | null | undefined): string => {
     const date = new Date(d ?? '');

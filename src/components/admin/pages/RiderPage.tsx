@@ -1,54 +1,137 @@
+import { useCallback, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { LuArrowLeft } from 'react-icons/lu';
+import { LuArrowLeft, LuArrowRightLeft, LuCircleCheck, LuCircleX, LuPencil, LuReceiptText } from 'react-icons/lu';
 import { adminApi } from '../api/adminApi';
 import { useLoad } from '../hooks/useLoad';
 import { hasRole } from '../roles';
-import { ErrorBanner } from '../ui/Feedback';
-import { StatusPill } from '../ui/StatusPill';
-import { cap, dayTime } from '../ui/format';
 import Avatar from '../ui/Avatar';
+import { Button } from '../ui/Button';
+import { ErrorBanner } from '../ui/Feedback';
+import { dayTime, kes } from '../ui/format';
+import Notice from '../ui/Notice';
+import { StatusPill } from '../ui/StatusPill';
 import { useAdminShell } from '../useAdminShell';
-import { amountOf, registrationGroups } from './registrationFields';
-import RegistrationActions from './RegistrationActions';
+import CancelEntryWindow from './CancelEntryWindow';
+import EditRiderWindow from './EditRiderWindow';
+import { amountOf, fullName, riderFacts, roleInEntry } from './registrationFields';
+import { changeLines } from './riderChanges';
+import { MoveRiderWindow, RefundNoteWindow, StatusWindow } from './RiderWindows';
 
-/** One rider on a page of their own: what an admin can do, then who they are and what was changed. */
+type Open = 'edit' | 'status' | 'move' | 'refund' | 'cancel' | null;
+/** Where the page was opened from: the Registrations list's filters, or another page with its name. */
+type From = { from?: string; back?: { to: string; label: string } } | null;
+
+/** One rider on a page of their own: what an admin can do, who they are and ride with, and what was changed. */
 export default function RiderPage() {
     const { id = '' } = useParams();
     const { admin, year } = useAdminShell();
-    // The list passes its filters along, so going back lands on the same list.
-    const from = (useLocation().state as { from?: string } | null)?.from ?? (year ? `?year=${year}` : '');
-    const { data, error, reload } = useLoad(() => adminApi.registrations.list({ search: id, limit: 1 }), id, 'Failed to load the rider');
-    const reg = data?.registrations.find(r => r.id === id);
+    const state = useLocation().state as From;
+    const yearSearch = year ? `?year=${year}` : '';
+    const back = state?.back ?? { to: `/admin/registrations${state?.from ?? yearSearch}`, label: 'registrations' };
+    const loaded = useLoad(() => adminApi.registrations.one(id), id, 'Failed to load the rider');
+    const history = useLoad(() => adminApi.registrations.history(id), id, 'Could not load the changes');
+    const [open, setOpen] = useState<Open>(null);
+    const [notice, setNotice] = useState<string | null>(null);
+    const closeNotice = useCallback(() => setNotice(null), []);
 
-    const facts = reg && (
-        <div className="rd-facts">
-            {registrationGroups(reg).map(({ title, fields }) => (
-                <section key={title} className="ov-panel">
-                    <h2>{title}</h2>
-                    <dl>{fields.map(f => <div key={f.label}><dt>{f.label}</dt><dd>{f.val}</dd></div>)}</dl>
-                </section>
-            ))}
-        </div>
-    );
+    // While another rider loads, the last one is not shown under the new address.
+    const data = loaded.data?.registration.id === id ? loaded.data : null;
+    const reg = data?.registration;
+    const close = () => setOpen(null);
+    const done = (message: string) => { close(); setNotice(message); loaded.reload(); history.reload(); };
+
+    if (!data || !reg) {
+        return (
+            <div className="rd-head">
+                <Link className="ad-link" to={back.to}><LuArrowLeft aria-hidden /> Back to {back.label}</Link>
+                {loaded.error ? <ErrorBanner message={loaded.error} onAction={loaded.reload} /> : <p className="ov-none">Loading…</p>}
+            </div>
+        );
+    }
+
+    const { entry } = data;
+    const cancelled = reg.status === 'CANCELLED';
+    const others = entry.riders.length > 1;
+    const canChange = hasRole(admin, 'admin');
+    const lines = history.data ? changeLines(history.data.audit) : [];
+    const nameOf = (riderId: string | null) => { const r = entry.riders.find(x => x.id === riderId); return r && r.id !== reg.id ? fullName(r) : null; };
+    const windows = { reg, entry, onClose: close, onDone: done };
 
     return (
         <>
-            {error && <ErrorBanner message={error} onAction={reload} />}
+            {loaded.error && <ErrorBanner message={loaded.error} onAction={loaded.reload} />}
             <div className="rd-head">
-                <Link className="ad-link" to={`/admin/registrations${from}`}><LuArrowLeft aria-hidden /> Back to registrations</Link>
-                {reg && (
-                    <div className="rd-name">
-                        <Avatar name={`${reg.firstName} ${reg.lastName}`} />
-                        <div>
-                            <h1 className="ad-page-title">{cap(reg.firstName)} {cap(reg.lastName)}</h1>
-                            <p><StatusPill status={reg.status} /> <span>{amountOf(reg)}</span> <span>Registered {dayTime(reg.createdAt)}</span></p>
-                        </div>
+                <Link className="ad-link" to={back.to}><LuArrowLeft aria-hidden /> Back to {back.label}</Link>
+                <div className="rd-name">
+                    <Avatar name={fullName(reg)} />
+                    <div>
+                        <h1 className="ad-page-title">{fullName(reg)}</h1>
+                        <p><StatusPill status={reg.status} /> <span>{amountOf(reg)}</span> <span>Registered {dayTime(reg.createdAt)}</span></p>
                     </div>
+                </div>
+            </div>
+            {canChange && (
+                <div className="rd-actions">
+                    <Button kind="main" onClick={() => setOpen('edit')}><LuPencil aria-hidden /> Edit rider</Button>
+                    <Button onClick={() => setOpen('status')}><LuCircleCheck aria-hidden /> Change status</Button>
+                    {!cancelled && others && <Button onClick={() => setOpen('move')}><LuArrowRightLeft aria-hidden /> Move to another {entry.type}</Button>}
+                    <Button onClick={() => setOpen('refund')}><LuReceiptText aria-hidden /> Refund note</Button>
+                    {!cancelled && <Button kind="danger-line" onClick={() => setOpen('cancel')}><LuCircleX aria-hidden /> Cancel entry</Button>}
+                </div>
+            )}
+
+            <div className="rd-facts">
+                {riderFacts(data, yearSearch).map(({ title, fields }) => (
+                    <section key={title} className="ov-panel">
+                        <h2>{title}</h2>
+                        <dl>{fields.map(f => <div key={f.label}><dt>{f.label}</dt><dd>{f.to ? <Link className="ad-link" to={f.to}>{f.val}</Link> : f.val}</dd></div>)}</dl>
+                    </section>
+                ))}
+                {others && (
+                    <section className="ov-panel">
+                        <h2>{entry.teamName ?? (entry.type === 'family' ? 'Family' : 'Same entry')}, {entry.riders.length} riders</h2>
+                        <ul className="ui-people">
+                            {entry.riders.map(r => (
+                                <li key={r.id}>
+                                    <Avatar name={fullName(r)} />
+                                    {r.id === reg.id ? <b aria-current="page">{fullName(r)}</b> : <Link to={`/admin/registrations/${r.id}${yearSearch}`} state={state}>{fullName(r)}</Link>}
+                                    <span>{r.status !== reg.status ? <StatusPill status={r.status} /> : roleInEntry(r)}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
                 )}
             </div>
-            {!data && !error && <p className="ov-none">Loading…</p>}
-            {data && !reg && <p className="ov-none">This rider was not found.</p>}
-            {reg && (hasRole(admin, 'admin') ? <RegistrationActions key={reg.id} reg={reg} onChanged={reload}>{facts}</RegistrationActions> : facts)}
+
+            <div className="rd-facts rd-past">
+                <section className="ov-panel">
+                    <h2>Changes</h2>
+                    {history.error ? <ErrorBanner message={history.error} onAction={history.reload} /> : lines.length === 0 && <p className="ov-none">{history.data ? 'None yet.' : 'Loading…'}</p>}
+                    <ul>
+                        {lines.map(l => (
+                            <li key={l.id}>
+                                {l.what.map(w => <b key={w}>{nameOf(l.riderId) && `${nameOf(l.riderId)}: `}{w}</b>)}
+                                {l.reason && <small>Reason: {l.reason}</small>}
+                                <small>{l.by}, {dayTime(l.at)}</small>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+                <section className="ov-panel">
+                    <h2>Refund notes</h2>
+                    {!history.data?.notes.length && <p className="ov-none">{history.data || history.error ? 'None yet.' : 'Loading…'}</p>}
+                    <ul>
+                        {history.data?.notes.map(n => <li key={n.id}><b>{n.amountKes != null && `${kes(n.amountKes)}. `}{n.note}</b><small>{n.adminEmail}, {dayTime(n.createdAt)}</small></li>)}
+                    </ul>
+                </section>
+            </div>
+
+            {open === 'edit' && <EditRiderWindow reg={reg} onClose={close} onDone={done} />}
+            {open === 'cancel' && <CancelEntryWindow reg={reg} onClose={close} onDone={done} />}
+            {open === 'status' && <StatusWindow {...windows} />}
+            {open === 'move' && <MoveRiderWindow {...windows} />}
+            {open === 'refund' && <RefundNoteWindow reg={reg} onClose={close} onDone={done} />}
+            <Notice message={notice} onClose={closeNotice} />
         </>
     );
 }

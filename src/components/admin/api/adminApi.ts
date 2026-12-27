@@ -8,7 +8,7 @@
 import type { AdminUser, PricingCategory } from '../../../types';
 import type {
     AdminAccount, AdminBikeHire, AdminDonation, AdminInviteRow, AdminEvent, AdminFeedbackEntry, AdminPayment, AdminRaffleTicket, AdminReferral,
-    AdminRegistration, BulkSendPayload, MilitaryEntry, CheckInItem, LatestItem, CheckInMarks, CheckInRider, RegistrationHistory, RiderDetailsEdit, EventChanges, EventWindow, CommsPreview, DashboardData, Pagination, ReferralsStats, SmsBalance, SummaryStats,
+    AdminRegistration, BulkSendPayload, CheckInItem, LatestItem, CheckInMarks, CheckInRider, RegistrationHistory, RegistrationList, OptionCounts, RiderDetail, RiderDetailsEdit, EventChanges, EventWindow, CommsPreview, DashboardData, Pagination, ReferralsStats, SmsBalance, SummaryStats,
 } from '../../../adminTypes';
 import { requestBlob, requestJson, send, type Query } from './http';
 import type { AdminRole } from '../roles';
@@ -59,11 +59,15 @@ export const adminApi = {
         requestJson<{ categories: PricingCategory[] }>('/registrations/config/categories', { auth: false, query: { year } }),
 
     registrations: {
-        list: (query: Query) =>
-            requestJson<{ registrations: AdminRegistration[]; counts?: Record<string, number>; pagination: Pagination }>('/admin/registrations', { query }),
+        list: (query: Query) => requestJson<RegistrationList>('/admin/registrations', { query }),
+        /** Riders per option of each filter, with the other filters applied. */
+        options: (query: Query) => requestJson<{ options: OptionCounts }>('/admin/registrations/options', { query }),
+        /** One rider with everyone in their entry. */
+        one: (id: string) => requestJson<RiderDetail>(`/admin/registrations/${encodeURIComponent(id)}`),
         stats: (year: Year) => requestJson<SummaryStats>('/admin/registrations/stats/summary', { query: { year } }),
-        setStatus: (id: string, status: string) =>
-            requestJson<{ registration: AdminRegistration }>(`/admin/registrations/${encodeURIComponent(id)}`, { method: 'PATCH', body: { status } }),
+        /** The whole entry takes the status. Cancelling has its own call below. */
+        setStatus: (id: string, status: string, reason: string) =>
+            requestJson<{ registration: AdminRegistration }>(`/admin/registrations/${encodeURIComponent(id)}`, { method: 'PATCH', body: { status, reason } }),
         /** Cancels the rider's whole entry; rows, bibs and payments are kept. */
         cancel: (id: string, reason: string) =>
             requestJson<{ ok: boolean; cancelled: number }>(`/admin/registrations/${encodeURIComponent(id)}/cancel`, { method: 'POST', body: { reason } }),
@@ -74,9 +78,6 @@ export const adminApi = {
         addRefundNote: (id: string, note: string, amountKes: number | null) =>
             requestJson<{ note: RegistrationHistory['notes'][number] }>(`/admin/registrations/${encodeURIComponent(id)}/refund-notes`, { method: 'POST', body: { note, amountKes } }),
         history: (id: string) => requestJson<RegistrationHistory>(`/admin/registrations/${encodeURIComponent(id)}/history`),
-        /** Military entries of a year, read only. */
-        military: (year: Year) =>
-            requestJson<{ year: number; total: number; entries: MilitaryEntry[] }>('/admin/registrations/military', { query: { year } }),
     },
 
     payments: {
@@ -133,7 +134,8 @@ export const adminApi = {
 
     /** Server-built CSV files; every year when `year` is undefined. */
     exports: {
-        registrations: (year: Year) => requestBlob('/admin/exports/registrations.csv', { query: { year } }),
+        /** Takes the same filters as the list. */
+        registrations: (query: Query) => requestBlob('/admin/exports/registrations.csv', { query }),
         raffle: (year: Year) => requestBlob('/admin/exports/raffle.csv', { query: { year } }),
         donations: (year: Year) => requestBlob('/admin/exports/donations.csv', { query: { year } }),
     },

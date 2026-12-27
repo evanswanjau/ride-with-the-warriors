@@ -11,6 +11,13 @@ export interface AdminRegistration {
     tshirtSize?: string | null;
     emergencyContactName?: string | null;
     emergencyPhone?: string | null;
+    idNumber?: string | null;
+    dob?: string | null;
+    isCaptain?: boolean;
+    guardianName?: string | null;
+    eventYear?: number;
+    /** The entry (team, family or one rider) the rider belongs to. */
+    registrationGroupId?: string | null;
     type: string;
     circuitId: string;
     category: string;
@@ -305,20 +312,49 @@ export interface RiderDetailsEdit {
 export interface RegistrationHistory {
     entryId: string | null;
     notes: { id: string; note: string; amountKes: number | null; adminEmail: string; createdAt: string; registrationId: string | null }[];
-    audit: { id: string; createdAt: string; adminEmail: string; action: string; entityId: string | null }[];
+    audit: { id: string; createdAt: string; adminEmail: string; action: string; entityId: string | null; details?: unknown }[];
 }
 
-/** A military entry (free when declared), as the admin's read-only list shows it. */
-export interface MilitaryEntry {
+/** GET /admin/registrations */
+export interface RegistrationList {
+    registrations: AdminRegistration[];
+    pagination: Pagination;
+    /** Riders per status with every other filter applied. */
+    counts?: Record<string, number>;
+    /** Of those, not paid for over 7 days. */
+    lateCount?: number;
+    /** The filtered list, all pages. */
+    totals?: { riders: number; paidKes: number; unpaidKes: number };
+}
+
+/** GET /admin/registrations/options: riders per option of each filter. */
+export type OptionCounts = Record<'circuitId' | 'category' | 'type' | 'isMilitary' | 'place' | 'gender' | 'age' | 'kit' | 'bike', { value: string; count: number }[]>;
+
+export interface EntryRider {
     id: string;
-    type: string;
-    circuitId: string;
-    teamName: string | null;
+    firstName: string;
+    lastName: string;
     status: string;
-    totalAmount: number | string | null;
-    createdAt: string;
-    isMilitary: boolean;
-    riders: { id: string; firstName: string; lastName: string; status: string; bibNumber: string | null; isMilitary: boolean; service: string | null; rank: string | null; serviceNumber: string | null; unit: string | null }[];
+    isCaptain: boolean;
+    category: string | null;
+}
+
+/** A team, a family or one rider: what is registered, paid and cancelled together. */
+export interface EntryDetail {
+    id: string | null;
+    type: string;
+    teamName: string | null;
+    paidKes: number;
+    riders: EntryRider[];
+}
+
+/** GET /admin/registrations/:id */
+export interface RiderDetail {
+    registration: AdminRegistration;
+    entry: EntryDetail;
+    payment: { id: string; state: string | null; amountKes: number | null; mpesaReceiptNumber: string | null; createdAt: string } | null;
+    bikeHire: { id: string; status: string } | null;
+    checkIn: { bibGivenAt: string | null; tshirtGivenAt: string | null; bikeGivenAt: string | null } | null;
 }
 
 export type CheckInItem = 'bib' | 'tshirt' | 'bike';
