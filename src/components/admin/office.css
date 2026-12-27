@@ -121,7 +121,6 @@
 
 /* ── One rider: a page of its own ───────────────────────────────────── */
 .rd-head { display: grid; gap: 14px; justify-items: start; }
-.rd-head > .ad-link { display: inline-flex; align-items: center; gap: 6px; }
 .rd-name { display: flex; align-items: center; gap: 16px; }
 .rd-name .ad-avatar { width: 56px; height: 56px; font-size: 19px; }
 .rd-head p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin: 5px 0 0; color: var(--ad-t2); }
@@ -144,6 +143,7 @@
 .rd-past li { padding: 9px 0; border-bottom: 1px solid var(--ad-border); }
 .rd-facts dl > div:last-child, .rd-past li:last-child { padding-bottom: 0; border-bottom: 0; }
 .rd-past li b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.rd-past .rd-pay { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 1px; }
 .rd-past li small { display: block; font-size: 13px; color: var(--ad-t3); }
 .rd-facts .ov-none { padding-top: 9px; }
 

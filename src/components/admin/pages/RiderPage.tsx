@@ -1,10 +1,12 @@
 import { useCallback, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { LuArrowLeft, LuArrowRightLeft, LuCircleCheck, LuCircleX, LuPencil, LuReceiptText } from 'react-icons/lu';
+import { LuArrowRightLeft, LuCircleCheck, LuCircleX, LuPencil, LuReceiptText } from 'react-icons/lu';
 import { adminApi } from '../api/adminApi';
 import { useLoad } from '../hooks/useLoad';
+import { searchLink } from '../links';
 import { hasRole } from '../roles';
 import Avatar from '../ui/Avatar';
+import BackLink, { type Back } from '../ui/BackLink';
 import { Button } from '../ui/Button';
 import { ErrorBanner } from '../ui/Feedback';
 import { dayTime, kes } from '../ui/format';
@@ -19,7 +21,7 @@ import { MoveRiderWindow, RefundNoteWindow, StatusWindow } from './RiderWindows'
 
 type Open = 'edit' | 'status' | 'move' | 'refund' | 'cancel' | null;
 /** Where the page was opened from: the Registrations list's filters, or another page with its name. */
-type From = { from?: string; back?: { to: string; label: string } } | null;
+type From = { from?: string; back?: Back } | null;
 
 /** One rider on a page of their own: what an admin can do, who they are and ride with, and what was changed. */
 export default function RiderPage() {
@@ -27,7 +29,7 @@ export default function RiderPage() {
     const { admin, year } = useAdminShell();
     const state = useLocation().state as From;
     const yearSearch = year ? `?year=${year}` : '';
-    const back = state?.back ?? { to: `/admin/registrations${state?.from ?? yearSearch}`, label: 'registrations' };
+    const usual = { to: `/admin/registrations${state?.from ?? yearSearch}`, label: 'registrations' };
     const loaded = useLoad(() => adminApi.registrations.one(id), id, 'Failed to load the rider');
     const history = useLoad(() => adminApi.registrations.history(id), id, 'Could not load the changes');
     const [open, setOpen] = useState<Open>(null);
@@ -43,7 +45,7 @@ export default function RiderPage() {
     if (!data || !reg) {
         return (
             <div className="rd-head">
-                <Link className="ad-link" to={back.to}><LuArrowLeft aria-hidden /> Back to {back.label}</Link>
+                <BackLink usual={usual} />
                 {loaded.error ? <ErrorBanner message={loaded.error} onAction={loaded.reload} /> : <p className="ov-none">Loading…</p>}
             </div>
         );
@@ -55,13 +57,15 @@ export default function RiderPage() {
     const canChange = hasRole(admin, 'admin');
     const lines = history.data ? changeLines(history.data.audit) : [];
     const nameOf = (riderId: string | null) => { const r = entry.riders.find(x => x.id === riderId); return r && r.id !== reg.id ? fullName(r) : null; };
+    // The page a link opens can come back to this rider.
+    const here = { back: { to: `/admin/registrations/${reg.id}${yearSearch}`, label: fullName(reg), state } };
     const windows = { reg, entry, onClose: close, onDone: done };
 
     return (
         <>
             {loaded.error && <ErrorBanner message={loaded.error} onAction={loaded.reload} />}
             <div className="rd-head">
-                <Link className="ad-link" to={back.to}><LuArrowLeft aria-hidden /> Back to {back.label}</Link>
+                <BackLink usual={usual} />
                 <div className="rd-name">
                     <Avatar name={fullName(reg)} />
                     <div>
@@ -84,7 +88,7 @@ export default function RiderPage() {
                 {riderFacts(data, yearSearch).map(({ title, fields }) => (
                     <section key={title} className="ov-panel">
                         <h2>{title}</h2>
-                        <dl>{fields.map(f => <div key={f.label}><dt>{f.label}</dt><dd>{f.to ? <Link className="ad-link" to={f.to}>{f.val}</Link> : f.href ? <a className="ad-link" href={f.href}>{f.val}</a> : f.val}</dd></div>)}</dl>
+                        <dl>{fields.map(f => <div key={f.label}><dt>{f.label}</dt><dd>{f.to ? <Link className="ad-link" to={f.to} state={here}>{f.val}</Link> : f.href ? <a className="ad-link" href={f.href}>{f.val}</a> : f.val}</dd></div>)}</dl>
                     </section>
                 ))}
                 {others && (
@@ -104,6 +108,18 @@ export default function RiderPage() {
             </div>
 
             <div className="rd-facts rd-past">
+                <section className="ov-panel">
+                    <h2>{others ? `Payments of the ${entry.type === 'individual' ? 'entry' : entry.type}` : 'Payments'}</h2>
+                    {data.payments.length === 0 && <p className="ov-none">None yet.</p>}
+                    <ul>
+                        {data.payments.map(p => (
+                            <li key={p.id}>
+                                <p className="rd-pay"><Link className="ad-link" to={searchLink('payments', p.mpesaReceiptNumber || p.id, year)} state={here}>{kes(p.amountKes)}</Link><StatusPill status={p.state ?? 'PENDING'} /></p>
+                                <small>{[p.paidFor === 'bike' && 'Hire bike', nameOf(p.riderId) && `For ${nameOf(p.riderId)}`, p.mpesaReceiptNumber, dayTime(p.createdAt)].filter(Boolean).join(', ')}</small>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
                 <section className="ov-panel">
                     <h2>Changes</h2>
                     {history.error ? <ErrorBanner message={history.error} onAction={history.reload} /> : lines.length === 0 && <p className="ov-none">{history.data ? 'None yet.' : 'Loading…'}</p>}

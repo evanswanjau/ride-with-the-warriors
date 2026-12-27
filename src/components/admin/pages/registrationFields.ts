@@ -1,6 +1,6 @@
 import type { AdminRegistration, EntryRider, RiderDetail } from '../../../adminTypes';
 import { circuitTitle } from '../circuits';
-import { cap, formatDay, kes, statusWord } from '../ui/format';
+import { cap, formatDay, kes } from '../ui/format';
 
 /** The captain or parent carries the entry's price; the others show why theirs is empty. */
 export function amountOf(r: AdminRegistration): string {
@@ -33,9 +33,8 @@ function checkInWords(c: RiderDetail['checkIn']): string {
 }
 
 /** What a rider's page shows: the ride, how to reach them, their service. Things handled on another page link there. */
-export function riderFacts({ registration: r, payment, bikeHire, checkIn }: RiderDetail, yearSearch: string): { title: string; fields: Fact[] }[] {
+export function riderFacts({ registration: r, bikeHire, checkIn }: RiderDetail, yearSearch: string): { title: string; fields: Fact[] }[] {
     const page = (path: string, search: string) => `/admin/${path}${yearSearch}${yearSearch ? '&' : '?'}search=${encodeURIComponent(search)}`;
-    const receipt = payment?.mpesaReceiptNumber;
     return [
         { title: 'Ride', fields: [
             { label: 'Circuit', val: cap(circuitTitle(r.circuitId)) },
@@ -45,7 +44,6 @@ export function riderFacts({ registration: r, payment, bikeHire, checkIn }: Ride
             r.bibNumber ? { label: 'Bib', val: r.bibNumber, to: page('bibs', r.bibNumber) } : { label: 'Bib', val: 'Not given yet' },
             ...(r.bibNumber ? [{ label: 'Check-in', val: checkInWords(checkIn), to: page('checkin', r.bibNumber) }] : []),
             ...(bikeHire ? [{ label: 'Hire bike', val: BIKE[bikeHire.status] ?? cap(bikeHire.status), to: page('bike-hires', r.id) }] : []),
-            ...(payment ? [{ label: 'Payment', val: `${kes(payment.amountKes)}, ${receipt ?? statusWord(payment.state ?? 'PENDING').toLowerCase()}`, to: receipt ? page('payments', receipt) : undefined }] : []),
             { label: 'Reference', val: r.id },
         ] },
         { title: 'Contact', fields: [
