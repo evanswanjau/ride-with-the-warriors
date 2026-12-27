@@ -89,7 +89,7 @@ export default function BibsPage() {
 
             <div className="ad-panel">
                 <FilterBar>
-                    <SearchFilter value={filter.search} onChange={v => change({ search: v })} placeholder="Name, team or ID…" style={{ flex: 1 }} />
+                    <SearchFilter value={filter.search} onChange={v => change({ search: v })} placeholder="Name, team or ID…" />
                     <SelectFilter label="Circuit" value={filter.circuitId} onChange={v => change({ circuitId: v, category: '' })}
                         options={[['', 'All Circuits'], ...circuitOptions]} />
                     <SelectFilter label="Category" value={filter.category} onChange={v => change({ category: v })} options={[['', 'All Categories'], ...categoryOptions]} />

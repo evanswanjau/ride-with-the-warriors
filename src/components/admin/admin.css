@@ -3,7 +3,12 @@
  * docs/redesign-2027/mockups/admin27.mjs). One text font, thin lines, no decoration.
  * Colours come only from the --ad-* variables below, so light and dark stay in step.
  */
+/* Inter, self-hosted latin subset (SIL Open Font License, assets/fonts/OFL-inter.txt). Admin only. */
+@font-face { font-family: 'Inter'; font-weight: 400; font-display: swap; src: url('../../assets/fonts/inter-400.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 600; font-display: swap; src: url('../../assets/fonts/inter-600.woff2') format('woff2'); }
+
 .ad-root, .al-root {
+    --font-sans: 'Inter', system-ui, sans-serif;
     --ad-bg: #f6f7f4;
     --ad-surface: #ffffff;
     --ad-raised: #f0f3ec;
@@ -59,14 +64,17 @@
 
 /* ── Shell ──────────────────────────────────────────────────────────── */
 .ad-root { min-height: 100vh; display: grid; grid-template-columns: 220px minmax(0, 1fr); }
-.ad-side { background: var(--ad-surface); border-right: 1px solid var(--ad-border); position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 18px 12px; }
-.ad-brand { display: flex; align-items: center; gap: 12px; padding: 0 8px 16px; font-weight: 600; line-height: 1.2; }
+.ad-side { background: var(--ad-surface); border-right: 1px solid var(--ad-border); position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 14px 12px; }
+.ad-brand { display: flex; align-items: center; gap: 12px; padding: 0 8px 12px; font-weight: 600; line-height: 1.25; }
 .ad-brand img { width: 38px; height: 38px; padding: 4px; border-radius: 50%; background: #10281a; object-fit: contain; flex: none; }
-.ad-sidebar { display: grid; gap: 2px; }
-.ad-nav-btn { display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 0 12px; border-radius: 8px; color: var(--ad-t2); font-size: 16px; text-decoration: none; }
+.ad-nav-group { display: grid; gap: 1px; }
+.ad-nav-group + .ad-nav-group { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--ad-border); }
+.ad-nav-title { padding: 2px 12px; font-size: 13px; color: var(--ad-t3); }
+.ad-nav-btn { display: flex; align-items: center; gap: 12px; min-height: 35px; padding: 0 12px; border-radius: 8px; color: var(--ad-t1); font-size: 15px; text-decoration: none; }
 .ad-nav-btn:hover { background: var(--ad-raised); }
 .ad-nav-btn.active { background: var(--ad-soft); color: var(--ad-pl); font-weight: 600; }
-.ad-nav-icon { font-size: 20px; flex: none; }
+.ad-nav-icon { font-size: 19px; flex: none; color: var(--ad-t3); }
+.ad-nav-btn.active .ad-nav-icon { color: inherit; }
 .ad-side-actions { display: none; }
 
 .ad-header { position: sticky; top: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 0 28px; background: var(--ad-surface); border-bottom: 1px solid var(--ad-border); }
@@ -255,7 +263,11 @@ textarea.ad-input { padding: 10px 12px; line-height: 1.5; }
     .ad-side { display: none; position: fixed; inset: 60px 0 0; z-index: 150; height: auto; padding: 12px 16px 24px; border: 0; }
     .ad-side.open { display: block; }
     .ad-side .ad-brand { display: none; }
-    .ad-nav-btn { min-height: 48px; font-size: 17px; }
+    /* Two columns, so the whole menu fits one phone screen. */
+    .ad-nav-group { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 4px; }
+    .ad-nav-title { grid-column: 1 / -1; }
+    .ad-nav-btn { min-height: 48px; padding: 0 8px; font-size: 16px; gap: 10px; }
+    .ad-nav-title { padding: 2px 8px; }
     .ad-side-actions { display: flex; gap: 10px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--ad-border); }
     .ad-header { min-height: 60px; padding: 0 16px; background: #10281a; border-color: #10281a; }
     .ad-header .ad-hbtn, .ad-header .ad-hbtn:hover:not(:disabled), .ad-header .ad-year-select { background: #10281a; border-color: #8a9a7c; color: #ffffff; }

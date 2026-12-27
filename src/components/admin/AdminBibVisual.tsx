@@ -62,7 +62,7 @@ const AdminBibVisual: React.FC<AdminBibVisualProps> = ({ registrations }) => {
                 }
                 .ad-bib-num {
                     font-family: var(--font-sans);
-                    font-size: 107px;
+                    font-size: 100px;
                     font-weight: 600;
                     line-height: 0.85;
                     margin: 0;
@@ -125,7 +125,7 @@ const AdminBibVisual: React.FC<AdminBibVisualProps> = ({ registrations }) => {
 
                     {/* Main Content */}
                     <div className="ad-bib-main">
-                        <div className="ad-bib-num" style={{ fontSize: `${Math.min(107, Math.max(40, Math.floor(430 / reg.id.length)))}px` }}>{reg.id}</div>
+                        <div className="ad-bib-num" style={{ fontSize: `${Math.min(100, Math.max(40, Math.floor(400 / reg.id.length)))}px` }}>{reg.id}</div>
                     </div>
 
                     {/* Bottom Band / Footer */}
