@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import type { AdminUser } from '../../types';
-import { PiMoonFill, PiSignOutFill, PiSunFill } from 'react-icons/pi';
+import { LuMoon, LuLogOut, LuSun } from 'react-icons/lu';
 import logo from '../../assets/logos/web/logo_white.webp';
 import { useAdminYear } from './hooks/useAdminYear';
 import { NAV_GROUPS } from './nav';
@@ -66,8 +66,8 @@ export default function AdminLayout({ admin, onLogout }: AdminLayoutProps) {
                     <div className="ad-side-foot">
                         <Avatar name={admin?.name} />
                         <span>{admin?.name}</span>
-                        <button aria-label={dark ? 'Light theme' : 'Dark theme'} title={dark ? 'Light theme' : 'Dark theme'} onClick={() => setDark(!dark)}>{dark ? <PiSunFill /> : <PiMoonFill />}</button>
-                        <button aria-label="Sign out" title="Sign out" onClick={onLogout}><PiSignOutFill /></button>
+                        <button aria-label={dark ? 'Light theme' : 'Dark theme'} title={dark ? 'Light theme' : 'Dark theme'} onClick={() => setDark(!dark)}>{dark ? <LuSun /> : <LuMoon />}</button>
+                        <button aria-label="Sign out" title="Sign out" onClick={onLogout}><LuLogOut /></button>
                     </div>
                 </div>
             </aside>

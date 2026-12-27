@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { IconType } from 'react-icons';
-import { PiScalesFill, PiCaretRight, PiWalletFill, PiHourglassMediumFill, PiHandHeartFill, PiMagnifyingGlass, PiTicketFill, PiXCircleFill } from 'react-icons/pi';
+import { LuScale, LuChevronRight, LuWallet, LuHourglass, LuHeartHandshake, LuSearch, LuTicket, LuCircleX } from 'react-icons/lu';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import riders from '../../../assets/admin-riders.webp';
 import type { AdminEvent, DashboardData, LatestItem, ProblemKind } from '../../../adminTypes';
@@ -23,9 +23,9 @@ const LATEST_MORE = 10;
 const ITEMS_PER_ROW = 3;
 const HOUR_MS = 3_600_000;
 const PROBLEMS: Record<ProblemKind, { title: string; what: string; Icon: IconType }> = {
-    FLAGGED: { title: 'Money does not match', what: 'Wrong amount, or a different phone', Icon: PiScalesFill },
-    FAILED: { title: 'Did not go through', what: 'They tried to pay and no money came in', Icon: PiXCircleFill },
-    EXPIRED: { title: 'No answer from M-Pesa', what: 'The prompt was sent and nothing came back', Icon: PiHourglassMediumFill },
+    FLAGGED: { title: 'Money does not match', what: 'Wrong amount, or a different phone', Icon: LuScale },
+    FAILED: { title: 'Did not go through', what: 'They tried to pay and no money came in', Icon: LuCircleX },
+    EXPIRED: { title: 'No answer from M-Pesa', what: 'The prompt was sent and nothing came back', Icon: LuHourglass },
 };
 const PAID_FOR: Record<string, string> = { RAFFLE: 'raffle tickets', BIKE_HIRE: 'bike hire' };
 
@@ -38,7 +38,7 @@ function FindRider({ to }: { to: LinkTo }) {
     const submit = (e: FormEvent) => { e.preventDefault(); navigate(to('registrations', search.trim() ? { search: search.trim() } : {})); };
     return (
         <form className="ov-find" role="search" onSubmit={submit}>
-            <PiMagnifyingGlass aria-hidden />
+            <LuSearch aria-hidden />
             <input className="ad-input" type="search" aria-label="Find a rider" placeholder="Find a rider by name or phone" value={search} onChange={e => setSearch(e.target.value)} />
         </form>
     );
@@ -128,7 +128,7 @@ function Problems({ d, to }: { d: DashboardData; to: LinkTo }) {
             <ul>
                 {groups.map(g => {
                     const { title, what, Icon } = PROBLEMS[g.kind];
-                    return <li key={g.kind}><Link to={to('payments', { problem: g.kind })}><span className="ov-tile" aria-hidden><Icon /></span><span><b>{title}</b><small>{what}</small></span><strong>{g.count}</strong><PiCaretRight aria-hidden /></Link></li>;
+                    return <li key={g.kind}><Link to={to('payments', { problem: g.kind })}><span className="ov-tile" aria-hidden><Icon /></span><span><b>{title}</b><small>{what}</small></span><strong>{g.count}</strong><LuChevronRight aria-hidden /></Link></li>;
                 })}
             </ul>
         </section>
@@ -175,7 +175,7 @@ function Latest({ first, year, to }: { first: LatestItem[]; year: number | undef
                     const name = item.name ? cap(item.name) : 'Someone';
                     return (
                         <li key={`${item.kind}${item.registrationId}${item.at}${item.name}`}>
-                            {item.kind === 'ENTRY' ? <Avatar name={item.name} /> : <span className="ad-avatar" aria-hidden>{item.purpose === 'RAFFLE' ? <PiTicketFill /> : item.purpose === 'DONATION' ? <PiHandHeartFill /> : <PiWalletFill />}</span>}
+                            {item.kind === 'ENTRY' ? <Avatar name={item.name} /> : <span className="ad-avatar" aria-hidden>{item.purpose === 'RAFFLE' ? <LuTicket /> : item.purpose === 'DONATION' ? <LuHeartHandshake /> : <LuWallet />}</span>}
                             <time dateTime={item.at}>{timeOrDay(item.at)}</time>
                             {item.registrationId ? <Link to={to(`registrations/${item.registrationId}`)}>{name}</Link> : <b>{name}</b>}
                             <span>{happened(item)}</span>

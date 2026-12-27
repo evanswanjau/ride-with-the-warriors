@@ -1,9 +1,9 @@
 import type { IconType } from 'react-icons';
 import {
-    PiBicycleFill, PiCalendarCheckFill, PiChartBarFill, PiChatCircleDotsFill, PiHandHeartFill,
-    PiHouseFill, PiIdentificationBadgeFill, PiPaperPlaneTiltFill, PiQrCodeFill, PiShieldCheckFill,
-    PiTagFill, PiTicketFill, PiUserListFill, PiUsersThreeFill, PiWalletFill,
-} from 'react-icons/pi';
+    LuBike, LuCalendarDays, LuChartColumn, LuHeartHandshake, LuIdCard, LuLayoutDashboard,
+    LuMessageSquareText, LuScanLine, LuSend, LuShare2, LuShieldCheck, LuTag,
+    LuTicket, LuUsers, LuWallet,
+} from 'react-icons/lu';
 import type { AdminRole } from './roles';
 
 export interface NavItem {
@@ -25,41 +25,41 @@ export interface NavGroup {
 export const NAV_GROUPS: NavGroup[] = [
     {
         items: [
-            { path: '', label: 'Overview', icon: PiHouseFill },
-            { path: 'analytics', label: 'Analytics', icon: PiChartBarFill },
+            { path: '', label: 'Overview', icon: LuLayoutDashboard },
+            { path: 'analytics', label: 'Analytics', icon: LuChartColumn },
         ],
     },
     {
         title: 'Riders',
         items: [
-            { path: 'registrations', label: 'Registrations', icon: PiUserListFill },
-            { path: 'checkin', label: 'Check-in', icon: PiQrCodeFill },
-            { path: 'bibs', label: 'Bibs', icon: PiIdentificationBadgeFill },
-            { path: 'bike-hires', label: 'Bike Hires', icon: PiBicycleFill },
+            { path: 'registrations', label: 'Registrations', icon: LuUsers },
+            { path: 'checkin', label: 'Check-in', icon: LuScanLine },
+            { path: 'bibs', label: 'Bibs', icon: LuIdCard },
+            { path: 'bike-hires', label: 'Bike Hires', icon: LuBike },
         ],
     },
     {
         title: 'Money',
         items: [
-            { path: 'payments', label: 'Payments', icon: PiWalletFill },
-            { path: 'raffle', label: 'Raffle', icon: PiTicketFill },
-            { path: 'donations', label: 'Donations', icon: PiHandHeartFill },
+            { path: 'payments', label: 'Payments', icon: LuWallet },
+            { path: 'raffle', label: 'Raffle', icon: LuTicket },
+            { path: 'donations', label: 'Donations', icon: LuHeartHandshake },
         ],
     },
     {
         title: 'Outreach',
         items: [
-            { path: 'communications', label: 'Communications', icon: PiPaperPlaneTiltFill },
-            { path: 'referrals', label: 'Referrals', icon: PiUsersThreeFill },
-            { path: 'feedback', label: 'Feedback', icon: PiChatCircleDotsFill },
+            { path: 'communications', label: 'Communications', icon: LuSend },
+            { path: 'referrals', label: 'Referrals', icon: LuShare2 },
+            { path: 'feedback', label: 'Feedback', icon: LuMessageSquareText },
         ],
     },
     {
         title: 'Setup',
         items: [
-            { path: 'events', label: 'Events', icon: PiCalendarCheckFill },
-            { path: 'pricing', label: 'Pricing', icon: PiTagFill },
-            { path: 'admins', label: 'Admins', icon: PiShieldCheckFill, minRole: 'super_admin' },
+            { path: 'events', label: 'Events', icon: LuCalendarDays },
+            { path: 'pricing', label: 'Pricing', icon: LuTag },
+            { path: 'admins', label: 'Admins', icon: LuShieldCheck, minRole: 'super_admin' },
         ],
     },
 ];
