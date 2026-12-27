@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { IconType } from 'react-icons';
-import { PiArrowsLeftRight, PiCaretRight, PiCreditCard, PiDeviceMobileSlash, PiHandHeart, PiMagnifyingGlass, PiTicket, PiXCircle } from 'react-icons/pi';
+import { PiScalesFill, PiCaretRight, PiWalletFill, PiHourglassMediumFill, PiHandHeartFill, PiMagnifyingGlass, PiTicketFill, PiXCircleFill } from 'react-icons/pi';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import riders from '../../../assets/admin-riders.webp';
 import type { AdminEvent, DashboardData, LatestItem, ProblemKind } from '../../../adminTypes';
@@ -23,9 +23,9 @@ const LATEST_MORE = 10;
 const ITEMS_PER_ROW = 3;
 const HOUR_MS = 3_600_000;
 const PROBLEMS: Record<ProblemKind, { title: string; what: string; Icon: IconType }> = {
-    FLAGGED: { title: 'Money does not match', what: 'Wrong amount, or a different phone', Icon: PiArrowsLeftRight },
-    FAILED: { title: 'Did not go through', what: 'They tried to pay and no money came in', Icon: PiXCircle },
-    EXPIRED: { title: 'No answer from M-Pesa', what: 'The prompt was sent and nothing came back', Icon: PiDeviceMobileSlash },
+    FLAGGED: { title: 'Money does not match', what: 'Wrong amount, or a different phone', Icon: PiScalesFill },
+    FAILED: { title: 'Did not go through', what: 'They tried to pay and no money came in', Icon: PiXCircleFill },
+    EXPIRED: { title: 'No answer from M-Pesa', what: 'The prompt was sent and nothing came back', Icon: PiHourglassMediumFill },
 };
 const PAID_FOR: Record<string, string> = { RAFFLE: 'raffle tickets', BIKE_HIRE: 'bike hire' };
 
@@ -175,7 +175,7 @@ function Latest({ first, year, to }: { first: LatestItem[]; year: number | undef
                     const name = item.name ? cap(item.name) : 'Someone';
                     return (
                         <li key={`${item.kind}${item.registrationId}${item.at}${item.name}`}>
-                            {item.kind === 'ENTRY' ? <Avatar name={item.name} /> : <span className="ad-avatar" aria-hidden>{item.purpose === 'RAFFLE' ? <PiTicket /> : item.purpose === 'DONATION' ? <PiHandHeart /> : <PiCreditCard />}</span>}
+                            {item.kind === 'ENTRY' ? <Avatar name={item.name} /> : <span className="ad-avatar" aria-hidden>{item.purpose === 'RAFFLE' ? <PiTicketFill /> : item.purpose === 'DONATION' ? <PiHandHeartFill /> : <PiWalletFill />}</span>}
                             <time dateTime={item.at}>{timeOrDay(item.at)}</time>
                             {item.registrationId ? <Link to={to(`registrations/${item.registrationId}`)}>{name}</Link> : <b>{name}</b>}
                             <span>{happened(item)}</span>
