@@ -123,6 +123,11 @@
 .bh-acts .ui-btn { height: 36px; min-width: 124px; padding: 0 12px; }
 .mn-left b { font-weight: 600; color: var(--ad-t1); }
 
+/* Referrals: the money table with three numbers in it. */
+.mn-table .rf-contact { max-width: 230px; overflow: hidden; text-overflow: ellipsis; }
+.rf-name { cursor: inherit; }
+.rf-name:hover { text-decoration: none; }
+
 /* ── Communications: who, message, check and send ───────────────────── */
 .cm { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(330px, 1fr); gap: 20px; align-items: start; }
 .cm > .cm-step:first-child { grid-column: 1 / -1; }
@@ -303,6 +308,14 @@
     .mn-table .mn-mail, .mn-table .mn-acts:empty { display: none; }
     .mn-table .mn-acts .ui-icon { width: 44px; height: 44px; }
     .mn-table .mn-acts .ui-icons { margin: 0 -8px -4px 0; }
+    .rf-table .ad-tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .rf-table .mn-who { grid-area: 1 / 1 / 2 / 3; }
+    .rf-table .mn-status { grid-area: 1 / 3; }
+    .rf-table .mn-for { grid-area: 2 / 1 / 3 / 4; }
+    .rf-table .ad-tr .rf-contact { grid-area: 3 / 1 / 4 / 4; }
+    .rf-table .rf-contact:empty { display: none; }
+    .rf-table .rf-n::before { content: attr(data-label) ' '; font-size: 13px; color: var(--ad-t3); }
+    .rf-table .mn-acts { grid-area: 5 / 1 / 6 / 4; }
     .bh-acts { display: flex; margin-top: 4px; }
     .bh-acts .ui-btn { flex: 1; height: 48px; }
     .mn-table .bh-acts .ui-icons { margin-bottom: 0; }

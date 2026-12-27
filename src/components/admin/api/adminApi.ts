@@ -8,7 +8,7 @@
 import type { AdminUser, PricingCategory } from '../../../types';
 import type {
     AdminAccount, AdminBikeHire, BikeHireList, AdminInviteRow, AdminEvent, AdminFeedbackEntry, AdminRaffleTicket, AdminReferral, DonationList, PaymentList, RaffleList,
-    AdminRegistration, BulkMessage, CheckInItem, LatestItem, CheckInMarks, CheckInRider, RegistrationHistory, RegistrationList, OptionCounts, RiderDetail, RiderDetailsEdit, EventChanges, EventWindow, MessagePreview, ReachNumbers, SendResult, DashboardData, Pagination, ReferralsStats, SmsBalance, SummaryStats,
+    AdminRegistration, BulkMessage, CheckInItem, LatestItem, CheckInMarks, CheckInRider, RegistrationHistory, RegistrationList, OptionCounts, RiderDetail, RiderDetailsEdit, EventChanges, EventWindow, MessagePreview, ReachNumbers, SendResult, DashboardData, ReferralList, SmsBalance, SummaryStats,
 } from '../../../adminTypes';
 import { requestBlob, requestJson, send, type Query } from './http';
 import type { AdminRole } from '../roles';
@@ -102,11 +102,12 @@ export const adminApi = {
     },
 
     referrals: {
-        list: (query: Query) =>
-            requestJson<{ referrals: AdminReferral[]; pagination: Pagination; stats: ReferralsStats }>('/admin/referrals', { query }),
+        list: (query: Query) => requestJson<ReferralList>('/admin/referrals', { query }),
         create: (referral: NewReferral) => requestJson<{ referral: AdminReferral }>('/admin/referrals', { method: 'POST', body: referral }),
-        deactivate: (id: string) => requestJson<{ ok: boolean }>(`/admin/referrals/${encodeURIComponent(id)}`, { method: 'DELETE' }),
-        exportCsv: (year: Year) => requestBlob('/admin/referrals/export', { query: { year } }),
+        update: (id: string, change: Partial<Omit<NewReferral, 'code'>> & { isActive?: boolean }) =>
+            requestJson<{ referral: AdminReferral }>(`/admin/referrals/${encodeURIComponent(id)}`, { method: 'PATCH', body: change }),
+        /** The list's codes, then the tickets bought with them. */
+        exportCsv: (query: Query) => requestBlob('/admin/referrals/export', { query }),
     },
 
     bikeHires: {

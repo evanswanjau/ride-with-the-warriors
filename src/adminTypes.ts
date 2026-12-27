@@ -150,9 +150,10 @@ export interface AdminReferral {
     influencerEmail?: string | null;
     influencerPhone?: string | null;
     isActive: boolean;
-    clicks?: number;
-    totalTickets?: number;
-    paidTickets?: number;
+    /** Over every year; the tickets are the chosen year's. */
+    clicks: number;
+    totalTickets: number;
+    paidTickets: number;
 }
 
 export interface Pagination {
@@ -202,11 +203,13 @@ export interface SummaryStats {
     };
 }
 
-export interface ReferralsStats {
-    activeReferrals?: number;
-    totalClicks?: number;
-    totalPaidReferred?: number;
-    totalReferrals?: number;
+export interface ReferralList {
+    referrals: AdminReferral[];
+    pagination: Pagination;
+    /** Codes per tab. */
+    counts: { active: number; inactive: number };
+    /** The filtered list, all pages. */
+    totals: { clicks: number; tickets: number; paid: number };
 }
 
 
