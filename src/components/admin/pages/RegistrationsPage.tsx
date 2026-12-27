@@ -9,6 +9,7 @@ import { useLoad } from '../hooks/useLoad';
 import { useUrlFilters } from '../hooks/useUrlFilters';
 import { hasRole } from '../roles';
 import Avatar from '../ui/Avatar';
+import BackLink from '../ui/BackLink';
 import { Button, ButtonLink, IconButton, IconLink } from '../ui/Button';
 import { ErrorBanner, TableMessage } from '../ui/Feedback';
 import { circuitShort, dayTime, kes } from '../ui/format';
@@ -35,7 +36,8 @@ export default function RegistrationsPage() {
     const navigate = useNavigate();
     const url = useUrlFilters();
     // The rider's page takes this along, so going back lands on the same list.
-    const state = { from: useLocation().search };
+    const here = useLocation();
+    const state = { from: here.search, back: { to: `/admin/registrations${here.search}`, label: 'registrations', state: here.state } };
     const [acting, setActing] = useState<{ kind: 'edit' | 'cancel'; reg: AdminRegistration } | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const [exportError, setExportError] = useState<string | null>(null);
@@ -77,9 +79,10 @@ export default function RegistrationsPage() {
         <>
             {list.error && <ErrorBanner message={list.error} onAction={list.reload} />}
             {exportError && <ErrorBanner message={exportError} actionLabel="Close" onAction={() => setExportError(null)} />}
+            <BackLink />
             <PageHeader title="Registrations" actions={(
                 <div className="rg-head-acts">
-                    {hasRole(admin, 'super_admin') && !!totals?.riders && <ButtonLink to={messageLink(state.from)} state={{ back: { to: `/admin/registrations${state.from}`, label: 'registrations' } }}><LuSend aria-hidden /> Message these riders</ButtonLink>}
+                    {hasRole(admin, 'super_admin') && !!totals?.riders && <ButtonLink to={messageLink(state.from)} state={state}><LuSend aria-hidden /> Message these riders</ButtonLink>}
                     <Button onClick={handleExport} disabled={exporting} title="Downloads the riders in the list below"><LuDownload aria-hidden /> Export</Button>
                 </div>
             )} />
