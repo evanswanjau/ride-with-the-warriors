@@ -4,17 +4,15 @@ import type { AdminRaffleTicket } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
 import { saveFile } from '../api/download';
 import { errorMessage } from '../api/http';
-import { useDashboard } from '../hooks/useDashboard';
 import { useDebounced } from '../hooks/useDebounced';
 import { useLoad } from '../hooks/useLoad';
 import DetailDrawer from '../ui/DetailDrawer';
 import { EmptyState, ErrorBanner, LoadingOverlay, TableHead } from '../ui/Feedback';
 import { FilterBar, FilterGroup, SearchFilter, SelectFilter } from '../ui/Filters';
-import KpiGrid from '../ui/KpiGrid';
 import PageHeader from '../ui/PageHeader';
 import Pagination from '../ui/Pagination';
 import { StatusSelect } from '../ui/StatusPill';
-import { cap, formatDate, kes, rowNumber } from '../ui/format';
+import { cap, formatDate, rowNumber } from '../ui/format';
 import { useAdminShell } from '../useAdminShell';
 import { raffleTicketFields } from './registrationFields';
 import { useRaffleTicketPdf } from './useRaffleTicketPdf';
@@ -29,14 +27,12 @@ export default function RafflePage() {
     const [selected, setSelected] = useState<AdminRaffleTicket | null>(null);
     const [actionError, setActionError] = useState<string | null>(null);
     const search = useDebounced(filter.search);
-    const dashboard = useDashboard(year);
     const pdf = useRaffleTicketPdf(year);
 
     const query = { year, page, limit: LIMIT, status: filter.status, search, referralCode: filter.referralCode };
     const list = useLoad(() => adminApi.raffle.list(query), JSON.stringify(query), 'Failed to load raffle');
     const tickets = list.data?.tickets ?? [];
     const pagination = list.data?.pagination;
-    const t = dashboard.totals;
 
     const change = (patch: Partial<typeof filter>) => { setFilter(f => ({ ...f, ...patch })); setPage(1); };
 
@@ -44,7 +40,6 @@ export default function RafflePage() {
         try {
             await action();
             list.reload();
-            dashboard.reload();
         } catch (e) {
             setActionError(errorMessage(e, failure));
         }
@@ -58,11 +53,11 @@ export default function RafflePage() {
         }
     };
 
-    const error = actionError ?? list.error ?? dashboard.error;
+    const error = actionError ?? list.error;
 
     return (
         <>
-            {error && <ErrorBanner message={error} onAction={() => { setActionError(null); list.reload(); dashboard.reload(); }} />}
+            {error && <ErrorBanner message={error} onAction={() => { setActionError(null); list.reload(); }} />}
             <PageHeader
                
                 title="Raffle Tickets"
@@ -75,13 +70,6 @@ export default function RafflePage() {
                     </div>
                 }
             />
-
-            <KpiGrid items={[
-                { label: 'Total Tickets', val: t.raffleTotal },
-                { label: 'Paid Tickets', val: t.rafflePaid },
-                { label: 'Unpaid Tickets', val: t.raffleUnpaid },
-                { label: 'Raffle Revenue', val: kes(t.raffleRevenue) },
-            ]} />
 
             <div className="ad-panel">
                 <FilterBar>

@@ -9,7 +9,6 @@ import { useDebounced } from '../hooks/useDebounced';
 import { useLoad } from '../hooks/useLoad';
 import { ErrorBanner, LoadingOverlay, TableHead, TableMessage } from '../ui/Feedback';
 import { FilterBar, FilterGroup, SearchFilter, SelectFilter } from '../ui/Filters';
-import KpiGrid from '../ui/KpiGrid';
 import PageHeader from '../ui/PageHeader';
 import Pagination from '../ui/Pagination';
 import { StatusPill } from '../ui/StatusPill';
@@ -46,11 +45,9 @@ export default function PaymentsPage() {
 
     const query = { year, status: filter.status, search, dateFrom: filter.dateFrom, dateTo: filter.dateTo };
     const list = useLoad(() => adminApi.payments.list({ ...query, page, limit: LIMIT }), JSON.stringify({ ...query, page }), 'Failed to load payments');
-    const stats = useLoad(() => adminApi.payments.stats(year), `stats|${year ?? ''}`, 'Failed to load payments');
     const payments = list.data?.payments ?? [];
     const shown = payments.filter(p => matchesType(p, type));
     const pagination = list.data?.pagination;
-    const s = stats.data?.summary;
 
     const change = (patch: Partial<typeof filter>) => { setFilter(f => ({ ...f, ...patch })); setPage(1); };
 
@@ -66,24 +63,16 @@ export default function PaymentsPage() {
         }
     };
 
-    const error = actionError ?? list.error ?? stats.error;
+    const error = actionError ?? list.error;
 
     return (
         <>
-            {error && <ErrorBanner message={error} onAction={() => { setActionError(null); list.reload(); stats.reload(); }} />}
+            {error && <ErrorBanner message={error} onAction={() => { setActionError(null); list.reload(); }} />}
             <PageHeader
                
                 title="Payments"
                 actions={<button className="ad-btn ad-btn-primary" onClick={handleExport}><AiOutlineTable /> Export CSV</button>}
             />
-            {s && (
-                <KpiGrid items={[
-                    { label: 'Total', val: s.total },
-                    { label: 'Paid', val: s.paid },
-                    { label: 'Failed', val: s.failed, cls: s.failed ? 'red' : undefined },
-                    { label: 'Revenue', val: kes(Number(s.revenue || 0)) },
-                ]} />
-            )}
             <div className="ad-panel">
                 <FilterBar>
                     <SearchFilter value={filter.search} onChange={v => change({ search: v })} placeholder="Transaction code or phone…" />

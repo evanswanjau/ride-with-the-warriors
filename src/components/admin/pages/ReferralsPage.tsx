@@ -8,7 +8,6 @@ import { useDebounced } from '../hooks/useDebounced';
 import { useLoad } from '../hooks/useLoad';
 import { ErrorBanner, LoadingOverlay, TableHead, TableMessage } from '../ui/Feedback';
 import { FilterBar, SearchFilter, SelectFilter } from '../ui/Filters';
-import KpiGrid from '../ui/KpiGrid';
 import PageHeader from '../ui/PageHeader';
 import { rowNumber } from '../ui/format';
 import ReferralModal from './ReferralModal';
@@ -27,7 +26,6 @@ export default function ReferralsPage() {
     const query = { year, page: 1, limit: LIMIT, status: filter.status, search };
     const list = useLoad(() => adminApi.referrals.list(query), JSON.stringify(query), 'Failed to load referrals');
     const referrals = list.data?.referrals ?? [];
-    const stats = list.data?.stats;
 
     const handleDeactivate = async (id: string) => {
         if (!window.confirm('Deactivate this referral code?')) return;
@@ -64,13 +62,6 @@ export default function ReferralsPage() {
                     <button className="ad-btn ad-btn-ghost" onClick={handleExport}>Export CSV</button>
                 </div>
             } />
-
-            <KpiGrid items={[
-                { label: 'Total Codes', val: stats?.totalReferrals || 0 },
-                { label: 'Active Codes', val: stats?.activeReferrals || 0 },
-                { label: 'Total Clicks', val: stats?.totalClicks || 0 },
-                { label: 'Conversions', val: stats?.totalPaidReferred || 0 },
-            ]} />
 
             <div className="ad-panel">
                 <FilterBar>

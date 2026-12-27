@@ -7,8 +7,7 @@ import { useAdminShell } from '../useAdminShell';
 import { AiOutlineReload } from 'react-icons/ai';
 import { FilterBar, SearchFilter, SelectFilter } from '../ui/Filters';
 import { EmptyState, ErrorBanner, LoadingOverlay, TableHead } from '../ui/Feedback';
-import { kes, statusLabel } from '../ui/format';
-import KpiGrid from '../ui/KpiGrid';
+import { statusLabel } from '../ui/format';
 import PageHeader from '../ui/PageHeader';
 import Pagination from '../ui/Pagination';
 import { StatusSelect } from '../ui/StatusPill';
@@ -26,7 +25,6 @@ const BikeHiresPage = () => {
     const [hiresPage, setHiresPage] = useState(1);
     const HIRES_LIMIT = 10;
     const hires = (list.data ?? []).map(h => (changed[h.id] ? { ...h, status: changed[h.id] } : h));
-    const count = (status: BikeHire['status']) => hires.filter(h => h.status === status).length;
     const loading = list.loading;
     const error = actionError ?? list.error;
 
@@ -60,15 +58,6 @@ const BikeHiresPage = () => {
             <PageHeader title="Bike Hires" actions={
                 <button className="ad-btn" onClick={fetchHires} disabled={loading}><AiOutlineReload className={loading ? 'ad-spinning' : undefined} /> Refresh</button>
             } />
-
-            <KpiGrid items={[
-                { label: 'Total requests', val: hires.length },
-                { label: 'Pending payment', val: count('PENDING') },
-                { label: 'Paid and ready', val: count('PAID') },
-                { label: 'Out for use', val: count('COLLECTED') },
-                { label: 'Returned', val: count('RETURNED') },
-                { label: 'Revenue', val: kes(hires.filter(h => h.status !== 'PENDING' && STATUSES.includes(h.status)).reduce((sum, h) => sum + (h.amount || 0), 0)) },
-            ]} />
 
             <div className="ad-panel">
                 <FilterBar>

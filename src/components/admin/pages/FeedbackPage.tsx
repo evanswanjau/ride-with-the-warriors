@@ -7,7 +7,6 @@ import type { AdminFeedbackEntry as FeedbackEntry } from '../../../adminTypes';
 import { AiOutlineClose, AiOutlineEye, AiOutlineReload } from 'react-icons/ai';
 import { FilterBar, SearchFilter, SelectFilter } from '../ui/Filters';
 import { EmptyState, ErrorBanner, TableHead } from '../ui/Feedback';
-import KpiGrid from '../ui/KpiGrid';
 import PageHeader from '../ui/PageHeader';
 import Pagination from '../ui/Pagination';
 
@@ -29,7 +28,6 @@ const FeedbackPage = () => {
     const { year } = useAdminShell();
     const feedback = useLoad(() => adminApi.feedback(year), String(year ?? ''), 'Failed to load feedback');
     const entries: FeedbackEntry[] = feedback.data?.entries ?? [];
-    const averageRating = feedback.data?.averageRating ?? 0;
     const { loading, error, reload: fetchFeedback } = feedback;
     const [searchTerm, setSearchTerm] = useState('');
     const [roleFilter, setRoleFilter] = useState('');
@@ -51,26 +49,12 @@ const FeedbackPage = () => {
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
     const pageEntries = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-    const roleCounts = entries.reduce<Record<string, number>>((acc, e) => {
-        acc[e.role] = (acc[e.role] || 0) + 1;
-        return acc;
-    }, {});
-
     return (
         <>
             {error && <ErrorBanner message={error} onAction={fetchFeedback} />}
             <PageHeader title="Event Feedback" actions={
                 <button className="ad-btn" onClick={fetchFeedback} disabled={loading}><AiOutlineReload className={loading ? 'ad-spinning' : undefined} /> Refresh</button>
             } />
-
-            <KpiGrid items={[
-                { label: 'Responses', val: entries.length },
-                { label: 'Average rating', val: entries.length ? `${averageRating} / 5` : '—' },
-                { label: 'Cyclists', val: roleCounts.CYCLIST || 0 },
-                { label: 'Attendees', val: roleCounts.ATTENDEE || 0 },
-                { label: 'Sponsors', val: roleCounts.SPONSOR || 0 },
-                { label: 'Organisers', val: roleCounts.ORGANISER || 0 },
-            ]} />
 
             <div className="ad-panel">
                 <FilterBar>

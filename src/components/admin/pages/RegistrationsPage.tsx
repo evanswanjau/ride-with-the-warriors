@@ -11,7 +11,6 @@ import { useLoad } from '../hooks/useLoad';
 import DetailDrawer from '../ui/DetailDrawer';
 import { ErrorBanner, LoadingOverlay, TableHead, TableMessage } from '../ui/Feedback';
 import { FilterBar, SearchFilter, SelectFilter } from '../ui/Filters';
-import KpiGrid from '../ui/KpiGrid';
 import PageHeader from '../ui/PageHeader';
 import Pagination from '../ui/Pagination';
 import { StatusSelect } from '../ui/StatusPill';
@@ -40,7 +39,6 @@ export default function RegistrationsPage() {
 
     const query = { year, page, limit: LIMIT, circuitId: filter.circuitId, status: filter.status, isMilitary: filter.isMilitary, search };
     const list = useLoad(() => adminApi.registrations.list(query), JSON.stringify(query), 'Failed to load registrations');
-    const stats = useLoad(() => adminApi.registrations.stats(year), `stats|${year ?? ''}`, 'Failed to load registrations');
     const rows = list.data?.registrations ?? [];
     const pagination = list.data?.pagination;
 
@@ -50,7 +48,6 @@ export default function RegistrationsPage() {
         try {
             await action();
             list.reload();
-            stats.reload();
         } catch (e) {
             setActionError(errorMessage(e, failure));
         }
@@ -71,26 +68,16 @@ export default function RegistrationsPage() {
 
     // The open drawer shows the row as last loaded, so an edit shows at once.
     const shown = selected ? rows.find(r => r.id === selected.id) ?? selected : null;
-    const error = actionError ?? list.error ?? stats.error;
-    const s = stats.data?.summary;
+    const error = actionError ?? list.error;
 
     return (
         <>
-            {error && <ErrorBanner message={error} onAction={() => { setActionError(null); list.reload(); stats.reload(); }} />}
+            {error && <ErrorBanner message={error} onAction={() => { setActionError(null); list.reload(); }} />}
             <PageHeader
                
                 title="Registrations"
                 actions={<button className="ad-btn ad-btn-primary" onClick={handleExport}><AiOutlineTable /> Export CSV</button>}
             />
-
-            {s && (
-                <KpiGrid items={[
-                    { label: 'Total', val: s.total },
-                    { label: 'Paid', val: s.paid },
-                    { label: 'Unpaid', val: s.unpaid },
-                    { label: 'Revenue', val: kes(Number(s.revenue || 0)) },
-                ]} />
-            )}
 
             <div className="ad-panel">
                 <FilterBar>
@@ -147,7 +134,7 @@ export default function RegistrationsPage() {
 
             {shown && (
                 <DetailDrawer title="Registration Detail" fields={registrationFields(shown)} onClose={() => setSelected(null)}>
-                    {canChange && <RegistrationActions key={shown.id} reg={shown} onChanged={() => { list.reload(); stats.reload(); }} />}
+                    {canChange && <RegistrationActions key={shown.id} reg={shown} onChanged={list.reload} />}
                 </DetailDrawer>
             )}
         </>
