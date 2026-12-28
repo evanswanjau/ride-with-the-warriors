@@ -1,5 +1,5 @@
 /**
- * The route line (guide section 5): ink underneath, yellow on top, one path, round ends.
+ * The route line (guide section 5): ink underneath, the lighter logo green on top, one path, round ends.
  * Drawn in SVG user units so it scales with its viewBox. The rider dot moves with SVG
  * <animateMotion>, which CSS cannot stop, so under reduce-motion the dot sits still,
  * 8% along the route (placed with offset-path, which inside an SVG uses its user units).
@@ -23,13 +23,13 @@ export function RouteLine({ d, viewBox, inkWidth = 13, roadWidth = 7, draw, dot,
         <svg viewBox={viewBox} className={className} aria-hidden="true" focusable="false">
             <path d={d} fill="none" stroke="var(--color-ink)" strokeWidth={inkWidth} strokeLinecap="round" />
             <path
-                d={d} fill="none" stroke="var(--color-road)" strokeWidth={roadWidth} strokeLinecap="round"
+                d={d} fill="none" stroke="var(--color-logo-light)" strokeWidth={roadWidth} strokeLinecap="round"
                 className={draw ? 'k-route-draw' : undefined} pathLength={draw ? 1000 : undefined}
             />
             {children}
             {dot && (
                 <circle
-                    className="k-route-dot" r="9" fill="var(--color-ink)" stroke="var(--color-road)" strokeWidth="4"
+                    className="k-route-dot" r="9" fill="var(--color-ink)" stroke="var(--color-logo-light)" strokeWidth="4"
                     style={reduced ? { offsetPath: `path('${d}')`, offsetDistance: '8%' } : undefined}
                 >
                     {!reduced && (
@@ -41,12 +41,12 @@ export function RouteLine({ d, viewBox, inkWidth = 13, roadWidth = 7, draw, dot,
     );
 }
 
-/** A yellow pin with an ink ring; the finish pin is finish green. Pops in once. */
+/** A light green pin with an ink ring; the finish pin is finish green. Pops in once. */
 export function Pin({ x, y, r = 12, finish }: { x: number; y: number; r?: number; finish?: boolean }) {
     return (
         <circle
             className="k-pin" cx={x} cy={y} r={r}
-            fill={finish ? 'var(--color-finish)' : 'var(--color-road)'} stroke="var(--color-ink)" strokeWidth="4"
+            fill={finish ? 'var(--color-finish)' : 'var(--color-logo-light)'} stroke="var(--color-ink)" strokeWidth="4"
         />
     );
 }
@@ -69,8 +69,8 @@ export function MiniRoute({ d, label, width = 220, height = 56 }: { d: string; l
     return (
         <svg viewBox="0 0 220 56" width={width} height={height} role="img" aria-label={label} className="k-mini">
             <path d={d} fill="none" stroke="var(--color-ink)" strokeWidth="9" strokeLinecap="round" />
-            <path d={d} fill="none" stroke="var(--color-road)" strokeWidth="4" strokeLinecap="round" />
-            <circle cx="10" cy="44" r="7" fill="var(--color-road)" stroke="var(--color-ink)" strokeWidth="3" />
+            <path d={d} fill="none" stroke="var(--color-logo-light)" strokeWidth="4" strokeLinecap="round" />
+            <circle cx="10" cy="44" r="7" fill="var(--color-logo-light)" stroke="var(--color-ink)" strokeWidth="3" />
         </svg>
     );
 }

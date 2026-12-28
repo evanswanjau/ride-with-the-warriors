@@ -158,7 +158,7 @@ export default function KitPage() {
                             <TextLink to="/__kit">Add to calendar</TextLink>
                         </div>
                         <div className="k-demo-cards">
-                            <Card><p>A card on a dark section: paper border, yellow edge.</p></Card>
+                            <Card><p>A card on a dark section: paper border, green edge.</p></Card>
                             <BibCard number="????" caption="YOUR BIB GOES HERE" />
                         </div>
                     </div>

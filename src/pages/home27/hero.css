@@ -40,7 +40,7 @@
 }
 :is(.h27, .p27-next) .rwtw-countdown-label {
     font-family: var(--font-mono); font-size: 13px; font-weight: 600; letter-spacing: .06em;
-    color: var(--color-road); opacity: 1; margin-bottom: 8px;
+    color: var(--color-logo-light); opacity: 1; margin-bottom: 8px;
 }
 :is(.h27, .p27-next) .rwtw-countdown-row { gap: 8px; }
 :is(.h27, .p27-next) .rwtw-countdown-cell {

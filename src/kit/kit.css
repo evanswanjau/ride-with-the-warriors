@@ -18,6 +18,10 @@
     background: var(--color-ink);
     color: var(--color-paper);
 }
+/* The route colour follows the ground: the lighter logo green on dark, the exact one inside
+   the paper pieces that sit there. A card's own edge falls on the dark, so only its contents change. */
+.k-dark { --color-road: var(--color-logo-light); }
+.k-card > *, .k-sheet { --color-road: var(--color-logo); }
 .k-dark :focus-visible { outline-color: var(--color-paper); box-shadow: 0 0 0 6px var(--color-road); }
 
 .k-sec { position: relative; padding: 104px 60px; overflow: clip; }
@@ -109,7 +113,7 @@
     background: var(--color-paper);
 }
 .k-tag:hover, .k-tag:active, .k-tag[data-pressed] { transform: translateY(3px); box-shadow: 0 3px 0 var(--color-road); color: var(--color-paper); }
-.k-tag--gold { background: var(--color-road); border-color: var(--color-road); color: var(--color-ink); box-shadow: 0 6px 0 var(--color-deep); }
+.k-tag--gold { background: var(--color-logo-light); border-color: var(--color-logo-light); color: var(--color-ink); box-shadow: 0 6px 0 var(--color-deep); }
 .k-tag--gold::before { background: var(--color-ink); }
 .k-tag--gold:hover, .k-tag--gold:active, .k-tag--gold[data-pressed] { box-shadow: 0 3px 0 var(--color-deep); color: var(--color-ink); }
 .k-tag--line { background: transparent; color: var(--color-ink); box-shadow: none; }

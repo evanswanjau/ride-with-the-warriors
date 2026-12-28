@@ -1,5 +1,5 @@
 /**
- * Home hero, 2027: one rider photo behind, countdown plate and the yellow strip. Picked by
+ * Home hero, 2027: one rider photo behind, countdown plate and the green strip. Picked by
  * Evans on 20 December 2026; he then chose Unbounded over the stencil font.
  * The menu on top of it is SiteHeader27.
  */

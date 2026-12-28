@@ -9,7 +9,7 @@
 
 .rp-offline {
     display: flex; align-items: center; justify-content: center; gap: 10px; padding: 10px 20px;
-    background: var(--color-road); color: var(--color-ink); border-bottom: 2px solid var(--color-ink); font-size: 15px; font-weight: 600;
+    background: var(--color-logo-light); color: var(--color-ink); border-bottom: 2px solid var(--color-ink); font-size: 15px; font-weight: 600;
 }
 
 /* ---------- emblem and menu ---------- */
@@ -84,7 +84,7 @@
 .rp-chip { flex: none; gap: 8px; }
 .rp-chip::before { flex: none; width: 10px; height: 10px; border: 1.5px solid currentColor; border-radius: 50%; }
 .rp-chip--paid::before { content: ""; background: var(--color-finish); }
-.rp-chip--unpaid::before { content: ""; background: var(--color-road); }
+.rp-chip--unpaid::before { content: ""; background: var(--color-warn); }
 
 .rp-callout { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 12px; padding: 14px 16px; border: 2px solid var(--color-ink); border-radius: var(--radius-option); background: var(--color-white); font-size: 16px; }
 .rp-callout > svg { margin-top: 1px; }
@@ -190,7 +190,7 @@
 .rp-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: var(--tabbar); font-size: 13px; line-height: 1.1; color: var(--color-body-2); }
 .rp-tab i { display: grid; place-items: center; width: 50px; height: 30px; border-radius: 10px; }
 .rp-tab.active { color: var(--color-ink); font-weight: 600; }
-.rp-tab.active i { background: var(--color-ink); color: var(--color-road); }
+.rp-tab.active i { background: var(--color-ink); color: var(--color-logo-light); }
 .rp-app .rp-tab:focus-visible, .rp-app .rp-menu a:focus-visible { outline-offset: -4px; box-shadow: none; }
 
 @media (max-width: 599px) {
@@ -220,7 +220,7 @@
     .rp-menu { display: flex; gap: 4px; padding: 5px; background: var(--color-paper); color: var(--color-ink); border-radius: 14px; font-size: 16px; font-weight: 600; }
     .rp-menu a { display: flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 10px; }
     .rp-menu a:hover { background: var(--color-slot); }
-    .rp-menu a.active { background: var(--color-ink); color: var(--color-road); }
+    .rp-menu a.active { background: var(--color-ink); color: var(--color-logo-light); }
 
     .rp-top { position: static; padding-block: 26px 14px; }
     .rp-top:not(.rp-top--more) { padding-bottom: 30px; }

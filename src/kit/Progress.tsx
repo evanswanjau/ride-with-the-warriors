@@ -1,7 +1,7 @@
 /**
  * Register progress as a route with four pins (guide section 5; shape from reg27.mjs), or two for
  * the raffle: the first and last pin of the same road.
- * The travelled part is yellow, the current pin larger, its label bold. Labels are HTML so they
+ * The travelled part is logo green, the current pin larger, its label bold. Labels are HTML so they
  * stay 13px however narrow the screen. A hidden list gives
  * screen readers the steps as well as the one-line label.
  */

@@ -30,7 +30,7 @@
     border: 2px solid var(--color-ink); border-radius: 11px;
     font-family: var(--font-display); font-weight: 900; font-size: 13px; letter-spacing: -.03em; color: var(--color-ink);
 }
-.p27-table .position-cell .p27-top3 { background: var(--color-road); }
+.p27-table .position-cell .p27-top3 { background: var(--color-logo-light); }
 .p27-table .time-cell, .p27-table .raffle-cell { position: absolute; right: 0; top: 12px; font-size: 16px; font-weight: 600; color: var(--color-ink); white-space: nowrap; }
 .p27-table .status-dq, .p27-table .status-dnf, .p27-table .status-dns { font-weight: 600; color: var(--color-error); }
 .p27-table .legtimes-cell { display: flex; flex-wrap: wrap; gap: 0 14px; flex: 0 0 100%; }
@@ -42,7 +42,7 @@
 .p27-table.winners-table .item-cell { flex: 0 0 100%; order: -2; font-family: var(--font-sans); font-size: 17px; font-weight: 600; line-height: 1.35; color: var(--color-ink); }
 .p27-table.winners-table .name-cell { font-size: 16px; font-weight: 400; color: var(--color-muted); }
 .winners-table .grand-badge { margin-left: 6px; }
-.winners-table .row-grand { background: var(--color-road); }
+.winners-table .row-grand { background: var(--color-logo-light); }
 .p27-table.winners-table .row-grand td { color: var(--color-ink); }
 
 @media (max-width: 1023px) {

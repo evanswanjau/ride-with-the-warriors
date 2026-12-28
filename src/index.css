@@ -27,7 +27,11 @@
   --color-paper: #eef0e4;
   --color-ink: #10281a;
   --color-green: #1f6b3a;
-  --color-road: #f5d90a;
+  /* The two logo greens. `road` is the one for the ground it is on: exact on paper, lighter on dark (kit.css). */
+  --color-logo: #477537;
+  --color-logo-light: #8fd175;
+  --color-road: var(--color-logo);
+  --color-warn: #e08a00;
   --color-finish: #2fa35a;
   --color-white: #ffffff;
   --color-body-2: #2c4433;

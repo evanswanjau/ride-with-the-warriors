@@ -11,6 +11,8 @@
     padding: 12px 20px; background: transparent; color: var(--color-paper);
     transition: background-color .2s;
 }
+.s27-head:not(.s27-head--bar) { --color-road: var(--color-logo-light); }
+.s27-head .s27-nav, .s27-menu { --color-road: var(--color-logo); }
 .s27-head--bar { background: var(--color-paper); color: var(--color-ink); border-bottom: 2px solid var(--color-ink); padding-block: 8px; }
 .s27-head .k-tag--gold, .s27-head .k-tag--gold:hover { box-shadow: 0 4px 0 var(--color-deep); }
 .s27-nav { display: none; }

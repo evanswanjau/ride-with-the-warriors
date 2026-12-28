@@ -7,7 +7,7 @@ export const RankStripes = () => (
     </svg>
 );
 
-/** The yellow strip under a hero: short facts, striped at both ends. */
+/** The green strip under a hero: short facts, striped at both ends. */
 export const Tape = ({ items }: { items: string[] }) => (
     <div className="h27-tape">
         {items.map((s, i) => (
