@@ -8,7 +8,7 @@ import { ErrorBanner } from '../ui/Feedback';
 import { ChoiceField, TextField } from '../ui/Field';
 import { cap, kes } from '../ui/format';
 import Window from '../ui/Window';
-import { parseKes } from './moneyInput';
+import { parseKes } from '../../../utils/moneyInput';
 import { problemChoices, THING } from './moneyProblems';
 
 interface Props {

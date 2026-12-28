@@ -2,9 +2,10 @@
  * The M-Pesa prompt's rules, apart from the screen: when to check the payment again, and what a
  * send turned into. promptMachine.ts runs them.
  */
-import { PublicApiError } from '../../publicApi';
+import { PublicApiError, type RiderReport } from '../../publicApi';
 
-export type PayCheck = { state: 'paid' } | { state: 'failed'; reason: string } | { state: 'pending' };
+/** `report`: the payer's own "I paid, but got no confirmation", when the answer tells of it. */
+export type PayCheck = { state: 'paid' } | ({ state: 'failed'; reason: string } | { state: 'pending' }) & { report?: RiderReport | null };
 
 /** Checks every 3 seconds for about a minute and a half (an M-Pesa prompt expires after about a minute)... */
 export const FAST_MS = 3000;

@@ -19,6 +19,17 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+describe('a payment a rider told us about', () => {
+    it('is approved with the code and amount of the statement', async () => {
+        await adminApi.payments.approveReport('p/1', { mpesaCode: 'TLS4ABC123', amountKes: 2000 });
+        expect(sent()).toEqual({ path: '/admin/payments/reports/p%2F1/approve', method: 'POST', body: { mpesaCode: 'TLS4ABC123', amountKes: 2000 } });
+    });
+    it('is rejected with a reason', async () => {
+        await adminApi.payments.rejectReport('p1', 'Not on the statement');
+        expect(sent()).toEqual({ path: '/admin/payments/reports/p1/reject', method: 'POST', body: { reason: 'Not on the statement' } });
+    });
+});
+
 describe('money that came in outside a prompt', () => {
     it('sends an M-Pesa code to match', async () => {
         await adminApi.payments.match({ registrationId: 'r1' }, { mpesaCode: 'TLS4ABC123', amountKes: 2000, note: 'Showed the SMS' });

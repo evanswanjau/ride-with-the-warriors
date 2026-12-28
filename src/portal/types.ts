@@ -1,12 +1,19 @@
 /** Shapes returned by GET /me/history (server/src/routes/me.ts). */
+import type { RiderReport } from '../publicApi';
 
-interface BikeHire {
+/** Something to pay, with the rider's last "I paid, but got no confirmation" for it. */
+interface Payable {
+    paymentReport?: RiderReport | null;
+}
+
+interface BikeHire extends Payable {
     id: string;
     status: string;
     amount: number;
 }
 
-export interface Rider {
+/** `paymentReport` is for this rider's own share. */
+export interface Rider extends Payable {
     id: string;
     firstName: string;
     lastName: string;
@@ -31,7 +38,7 @@ export interface Rider {
     bikeHire: BikeHire | null;
 }
 
-export interface Entry {
+export interface Entry extends Payable {
     groupId: string;
     eventYear: number;
     role: 'owner' | 'participant';
@@ -49,7 +56,7 @@ export interface Entry {
     riders: Rider[];
 }
 
-interface RaffleTicket {
+interface RaffleTicket extends Payable {
     id: string;
     ticketNumber: string | null;
     status: string;
@@ -57,7 +64,7 @@ interface RaffleTicket {
     createdAt: string;
 }
 
-interface Donation {
+interface Donation extends Payable {
     id: string;
     amount: number;
     status: string;

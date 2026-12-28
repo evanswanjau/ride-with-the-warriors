@@ -22,6 +22,7 @@ import { moneyQuery, pageNumber } from './moneyFilters';
 import FindToPay from './FindToPay';
 import MoneyTools from './MoneyTools';
 import ProblemWindow from './ProblemWindow';
+import ReportedPayments from './ReportedPayments';
 import ResolvePaymentWindow from './ResolvePaymentWindow';
 import UnmatchedMoney from './UnmatchedMoney';
 import Link from '../ui/Link';
@@ -67,16 +68,17 @@ export default function PaymentsPage() {
     const query = { ...filters, page, limit: LIMIT };
     const list = useLoad(() => adminApi.payments.list(query), JSON.stringify(query), 'Failed to load payments');
 
-    // Not tied to a year: the site does not know what this money is for.
+    // Neither is tied to a year: the site does not know what this money is for, and a rider waits for an answer whatever the year.
     const lost = useLoad(() => (canChange ? adminApi.payments.unmatched() : Promise.resolve({ unmatched: [] })), String(canChange), 'Failed to load the money we cannot place');
+    const said = useLoad(() => (canChange ? adminApi.payments.reports() : Promise.resolve({ reports: [] })), String(canChange), 'Failed to load the payments riders told us about');
 
     const payments = list.data?.payments ?? [];
     const totals = list.data?.totals;
     const counts = list.data?.counts;
     const problems = list.data?.problems;
     const placed = problems && KINDS.reduce((n, k) => n + problems[k], 0);
-    const toSort = placed === undefined ? undefined : placed + (lost.data?.unmatched.length ?? 0);
-    const done = (message: string) => { setActing(null); setFinding(false); setNotice(message); list.reload(); lost.reload(); };
+    const toSort = placed === undefined ? undefined : placed + (lost.data?.unmatched.length ?? 0) + (said.data?.reports.length ?? 0);
+    const done = (message: string) => { setActing(null); setFinding(false); setNotice(message); list.reload(); lost.reload(); said.reload(); };
 
     return (
         <>
@@ -106,6 +108,7 @@ export default function PaymentsPage() {
                         ))}
                     </div>
                 )}
+                {(problem === 'ALL' || problem === 'FLAGGED') && <ReportedPayments list={said} state={state} onDone={done} />}
                 {(problem === 'ALL' || problem === 'FLAGGED') && <UnmatchedMoney list={lost} year={year} state={state} onDone={done} />}
                 <MoneyTools url={url} placeholder="Search name, phone, M-Pesa code or team" ticks={[
                     { key: 'purpose', label: 'For', names: PURPOSES, counts: list.data?.purposes },

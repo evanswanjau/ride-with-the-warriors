@@ -6,8 +6,11 @@ import { TagLink } from '../../kit';
 import { usePortalData } from '../PortalData';
 import { YearSwitch } from '../EntryCard';
 import { RemoveTickets } from '../RemoveTickets';
+import { ReportPayment } from '../ReportPayment';
+import { beingChecked } from '../reports';
+import { isPastYear } from '../event';
 import { Callout, Empty, LoadState, ScreenHeader, StatusChip } from '../ui';
-import { fmtDate, fmtKes, rafflePayload } from '../format';
+import { fmtDate, fmtKes, isPaid, rafflePayload } from '../format';
 
 const TicketsScreen = () => {
     const { history, year, setYear, reload } = usePortalData();
@@ -16,6 +19,14 @@ const TicketsScreen = () => {
     const tickets = history?.raffleTickets ?? [];
     const donations = history?.donations ?? [];
     const unpaid = tickets.filter(t => t.status === 'UNPAID');
+    // They were bought together, so one payment and one report is for all of them.
+    const report = unpaid.find(t => t.paymentReport)?.paymentReport;
+    const current = !!history && !isPastYear(history.year);
+    const pay = (
+        <TagLink to={`/raffle/payment/bulk?ids=${unpaid.map(t => t.id).join(',')}`} full>
+            Pay for {unpaid.length} {unpaid.length === 1 ? 'ticket' : 'tickets'}
+        </TagLink>
+    );
 
     return (
         <>
@@ -46,13 +57,9 @@ const TicketsScreen = () => {
                                     </li>
                                 ))}
                             </ul>
-                            {unpaid.length > 0 && (
-                                <TagLink to={`/raffle/payment/bulk?ids=${unpaid.map(t => t.id).join(',')}`} full>
-                                    Pay for {unpaid.length} {unpaid.length === 1 ? 'ticket' : 'tickets'}
-                                </TagLink>
-                            )}
+                            {unpaid.length > 0 && (current ? <ReportPayment item={{ raffleTicketIds: unpaid.map(t => t.id) }} report={report}>{pay}</ReportPayment> : pay)}
                             {/* The server removes the current event's tickets, whatever year is shown. */}
-                            {unpaid.length > 0 && history.year === event?.year && (
+                            {unpaid.length > 0 && !beingChecked(report) && history.year === event?.year && (
                                 <RemoveTickets count={unpaid.length} onRemoved={n => { setRemoved(n); void reload(); }} />
                             )}
                         </section>
@@ -70,6 +77,9 @@ const TicketsScreen = () => {
                                                 <p className="rp-sub">{fmtDate(d.createdAt)}</p>
                                             </div>
                                             <StatusChip status={d.status} />
+                                            {current && !isPaid(d.status) && (
+                                                <div className="rp-row-full rp-stack"><ReportPayment item={{ donationId: d.id }} report={d.paymentReport} label={`donation of ${fmtKes(d.amount)}`} /></div>
+                                            )}
                                         </li>
                                     ))}
                                 </ul>

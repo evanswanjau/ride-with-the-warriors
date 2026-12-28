@@ -346,6 +346,10 @@
 .mn-lost li { display: grid; grid-template-columns: 120px 140px 150px minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; padding: 8px 0; border-top: 1px solid var(--ad-todo-line); font-variant-numeric: tabular-nums; }
 .mn-lost b { font-weight: 600; }
 .mn-lost-acts { display: flex; align-items: center; gap: 14px; }
+.mn-said li { grid-template-columns: minmax(0, 1.6fr) 140px 170px minmax(0, 1fr) auto; }
+.mn-said li b { overflow-wrap: anywhere; }
+.mn-said-more { grid-column: 1 / -1; display: grid; gap: 2px; color: var(--ad-t2); overflow-wrap: anywhere; }
+.mn-said-more strong { font-weight: 600; color: var(--ad-accent); }
 .mn-tickets label { display: flex; align-items: center; gap: 10px; min-height: 40px; border-bottom: 1px solid var(--ad-border); cursor: pointer; }
 .mn-tickets label span { margin-left: auto; font-variant-numeric: tabular-nums; }
 
@@ -402,6 +406,7 @@
     .cm-samples { max-height: none; }
     .cm-acts .ui-btn { flex: 1 1 100%; }
     .mn-lost li { grid-template-columns: minmax(0, 1fr) auto; }
+    .mn-said .mn-said-when { text-align: right; }
     .mn-lost-acts { grid-column: 1 / -1; justify-content: space-between; }
     .mn-kinds button { height: 44px; border-radius: 22px; }
     .rg-sum:has(.mn-left) { flex-wrap: wrap; }

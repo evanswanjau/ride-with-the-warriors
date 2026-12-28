@@ -62,8 +62,8 @@ const PaymentPage = () => {
     const check = async (): Promise<PayCheck> => {
         const { registration: r } = await registrationsApi.get(regId);
         if (isPaid(r.status)) return { state: 'paid' };
-        if (r.payload.paymentFailed) return { state: 'failed', reason: r.payload.paymentFailureReason || 'the payment was not completed' };
-        return { state: 'pending' };
+        if (r.payload.paymentFailed) return { state: 'failed', reason: r.payload.paymentFailureReason || 'the payment was not completed', report: r.paymentReport ?? null };
+        return { state: 'pending', report: r.paymentReport ?? null };
     };
 
     const waitlist = async (call: () => Promise<{ draft: Draft }>) => {
@@ -120,6 +120,8 @@ const PaymentPage = () => {
             ) : (
                 <MpesaPrompt
                     amount={reg.pricing.totalAmount}
+                    item={{ registrationId: regId }}
+                    report={reg.paymentReport}
                     defaultPhone={reg.phoneNumber || draft?.guardian?.phone || account?.phone}
                     send={phone => registrationsApi.pay(regId, phone)}
                     check={check}

@@ -5,7 +5,7 @@ import { PromptNote, PromptWait } from './PromptWait';
 
 const wait = (status: PromptStatus, seconds = 0) =>
     renderToStaticMarkup(<PromptWait prompt={{ status, wait: seconds, error: '', edit: () => undefined }} onSend={() => undefined} />);
-const note = (status: PromptStatus, error = '') => renderToStaticMarkup(<PromptNote prompt={{ status, wait: 0, error }} />);
+const note = (status: PromptStatus, error = '') => renderToStaticMarkup(<PromptNote prompt={{ status, error }} />);
 
 describe('while a payment has no clear answer', () => {
     it.each(['waiting', 'late', 'busy', 'checking'] as const)('%s is not called a failure', status => {

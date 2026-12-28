@@ -3,6 +3,8 @@
  * meRiders.ts). The server works out categories, prices and what is still missing; the screens
  * only show them.
  */
+import type { RiderReport } from './types';
+
 export type EntryType = 'individual' | 'team' | 'family';
 /** Team entries: the captain pays for everyone, or each rider pays their own share. */
 type PayMode = 'CAPTAIN' | 'EACH';
@@ -153,6 +155,7 @@ export interface PayLinkEntry {
     currency: string;
     paymentFailed: boolean;
     paymentFailureReason: string | null;
+    paymentReport?: RiderReport | null;
     riders: { firstName: string; category: string | null; bibNumber: string | null }[];
 }
 
@@ -168,6 +171,7 @@ export interface RegistrationView {
     payMode?: PayMode;
     /** A team paying rider by rider: this rider's share only. */
     pricing: { totalAmount: number };
+    paymentReport?: RiderReport | null;
     payload: { teamDetails?: { teamName: string | null }; paymentFailed?: boolean; paymentFailureReason?: string | null };
 }
 
