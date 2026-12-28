@@ -58,12 +58,11 @@ export function saveSession(token: string, admin: AdminUser, now: number = Date.
     localStorage.setItem(EXPIRY_KEY, String(now + SESSION_MS));
 }
 
-/** Keeps the account as the server has it now, with the same sign-in. True when it was different. */
-export function updateAdmin(admin: AdminUser): boolean {
-    const now = JSON.stringify(admin);
-    if (!readSession() || localStorage.getItem(USER_KEY) === now) return false;
-    localStorage.setItem(USER_KEY, now);
-    return true;
+/** Keeps the account as the server has it now, with the same sign-in. True when it is not the one `shown`: another tab may have saved it already. */
+export function updateAdmin(admin: AdminUser, shown: AdminUser | null): boolean {
+    if (!readSession()) return false;
+    localStorage.setItem(USER_KEY, JSON.stringify(admin));
+    return JSON.stringify(admin) !== JSON.stringify(shown);
 }
 
 /** Ends the session and tells the admin screen to show the login form. */

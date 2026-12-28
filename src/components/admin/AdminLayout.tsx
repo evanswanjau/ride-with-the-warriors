@@ -32,7 +32,8 @@ export default function AdminLayout({ admin, onLogout }: AdminLayoutProps) {
 
     useEffect(() => { localStorage.setItem('adminTheme', dark ? 'dark' : 'light'); }, [dark]);
 
-    const { year, years, ready, setYear, event, reloadEvents } = useAdminYear();
+    const access = `${admin?.role}|${admin?.areas}`;
+    const { year, years, ready, setYear, event, reloadEvents } = useAdminYear(access);
     // Page links keep only the year; other query values belong to the page they were set on.
     const yearSearch = year ? `?year=${year}` : '';
 
@@ -41,7 +42,7 @@ export default function AdminLayout({ admin, onLogout }: AdminLayoutProps) {
     const { pathname, search } = useLocation();
     const start = firstPage(admin);
     // The Overview is where signing in leads; someone without one starts at their desk.
-    const page = mayOpen(admin, pathname) ? <Outlet key={`${year}|${admin?.role}|${admin?.areas}`} context={shell} />
+    const page = mayOpen(admin, pathname) ? <Outlet key={`${year}|${access}`} context={shell} />
         : !pageOf(pathname).path && mayOpen(admin, start) ? <Navigate to={`${start}${search}`} replace /> : <NoAccess />;
 
     return (

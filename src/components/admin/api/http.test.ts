@@ -67,8 +67,11 @@ describe('requestJson', () => {
         await expect(requestJson('/admin/payments')).rejects.toMatchObject({ status: 403 });
         expect([refused, signedOut]).toEqual([1, 0]);
 
-        expect(updateAdmin({ name: 'Jane', areas: ['checkin'] })).toBe(true);
-        expect(updateAdmin({ name: 'Jane', areas: ['checkin'] })).toBe(false);
+        const [before, now] = [{ name: 'Jane', areas: ['bikes'] }, { name: 'Jane', areas: ['checkin'] }];
+        expect(updateAdmin(now, before)).toBe(true);
+        // A second tab still shows the old one, though it is saved already.
+        expect(updateAdmin(now, before)).toBe(true);
+        expect(updateAdmin(now, now)).toBe(false);
         expect(readSession()).toEqual({ token: 'tok-1', admin: { name: 'Jane', areas: ['checkin'] } });
     });
 

@@ -42,7 +42,7 @@ const AdminPage = () => {
         if (!token) return;
         let live = true;
         const check = () => {
-            adminApi.auth.me().then(({ admin }) => { if (live && updateAdmin(admin)) setSession(readSession()); }).catch(() => undefined);
+            adminApi.auth.me().then(({ admin }) => { if (live) setSession(shown => (shown && updateAdmin(admin, shown.admin) ? readSession() : shown)); }).catch(() => undefined);
         };
         check();
         window.addEventListener(REFUSED_EVENT, check);
