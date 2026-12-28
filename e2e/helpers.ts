@@ -111,19 +111,6 @@ export interface RiderDetails {
     dob: string; gender: 'male' | 'female'; tshirtSize: string;
 }
 
-/**
- * An unpaid individual 2027 entry, made through the API the registration screens call.
- * Stands in for those screens (Phase 4) where a test only needs the entry to exist.
- */
-export async function register2027(request: APIRequestContext, token: string, circuitId: string, rider: RiderDetails) {
-    await ensure2027Event(request);
-    const res = await request.post(`${API}/registrations`, {
-        headers: bearer(token),
-        data: { type: 'individual', circuitId, payload: { riderDetails: { ...rider, emergencyContactName: 'Next of Kin', emergencyPhone: '0711000001' } } },
-    });
-    expect(res.ok(), await res.text()).toBe(true);
-}
-
 /** Edits one of the account's saved riders (My riders), found by name. */
 export async function editSavedRider(request: APIRequestContext, token: string, name: { firstName: string; lastName: string }, changes: Record<string, string>) {
     const list = await request.get(`${API}/me/rider-profiles`, { headers: bearer(token) });
