@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { entryPath, hasNextYear, nextAction, registerAgainPath, type OpenDraft } from './EntryCard';
 import { NEXT_EVENT, isPastYear } from './event';
 import { riderStatus, yearFromParam } from './format';
-import type { Entry, Rider } from './types';
+import type { Entry, History, Rider } from './types';
 
 const rider = (over: Partial<Rider> = {}): Rider => ({
     id: 'r1', firstName: 'Amina', lastName: 'Wanjiru', category: 'Individual', bibNumber: '1001',
@@ -64,9 +64,23 @@ describe('years in links', () => {
     });
 
     it('knows whether the account already has the next ride', () => {
-        expect(hasNextYear([NEXT_EVENT.year, PAST])).toBe(true);
-        expect(hasNextYear([PAST])).toBe(false);
-        expect(hasNextYear(undefined)).toBe(false);
+        const of = (year: number, years: number[], registrations: Entry[] = []): History => ({ year, years, registrations, raffleTickets: [], donations: [] });
+        const both = [NEXT_EVENT.year, PAST];
+        const past = of(PAST, both, [entry({ eventYear: PAST })]);
+        const next = (...entries: Entry[]) => of(NEXT_EVENT.year, both, entries);
+
+        expect(hasNextYear(of(PAST, [PAST]), null)).toBe(false);
+        expect(hasNextYear(past, next(entry()))).toBe(true);
+        expect(hasNextYear(past, next(entry({ status: 'UNPAID' })))).toBe(true);
+        expect(hasNextYear(next(entry()), null)).toBe(true);
+        // The server lists the year for a cancelled entry, a raffle ticket or a donation too.
+        expect(hasNextYear(past, next())).toBe(false);
+        expect(hasNextYear(past, next(entry({ status: 'CANCELLED' })))).toBe(false);
+        expect(hasNextYear(past, next(entry({ riders: [rider({ status: 'CANCELLED' })] })))).toBe(false);
+        expect(hasNextYear(past, next(entry({ status: 'CANCELLED' }), entry({ groupId: 'g-2' })))).toBe(true);
+        // Not known yet: no offer to register twice.
+        expect(hasNextYear(past, null)).toBe(true);
+        expect(hasNextYear(null, null)).toBe(false);
     });
 });
 

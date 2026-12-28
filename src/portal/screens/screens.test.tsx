@@ -21,7 +21,7 @@ import TicketsScreen from './TicketsScreen';
 
 function show(path: string, registrations: Entry[], more: Record<string, unknown> = {}) {
     const history: History = { year: NEXT_EVENT.year, years: [NEXT_EVENT.year], registrations, raffleTickets: [], donations: [] };
-    portal.value = { history, draft: null, year: history.year, loading: false, error: '', offline: false, setYear: vi.fn(), reload: vi.fn(), ...more };
+    portal.value = { history, draft: null, year: history.year, loading: false, error: '', offline: false, registeredNext: true, setYear: vi.fn(), reload: vi.fn(), ...more };
     return renderToStaticMarkup(
         <MemoryRouter initialEntries={[path]}>
             <Routes>
@@ -67,6 +67,52 @@ describe('a cancelled rider in the account', () => {
         expect(page).toContain('Cancelled');
         expect(page).not.toMatch(/Pay your share|Your share is paid|1001/);
         expect(show('/account', [member])).toContain('You have no entries yet');
+    });
+});
+
+describe("a member's payment note on the entry page", () => {
+    const SPLIT = '2026-12-10T05:00:00Z';
+    const PAST = NEXT_EVENT.year - 1;
+    const note = (status: string, over: Partial<Entry> = {}, rider = status) =>
+        show('/account/entries/g-1', [testEntry({ role: 'participant', type: 'team', teamName: 'Rift Riders', status, riders: [testRider({ status: rider })], ...over })]);
+
+    it('says it is paid only once it is', () => {
+        expect(note('PAID')).toContain('Paid by the person who registered you. Ask them for the receipt.');
+        expect(note('PAID', { eventYear: PAST })).toContain('Paid by the person who registered you.');
+        const unpaid = note('UNPAID');
+        expect(unpaid).toContain('The person who registered you has not paid yet. You get your bib after payment.');
+        expect(unpaid).not.toContain('Paid by');
+    });
+
+    it('says a past entry was never paid', () => {
+        const page = note('UNPAID', { eventYear: PAST });
+        expect(page).toContain('This entry was not paid.');
+        expect(page).not.toMatch(/Paid by|not paid yet/);
+    });
+
+    it('says what was cancelled: the entry, or this place on it', () => {
+        expect(note('CANCELLED')).toContain('This entry is cancelled.');
+        expect(note('PAID', {}, 'CANCELLED')).toContain('Your place on this entry is cancelled.');
+        for (const page of [note('CANCELLED'), note('PAID', {}, 'CANCELLED')]) expect(page).not.toMatch(/Paid by|not paid/);
+    });
+
+    it('a share is paid only when it is', () => {
+        expect(note('PAID', { splitStartedAt: SPLIT })).toContain('Your share is paid.');
+        expect(note('UNPAID', { splitStartedAt: SPLIT })).not.toContain('Your share is paid.');
+        const past = note('UNPAID', { splitStartedAt: SPLIT, eventYear: PAST });
+        expect(past).toContain('Your share was not paid.');
+        expect(past).not.toContain('Your share is paid.');
+        expect(note('CANCELLED', { splitStartedAt: SPLIT })).not.toContain('Your share is paid.');
+    });
+});
+
+describe('"Register for the next ride" on a past entry', () => {
+    const label = `Register for ${NEXT_EVENT.year}`;
+    const past = testEntry({ eventYear: NEXT_EVENT.year - 1 });
+
+    it.each(['/account', '/account/entries', '/account/entries/g-1'])('follows whether they have an entry for it: %s', path => {
+        expect(show(path, [past], { registeredNext: false })).toContain(label);
+        expect(show(path, [past], { registeredNext: true })).not.toContain(label);
     });
 });
 

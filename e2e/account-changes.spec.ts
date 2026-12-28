@@ -5,7 +5,7 @@
  */
 import type { APIRequestContext, Page } from '@playwright/test';
 import { test, expect } from './fixtures';
-import { cancelRider, dtbNext, ensure2027Event, linkFrom, sessionToken, signUp } from './helpers';
+import { cancelEntry, cancelRider, dtbNext, ensure2027Event, linkFrom, sessionToken, signUp } from './helpers';
 
 const API = process.env.E2E_API_URL ?? 'http://localhost:4100/api/v1';
 const run = Date.now().toString().slice(-7);
@@ -43,6 +43,9 @@ test('a member leaves an unpaid team; the captain can give it up only until some
     await call(request, p, 'POST', `/invites/${path.split('/').pop()}/accept`, member);
     await p.goto('/account/entries');
     await p.getByRole('article', { name: team }).getByRole('link', { name: 'Details' }).click();
+    // Nothing is paid yet, so the payment note does not say it is.
+    await expect(p.getByText('The person who registered you has not paid yet. You get your bib after payment.')).toBeVisible();
+    await expect(p.getByText(/Paid by the person/)).toHaveCount(0);
     await p.getByRole('button', { name: 'Leave team' }).click();
     const ask = p.getByRole('dialog', { name: 'Leave this team?' });
     await ask.getByRole('button', { name: 'Stay on the team' }).click();
@@ -167,4 +170,35 @@ test('a bike hired after paying is paid from the entry page', async ({ page, req
     await page.getByRole('button', { name: /^Pay KES/ }).click();
     await expect(page.getByText('Prompt Sent!')).toBeVisible();
     await expect(page.getByText(/Bike hired/)).toBeVisible({ timeout: 20_000 });
+});
+
+test('a past entry offers the next ride until there is a live entry for it: a cancelled one or a raffle ticket does not count', async ({ page, request }) => {
+    // Paid for 2026 without an account (server/prisma/seed-demo.ts): the entry is claimed on the first login.
+    const rider = { ...details('Wanjiku', 9), lastName: 'Kariuki', email: 'crowd100@test.local' };
+    await signUp(page, rider.email, rider.email, rider, '/account');
+    const again = page.getByRole('link', { name: 'Register for 2027' });
+    await expect(page.getByRole('heading', { name: 'My entries · 2026' })).toBeVisible();
+    await expect(again).toBeVisible();
+    /** The 2026 list, then the entry's own page. */
+    const offered = async (count: number) => {
+        const known = page.waitForResponse(res => res.url().includes('/me/history?year=2027'));
+        await page.goto('/account/entries?year=2026');
+        await known;
+        await expect(page.getByRole('article', { name: 'Recon circuit' })).toBeVisible();
+        await expect(again).toHaveCount(count);
+        await page.getByRole('link', { name: 'Details' }).click();
+        await expect(page.getByText('RWTW 2026 is over.')).toBeVisible();
+        await expect(again).toHaveCount(count);
+    };
+
+    await call(request, page, 'POST', '/raffle', { ...rider, quantity: 1 });
+    await offered(1);
+    await call(request, page, 'PUT', '/entries/draft', { circuitId: 'recon', type: 'individual' });
+    const { riderId } = await call<{ riderId: string }>(request, page, 'POST', '/entries/draft/riders', { rider });
+    await offered(0);
+    await dtbNext('success');
+    await call(request, page, 'POST', '/registrations/pay/stk-push', { registrationId: riderId, phoneNumber: '254712000001' });
+    await expect.poll(async () => (await call<{ registration: { status: string } }>(request, page, 'GET', `/registrations/${riderId}`)).registration.status).toBe('PAID');
+    await cancelEntry(request, riderId);
+    await offered(1);
 });
