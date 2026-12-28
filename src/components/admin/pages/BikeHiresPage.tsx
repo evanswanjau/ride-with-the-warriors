@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { LuBike, LuCircleCheck, LuEye, LuPencil, LuRefreshCw, LuUndo2 } from 'react-icons/lu';
+import { LuBike, LuEye, LuPencil, LuRefreshCw, LuUndo2, LuWallet } from 'react-icons/lu';
 import { Link, useLocation } from 'react-router-dom';
 import type { AdminBikeHire, BikeHireStatus } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
@@ -19,9 +19,10 @@ import SearchBox from '../ui/SearchBox';
 import { StatusPill } from '../ui/StatusPill';
 import Tabs from '../ui/Tabs';
 import { useAdminShell } from '../useAdminShell';
-import { ChangeHireWindow, HandOverUnpaidWindow, MarkHirePaidWindow } from './BikeHireWindows';
+import { ChangeHireWindow, HandOverUnpaidWindow } from './BikeHireWindows';
 import { HIRE_WORDS } from './bikeHireWords';
 import { pageNumber } from './moneyFilters';
+import RecordPaymentWindow from './RecordPaymentWindow';
 import { fullName } from './registrationFields';
 import { HAS_PLACE } from './registrationFilters';
 
@@ -79,7 +80,8 @@ export default function BikeHiresPage() {
         const name = fullName(h.registration);
         // While the list reloads its rows may move, so a second click must not land on another rider.
         const disabled = saving !== null || list.loading;
-        if (h.status === 'PENDING') return <Button disabled={disabled} aria-label={`Mark the hire of ${name} paid`} onClick={() => setActing({ kind: 'paid', hire: h })}><LuCircleCheck aria-hidden /> Mark paid</Button>;
+        // With an unpaid entry the bike is paid together with it, on the rider's page.
+        if (h.status === 'PENDING') return HAS_PLACE.includes(h.registration.status) ? <Button disabled={disabled} aria-label={`Record the hire payment of ${name}`} onClick={() => setActing({ kind: 'paid', hire: h })}><LuWallet aria-hidden /> Record payment</Button> : null;
         if (h.status === 'PAID') {
             const handOver = () => (HAS_PLACE.includes(h.registration.status) ? move(h, 'COLLECTED', `Bike handed over to ${name}.`) : setActing({ kind: 'unpaidRider', hire: h }));
             return <Button disabled={disabled} aria-label={`Hand over the bike to ${name}`} onClick={handOver}><LuBike aria-hidden /> {saving === h.id ? 'Saving…' : 'Hand over'}</Button>;
@@ -161,7 +163,7 @@ export default function BikeHiresPage() {
                 <Pagination page={page} pages={list.data?.pagination.pages ?? 1} total={total} limit={LIMIT} onPage={p => url.set({ page: p > 1 ? String(p) : '' })} />
             </div>
 
-            {acting?.kind === 'paid' && <MarkHirePaidWindow hire={acting.hire} onClose={close} onDone={done} />}
+            {acting?.kind === 'paid' && <RecordPaymentWindow name={fullName(acting.hire.registration)} what="hire bike" item={{ bikeHireId: acting.hire.id }} due={acting.hire.amount} onClose={close} onDone={done} />}
             {acting?.kind === 'unpaidRider' && <HandOverUnpaidWindow hire={acting.hire} onClose={close} onDone={done} />}
             {acting?.kind === 'change' && <ChangeHireWindow hire={acting.hire} onClose={close} onDone={done} />}
             <Notice message={notice} onClose={closeNotice} />

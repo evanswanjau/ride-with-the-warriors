@@ -6,7 +6,6 @@ import { Button } from '../ui/Button';
 import ConfirmWindow from '../ui/ConfirmWindow';
 import { ErrorBanner } from '../ui/Feedback';
 import { ChoiceField } from '../ui/Field';
-import { kes } from '../ui/format';
 import Window from '../ui/Window';
 import { HIRE_WORDS } from './bikeHireWords';
 import { fullName } from './registrationFields';
@@ -18,21 +17,6 @@ interface Props {
 }
 
 const STATUSES = Object.entries(HIRE_WORDS);
-
-export function MarkHirePaidWindow({ hire, onClose, onDone }: Props) {
-    return (
-        <ConfirmWindow
-            title="Mark this bike hire paid?"
-            body="Use this when the money came another way, such as cash. The bike can then be handed over. No payment is recorded and no message is sent."
-            names={[{ name: fullName(hire.registration), note: kes(hire.amount) }]}
-            confirmLabel="Mark paid"
-            keepLabel="Leave it"
-            onConfirm={() => adminApi.bikeHires.setStatus(hire.id, 'PAID')}
-            onDone={() => onDone('Bike hire marked paid.')}
-            onClose={onClose}
-        />
-    );
-}
 
 /** The hire is paid but the ride is not, or the entry was cancelled: ask before a bike goes out. */
 export function HandOverUnpaidWindow({ hire, onClose, onDone }: Props) {

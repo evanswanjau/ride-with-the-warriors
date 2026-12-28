@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { LuDownload, LuTrash2, LuWallet } from 'react-icons/lu';
+import { LuCirclePlus, LuDownload, LuTrash2, LuWallet } from 'react-icons/lu';
 import { Link, useLocation } from 'react-router-dom';
 import type { AdminDonation } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
@@ -21,6 +21,7 @@ import Tabs from '../ui/Tabs';
 import { useAdminShell } from '../useAdminShell';
 import { moneyQuery, pageNumber } from './moneyFilters';
 import MoneyTools from './MoneyTools';
+import RecordPaymentWindow from './RecordPaymentWindow';
 
 const LIMIT = 25;
 const COLUMNS = 7;
@@ -32,6 +33,7 @@ export default function DonationsPage() {
     const here = useLocation();
     const state = { back: { to: `/admin/donations${here.search}`, label: 'donations', state: here.state } };
     const [deleting, setDeleting] = useState<AdminDonation | null>(null);
+    const [paying, setPaying] = useState<AdminDonation | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const closeNotice = useCallback(() => setNotice(null), []);
     const file = useExport();
@@ -105,6 +107,7 @@ export default function DonationsPage() {
                                         {(d.hasPayment || canChange) && (
                                             <span className="ui-icons">
                                                 {d.hasPayment && <IconLink label={`View the payment of ${donor(d)}`} tip="View payment" to={payment(d)} state={state}><LuWallet aria-hidden /></IconLink>}
+                                                {canChange && d.status !== 'PAID' && <IconButton label={`Record the payment of ${donor(d)}`} tip="Record payment" onClick={() => setPaying(d)}><LuCirclePlus aria-hidden /></IconButton>}
                                                 {canChange && <IconButton label={`Delete the donation of ${donor(d)}`} tip="Delete" danger onClick={() => setDeleting(d)}><LuTrash2 aria-hidden /></IconButton>}
                                             </span>
                                         )}
@@ -117,6 +120,7 @@ export default function DonationsPage() {
                 <Pagination page={page} pages={list.data?.pagination.pages ?? 1} total={list.data?.pagination.total ?? 0} limit={LIMIT} onPage={p => url.set({ page: p > 1 ? String(p) : '' })} />
             </div>
 
+            {paying && <RecordPaymentWindow name={donor(paying)} what="donation" item={{ donationId: paying.id }} due={paying.amount} onClose={() => setPaying(null)} onDone={message => { setPaying(null); setNotice(message); list.reload(); }} />}
             {deleting && (
                 <ConfirmWindow
                     danger

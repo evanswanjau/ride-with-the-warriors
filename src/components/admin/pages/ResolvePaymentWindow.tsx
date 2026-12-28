@@ -4,7 +4,7 @@ import ConfirmWindow from '../ui/ConfirmWindow';
 import type { Fact } from '../ui/Facts';
 import { cap, kes } from '../ui/format';
 
-const THING: Record<PaidFor, string> = { registration: 'entry', raffle: 'raffle order', donation: 'donation', bike: 'bike hire' };
+export const THING: Record<PaidFor, string> = { registration: 'entry', raffle: 'raffle order', donation: 'donation', bike: 'bike hire' };
 
 /** What was asked for beside what came in. */
 function mismatchFacts({ mismatch: m, amount, mpesaReceiptNumber }: AdminPayment): Fact[] {

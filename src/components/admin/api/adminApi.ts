@@ -99,9 +99,9 @@ export const adminApi = {
         stats: (year: Year) => requestJson<SummaryStats>('/admin/payments/stats/summary', { query: { year } }),
         /** M-Pesa money the site never heard about: pays the item, with the usual confirmation. */
         match: (item: PaidItem, money: { mpesaCode: string; amountKes: number; note: string }) =>
-            requestJson<unknown>('/admin/payments/match', { method: 'POST', body: { ...item, ...money } }),
+            requestJson<{ payment: { problem?: string | null } }>('/admin/payments/match', { method: 'POST', body: { ...item, ...money } }),
         recordCash: (item: PaidItem, money: { method: 'CASH' | 'BANK'; reference?: string; amountKes: number; note: string }) =>
-            requestJson<unknown>('/admin/payments/record', { method: 'POST', body: { ...item, ...money } }),
+            requestJson<{ payment: { problem?: string | null } }>('/admin/payments/record', { method: 'POST', body: { ...item, ...money } }),
         /** Closes money that could not do its job. */
         problem: (id: string, decision: { action: 'refunded' | 'ok'; note: string; amountKes?: number }) =>
             requestJson<unknown>(`/admin/payments/${encodeURIComponent(id)}/problem`, { method: 'POST', body: decision }),

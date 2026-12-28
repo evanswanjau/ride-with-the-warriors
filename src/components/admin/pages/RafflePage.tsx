@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { LuCircleCheck, LuDownload, LuEye, LuPrinter, LuTrash2, LuUndo2 } from 'react-icons/lu';
+import { LuDownload, LuEye, LuPrinter, LuTrash2, LuUndo2, LuWallet } from 'react-icons/lu';
 import { Link, useLocation } from 'react-router-dom';
 import type { AdminRaffleTicket } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
@@ -20,7 +20,8 @@ import Tabs from '../ui/Tabs';
 import { useAdminShell } from '../useAdminShell';
 import { moneyQuery, pageNumber, RAFFLE_TARGET } from './moneyFilters';
 import MoneyTools from './MoneyTools';
-import { DeleteTicketWindow, MarkTicketWindow, ticketName, TicketWindow } from './RaffleWindows';
+import { DeleteTicketWindow, ticketName, TicketWindow, UnpayTicketWindow } from './RaffleWindows';
+import { RecordTicketPayment } from './RecordItemPayment';
 import { fullName } from './registrationFields';
 import { useRaffleTicketPdf } from './useRaffleTicketPdf';
 
@@ -119,7 +120,7 @@ export default function RafflePage() {
                                                 <IconButton label={`View ${which}`} tip="View" onClick={open('view')}><LuEye aria-hidden /></IconButton>
                                                 {canChange && (t.status === 'PAID'
                                                     ? <IconButton label={`Mark ${which} not paid`} tip="Mark not paid" onClick={open('mark')}><LuUndo2 aria-hidden /></IconButton>
-                                                    : <IconButton label={`Mark ${which} paid`} tip="Mark paid" onClick={open('mark')}><LuCircleCheck aria-hidden /></IconButton>)}
+                                                    : <IconButton label={`Record a payment for ${which}`} tip="Record payment" onClick={open('mark')}><LuWallet aria-hidden /></IconButton>)}
                                                 {canChange && <IconButton label={`Delete ${which}`} tip="Delete" danger onClick={open('delete')}><LuTrash2 aria-hidden /></IconButton>}
                                             </span>
                                         </td>
@@ -133,7 +134,8 @@ export default function RafflePage() {
             </div>
 
             {acting?.kind === 'view' && <TicketWindow ticket={acting.ticket} year={year} state={state} canChange={canChange} onMark={() => setActing({ kind: 'mark', ticket: acting.ticket })} onClose={close} />}
-            {acting?.kind === 'mark' && <MarkTicketWindow ticket={acting.ticket} onClose={close} onDone={done} />}
+            {acting?.kind === 'mark' && (acting.ticket.status === 'PAID' ? <UnpayTicketWindow ticket={acting.ticket} onClose={close} onDone={done} />
+                : <RecordTicketPayment ticket={acting.ticket} year={year} onClose={close} onDone={done} />)}
             {acting?.kind === 'delete' && <DeleteTicketWindow ticket={acting.ticket} onClose={close} onDone={done} />}
             {pdf.printArea}
             <Notice message={notice} onClose={closeNotice} />

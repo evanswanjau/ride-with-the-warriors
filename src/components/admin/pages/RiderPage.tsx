@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { LuArrowRightLeft, LuCircleCheck, LuCircleX, LuPencil, LuReceiptText } from 'react-icons/lu';
+import { LuArrowRightLeft, LuCircleCheck, LuCircleX, LuPencil, LuReceiptText, LuWallet } from 'react-icons/lu';
 import { adminApi } from '../api/adminApi';
 import { useLoad } from '../hooks/useLoad';
 import { searchLink } from '../links';
@@ -15,11 +15,12 @@ import { StatusPill } from '../ui/StatusPill';
 import { useAdminShell } from '../useAdminShell';
 import CancelEntryWindow from './CancelEntryWindow';
 import EditRiderWindow from './EditRiderWindow';
+import { RecordEntryPayment } from './RecordItemPayment';
 import { amountOf, fullName, riderFacts, roleInEntry } from './registrationFields';
 import { changeLines } from './riderChanges';
 import { MoveRiderWindow, RefundNoteWindow, StatusWindow } from './RiderWindows';
 
-type Open = 'edit' | 'status' | 'move' | 'refund' | 'cancel' | null;
+type Open = 'pay' | 'edit' | 'status' | 'move' | 'refund' | 'cancel' | null;
 /** Where the page was opened from: the Registrations list's filters, or another page with its name. */
 type From = { from?: string; back?: Back } | null;
 
@@ -77,6 +78,7 @@ export default function RiderPage() {
             {canChange && (
                 <div className="rd-actions">
                     <Button kind="main" onClick={() => setOpen('edit')}><LuPencil aria-hidden /> Edit rider</Button>
+                    {reg.status === 'UNPAID' && <Button onClick={() => setOpen('pay')}><LuWallet aria-hidden /> Record payment</Button>}
                     <Button onClick={() => setOpen('status')}><LuCircleCheck aria-hidden /> Change status</Button>
                     {!cancelled && others && <Button onClick={() => setOpen('move')}><LuArrowRightLeft aria-hidden /> Move to another {entry.type}</Button>}
                     <Button onClick={() => setOpen('refund')}><LuReceiptText aria-hidden /> Refund note</Button>
@@ -144,6 +146,7 @@ export default function RiderPage() {
 
             {open === 'edit' && <EditRiderWindow reg={reg} onClose={close} onDone={done} />}
             {open === 'cancel' && <CancelEntryWindow reg={reg} onClose={close} onDone={done} />}
+            {open === 'pay' && <RecordEntryPayment {...windows} />}
             {open === 'status' && <StatusWindow {...windows} />}
             {open === 'move' && <MoveRiderWindow {...windows} />}
             {open === 'refund' && <RefundNoteWindow reg={reg} onClose={close} onDone={done} />}

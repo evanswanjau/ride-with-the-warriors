@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { LuCircleCheck, LuCircleX, LuDownload } from 'react-icons/lu';
+import { LuCircleCheck, LuCircleX, LuDownload, LuScale } from 'react-icons/lu';
 import { Link, useLocation } from 'react-router-dom';
 import type { AdminPayment, ProblemKind } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
@@ -20,12 +20,16 @@ import Tabs from '../ui/Tabs';
 import { useAdminShell } from '../useAdminShell';
 import { moneyQuery, pageNumber } from './moneyFilters';
 import MoneyTools from './MoneyTools';
+import ProblemWindow from './ProblemWindow';
 import ResolvePaymentWindow from './ResolvePaymentWindow';
+import UnmatchedMoney from './UnmatchedMoney';
 
 const LIMIT = 25;
 const COLUMNS = 7;
 const PURPOSES = { registration: 'Ride entry', raffle: 'Raffle', donation: 'Donation', bike: 'Hire bike' };
 const KINDS: ProblemKind[] = ['FLAGGED', 'FAILED', 'EXPIRED'];
+/** Money that is here, but could not do its job yet. */
+const waits = (p: AdminPayment) => !!p.problem && !p.problemResolvedAt;
 /** Under All: tries that did not end in a payment, the ones since paid included. */
 const OTHER_STATUSES = Object.fromEntries(['PENDING', ...KINDS].map(s => [s, statusWord(s)]));
 
@@ -46,7 +50,7 @@ export default function PaymentsPage() {
     const here = useLocation();
     // The page a name opens can come back to this same list.
     const state = { back: { to: `/admin/payments${here.search}`, label: 'payments', state: here.state } };
-    const [acting, setActing] = useState<{ action: 'accept' | 'reject'; payment: AdminPayment } | null>(null);
+    const [acting, setActing] = useState<{ action: 'accept' | 'reject' | 'decide'; payment: AdminPayment } | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const closeNotice = useCallback(() => setNotice(null), []);
     const file = useExport();
@@ -60,12 +64,16 @@ export default function PaymentsPage() {
     const query = { ...filters, page, limit: LIMIT };
     const list = useLoad(() => adminApi.payments.list(query), JSON.stringify(query), 'Failed to load payments');
 
+    // Not tied to a year: the site does not know what this money is for.
+    const lost = useLoad(() => (canChange ? adminApi.payments.unmatched() : Promise.resolve({ unmatched: [] })), String(canChange), 'Failed to load the money we cannot place');
+
     const payments = list.data?.payments ?? [];
     const totals = list.data?.totals;
     const counts = list.data?.counts;
     const problems = list.data?.problems;
-    const toSort = problems && KINDS.reduce((n, k) => n + problems[k], 0);
-    const done = (message: string) => { setActing(null); setNotice(message); list.reload(); };
+    const placed = problems && KINDS.reduce((n, k) => n + problems[k], 0);
+    const toSort = placed === undefined ? undefined : placed + (lost.data?.unmatched.length ?? 0);
+    const done = (message: string) => { setActing(null); setNotice(message); list.reload(); lost.reload(); };
 
     return (
         <>
@@ -87,11 +95,12 @@ export default function PaymentsPage() {
                     <div className="mn-kinds" role="group" aria-label="What went wrong">
                         {(['ALL', ...KINDS] as const).map(k => (
                             <button key={k} type="button" aria-pressed={problem === k} onClick={() => url.set({ problem: k })}>
-                                {k === 'ALL' ? 'All' : statusWord(k)} <span>{(k === 'ALL' ? toSort : problems?.[k])?.toLocaleString() ?? ''}</span>
+                                {k === 'ALL' ? 'All' : k === 'FLAGGED' ? 'To decide' : statusWord(k)} <span>{(k === 'ALL' ? placed : problems?.[k])?.toLocaleString() ?? ''}</span>
                             </button>
                         ))}
                     </div>
                 )}
+                {(problem === 'ALL' || problem === 'FLAGGED') && <UnmatchedMoney list={lost} year={year} state={state} onDone={done} />}
                 <MoneyTools url={url} placeholder="Search name, phone, M-Pesa code or team" ticks={[
                     { key: 'purpose', label: 'For', names: PURPOSES, counts: list.data?.purposes },
                     ...(tab === '' ? [{ key: 'status', label: 'Status', names: OTHER_STATUSES, counts: counts && Object.keys(OTHER_STATUSES).map(value => ({ value, count: counts[value] ?? 0 })) }] : []),
@@ -100,6 +109,7 @@ export default function PaymentsPage() {
                     <p aria-live="polite">
                         {totals && <span><b>{totals.count.toLocaleString()}</b> {totals.count === 1 ? 'payment' : 'payments'}</span>}
                         {!!totals?.paidKes && <span><b>{kes(totals.paidKes)}</b> received</span>}
+                        {!!totals?.refundedKes && <span><b>{kes(totals.refundedKes)}</b> given back</span>}
                     </p>
                 </div>
                 <div className={`rg-list${list.loading ? ' is-loading' : ''}`} aria-busy={list.loading}>
@@ -119,7 +129,7 @@ export default function PaymentsPage() {
                             {payments.length === 0 && (
                                 <TableMessage colSpan={COLUMNS}>
                                     {list.error ? 'The list could not be loaded.' : list.loading || !list.data ? 'Loading…'
-                                        : problem && !toSort ? 'Nothing to sort out here.' : 'No payments match. Try fewer filters or another spelling.'}
+                                        : problem && !placed ? 'Nothing to sort out here.' : 'No payments match. Try fewer filters or another spelling.'}
                                 </TableMessage>
                             )}
                             {payments.map(p => {
@@ -132,10 +142,11 @@ export default function PaymentsPage() {
                                         </td>
                                         <td className="ad-td mn-for"><PaidFor p={p} year={year} state={state} /></td>
                                         <td className="ad-td mn-amount">{kes(p.amount)}</td>
-                                        <td className="ad-td mn-status"><StatusPill status={p.status} />{p.reason && <small className="mn-sub">{p.reason}</small>}</td>
+                                        <td className="ad-td mn-status">{waits(p) ? <StatusPill status="FLAGGED" word="To decide" /> : <StatusPill status={p.status} />}{p.reason && <small className="mn-sub">{p.reason}</small>}</td>
                                         <td className="ad-td mn-code">{p.mpesaReceiptNumber ?? p.mismatch?.receipt}</td>
                                         <td className="ad-td mn-date">{dayTime(p.createdAt)}</td>
                                         <td className="ad-td mn-acts">
+                                            {canChange && waits(p) && <Button aria-label={`Decide on the payment of ${who}`} onClick={() => setActing({ action: 'decide', payment: p })}><LuScale aria-hidden /> Decide</Button>}
                                             {canChange && p.status === 'FLAGGED' && (
                                                 <span className="ui-icons">
                                                     <IconButton label={`Accept the payment of ${who}`} tip="Accept" onClick={() => setActing({ action: 'accept', payment: p })}><LuCircleCheck aria-hidden /></IconButton>
@@ -152,7 +163,8 @@ export default function PaymentsPage() {
                 <Pagination page={page} pages={list.data?.pagination.pages ?? 1} total={list.data?.pagination.total ?? 0} limit={LIMIT} onPage={p => url.set({ page: p > 1 ? String(p) : '' })} />
             </div>
 
-            {acting && <ResolvePaymentWindow {...acting} onClose={() => setActing(null)} onDone={done} />}
+            {acting && (acting.action === 'decide' ? <ProblemWindow payment={acting.payment} onClose={() => setActing(null)} onDone={done} />
+                : <ResolvePaymentWindow action={acting.action} payment={acting.payment} onClose={() => setActing(null)} onDone={done} />)}
             <Notice message={notice} onClose={closeNotice} />
         </>
     );

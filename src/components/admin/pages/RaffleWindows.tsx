@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { LuCircleCheck, LuUndo2 } from 'react-icons/lu';
+import { LuUndo2, LuWallet } from 'react-icons/lu';
 import type { AdminRaffleTicket } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
 import { searchLink } from '../links';
@@ -44,7 +44,7 @@ export function TicketWindow({ ticket: t, year, state, canChange, onMark, onClos
             <Facts facts={facts} />
             <div className="ui-win-end">
                 <Button kind="quiet" onClick={onClose}>Close</Button>
-                {canChange && <Button onClick={onMark}>{t.status === 'PAID' ? <><LuUndo2 aria-hidden /> Mark not paid</> : <><LuCircleCheck aria-hidden /> Mark paid</>}</Button>}
+                {canChange && <Button onClick={onMark}>{t.status === 'PAID' ? <><LuUndo2 aria-hidden /> Mark not paid</> : <><LuWallet aria-hidden /> Record payment</>}</Button>}
             </div>
         </Window>
     );
@@ -56,19 +56,17 @@ interface ActionProps {
     onDone: (message: string) => void;
 }
 
-/** Turns a ticket's status round, saying what that does and does not do. */
-export function MarkTicketWindow({ ticket: t, onClose, onDone }: ActionProps) {
-    const paid = t.status === 'PAID';
+/** Takes "paid" back from a ticket that was marked by hand. */
+export function UnpayTicketWindow({ ticket: t, onClose, onDone }: ActionProps) {
     return (
         <ConfirmWindow
-            title={paid ? 'Mark this ticket not paid?' : 'Mark this ticket paid?'}
-            body={paid ? 'It is left out of the printed tickets and no longer counts as sold. No money is sent back.'
-                : `It counts as sold${t.ticketNumber ? '' : ' and gets a ticket number'}. No payment is recorded and no message is sent to the buyer.`}
+            title="Mark this ticket not paid?"
+            body="It is left out of the printed tickets and no longer counts as sold. No money is sent back."
             names={[{ name: fullName(t), note: t.ticketNumber ?? undefined }]}
-            confirmLabel={paid ? 'Mark not paid' : 'Mark paid'}
+            confirmLabel="Mark not paid"
             keepLabel="Leave it"
-            onConfirm={() => adminApi.raffle.setStatus(t.id, paid ? 'UNPAID' : 'PAID')}
-            onDone={() => onDone(paid ? 'Ticket marked not paid.' : 'Ticket marked paid.')}
+            onConfirm={() => adminApi.raffle.setStatus(t.id, 'UNPAID')}
+            onDone={() => onDone('Ticket marked not paid.')}
             onClose={onClose}
         />
     );

@@ -133,6 +133,7 @@ export interface AdminRaffleTicket {
     gender?: string | null;
     referralCode?: string | null;
     mpesaCode?: string | null;
+    priceKes?: number | null;
     /** There is a payment, or a try, to open. */
     hasPayment?: boolean;
     status: string;
