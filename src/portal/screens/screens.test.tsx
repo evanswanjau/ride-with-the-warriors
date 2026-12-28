@@ -6,6 +6,7 @@ vi.hoisted(() => { Object.assign(globalThis, { window: { location: { origin: 'ht
 
 const portal = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
 vi.mock('../PortalData', () => ({ usePortalData: () => portal.value }));
+vi.mock('../../hooks/useCurrentEvent', () => ({ useCurrentEvent: () => ({ event: { year: 2027 } }) }));
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ account: { firstName: 'Amina', phone: '254712345678' }, apiFetch: vi.fn() }) }));
 
 import { NEXT_EVENT } from '../event';
@@ -16,6 +17,7 @@ import EntryScreen from './EntryScreen';
 import HomeScreen from './HomeScreen';
 import RiderScreen from './RiderScreen';
 import RidersScreen from './RidersScreen';
+import TicketsScreen from './TicketsScreen';
 
 function show(path: string, registrations: Entry[], more: Record<string, unknown> = {}) {
     const history: History = { year: NEXT_EVENT.year, years: [NEXT_EVENT.year], registrations, raffleTickets: [], donations: [] };
@@ -26,6 +28,7 @@ function show(path: string, registrations: Entry[], more: Record<string, unknown
                 <Route path="/account" element={<HomeScreen />} />
                 <Route path="/account/entries" element={<EntriesScreen />} />
                 <Route path="/account/entries/:groupId" element={<EntryScreen />} />
+                <Route path="/account/tickets" element={<TicketsScreen />} />
                 <Route path="/account/riders" element={<RidersScreen />} />
                 <Route path="/account/riders/:riderId" element={<RiderScreen />} />
             </Routes>
@@ -66,3 +69,22 @@ describe('a cancelled rider in the account', () => {
         expect(show('/account', [member])).toContain('You have no entries yet');
     });
 });
+
+describe('removing unpaid raffle tickets', () => {
+    const tickets = (year: number, ...status: string[]) => ({
+        history: { year, years: [year], registrations: [], donations: [], raffleTickets: status.map((s, i) => ({ id: `t${i}`, ticketNumber: null, status: s, createdAt: '2026-12-01T00:00:00Z' })) },
+        year,
+    });
+
+    it('is offered beside paying, for the current event', () => {
+        const page = show('/account/tickets', [], tickets(2027, 'UNPAID', 'UNPAID', 'PAID'));
+        expect(page).toContain('Pay for 2 tickets');
+        expect(page).toContain('Remove 2 unpaid tickets');
+    });
+
+    it('is not offered for another year, or with nothing unpaid', () => {
+        expect(show('/account/tickets', [], tickets(2026, 'UNPAID'))).not.toMatch(/Remove/);
+        expect(show('/account/tickets', [], tickets(2027, 'PAID'))).not.toMatch(/Remove/);
+    });
+});
+

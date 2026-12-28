@@ -1,13 +1,18 @@
+import { useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { LuLock } from 'react-icons/lu';
+import { useCurrentEvent } from '../../hooks/useCurrentEvent';
 import { TagLink } from '../../kit';
 import { usePortalData } from '../PortalData';
 import { YearSwitch } from '../EntryCard';
-import { Empty, LoadState, ScreenHeader, StatusChip } from '../ui';
+import { RemoveTickets } from '../RemoveTickets';
+import { Callout, Empty, LoadState, ScreenHeader, StatusChip } from '../ui';
 import { fmtDate, fmtKes, rafflePayload } from '../format';
 
 const TicketsScreen = () => {
-    const { history, year, setYear } = usePortalData();
+    const { history, year, setYear, reload } = usePortalData();
+    const { event } = useCurrentEvent();
+    const [removed, setRemoved] = useState(0);
     const tickets = history?.raffleTickets ?? [];
     const donations = history?.donations ?? [];
     const unpaid = tickets.filter(t => t.status === 'UNPAID');
@@ -23,6 +28,7 @@ const TicketsScreen = () => {
                     <div className="rp-split">
                         <section className="rp-stack" aria-labelledby="rp-raffle">
                             <h2 id="rp-raffle" className="rp-h2">Raffle tickets</h2>
+                            {removed > 0 && <div role="status"><Callout kind="ok">{removed} unpaid {removed === 1 ? 'ticket' : 'tickets'} removed.</Callout></div>}
                             {tickets.length === 0 && <Empty><p>No raffle tickets for {history.year}.</p><TagLink to="/raffle/step/1" variant="outline">See the raffle</TagLink></Empty>}
                             <ul className="rp-stack">
                                 {tickets.map(t => (
@@ -44,6 +50,10 @@ const TicketsScreen = () => {
                                 <TagLink to={`/raffle/payment/bulk?ids=${unpaid.map(t => t.id).join(',')}`} full>
                                     Pay for {unpaid.length} {unpaid.length === 1 ? 'ticket' : 'tickets'}
                                 </TagLink>
+                            )}
+                            {/* The server removes the current event's tickets, whatever year is shown. */}
+                            {unpaid.length > 0 && history.year === event?.year && (
+                                <RemoveTickets count={unpaid.length} onRemoved={n => { setRemoved(n); void reload(); }} />
                             )}
                         </section>
 
