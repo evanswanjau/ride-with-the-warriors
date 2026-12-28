@@ -1,10 +1,9 @@
-import type { AdminPayment, PaidFor } from '../../../adminTypes';
+import type { AdminPayment } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
 import ConfirmWindow from '../ui/ConfirmWindow';
 import type { Fact } from '../ui/Facts';
 import { cap, kes } from '../ui/format';
-
-export const THING: Record<PaidFor, string> = { registration: 'entry', raffle: 'raffle order', donation: 'donation', bike: 'bike hire' };
+import { THING } from './moneyProblems';
 
 /** What was asked for beside what came in. */
 function mismatchFacts({ mismatch: m, amount, mpesaReceiptNumber }: AdminPayment): Fact[] {

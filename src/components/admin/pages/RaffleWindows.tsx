@@ -11,10 +11,10 @@ import { cap, dayTime } from '../ui/format';
 import { StatusPill } from '../ui/StatusPill';
 import Window from '../ui/Window';
 import { fullName } from './registrationFields';
+import { ticketName } from './ticketName';
 
-export const ticketName = (t: AdminRaffleTicket): string => (t.ticketNumber ? `ticket ${t.ticketNumber}` : 'a ticket without a number');
 /** The ticket's payment, or its tries, on Payments. */
-export const ticketPayment = (t: AdminRaffleTicket, year: number | undefined): string => searchLink('payments', t.mpesaCode || t.id, year);
+const ticketPayment = (t: AdminRaffleTicket, year: number | undefined): string => searchLink('payments', t.mpesaCode || t.id, year);
 
 interface ViewProps {
     ticket: AdminRaffleTicket;

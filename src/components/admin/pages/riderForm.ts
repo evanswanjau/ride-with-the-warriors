@@ -11,7 +11,7 @@ export function changedFields(before: RiderForm, now: RiderForm): RiderDetailsEd
 }
 
 /** What is wrong with a phone number, or null. Empty is allowed. */
-export function phoneMistake(value: string): string | null {
+function phoneMistake(value: string): string | null {
     const digits = value.replace(/\D/g, '');
     if (!value.trim()) return null;
     const local = digits.replace(/^(254|0)/, '');

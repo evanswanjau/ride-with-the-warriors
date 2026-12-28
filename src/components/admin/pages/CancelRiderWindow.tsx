@@ -20,7 +20,7 @@ export default function CancelRiderWindow({ reg, others, onClose, onDone }: Prop
             danger
             reason
             title={`Cancel only ${name}?`}
-            body={`${name} loses their place. ${others === 1 ? 'The other rider keeps theirs.' : `The other ${others} riders keep theirs.`} They are told by SMS and email. Money they paid for themselves is not sent back by this: it waits in Payments, under To sort out.`}
+            body={`${name} loses their place. ${others === 1 ? 'The other rider keeps theirs.' : `The other ${others} riders keep theirs.`} We tell ${name} by SMS and email. Money ${name} paid alone is not sent back by this: it waits in Payments, under To sort out.`}
             names={[{ name, note: reg.bibNumber ? `Bib ${reg.bibNumber}` : undefined }]}
             confirmLabel="Cancel this rider"
             keepLabel="Keep the rider"

@@ -9,8 +9,7 @@ import { ChoiceField, TextField } from '../ui/Field';
 import { cap, kes } from '../ui/format';
 import Window from '../ui/Window';
 import { parseKes } from './moneyInput';
-import { problemChoices } from './moneyProblems';
-import { THING } from './ResolvePaymentWindow';
+import { problemChoices, THING } from './moneyProblems';
 
 interface Props {
     payment: AdminPayment;

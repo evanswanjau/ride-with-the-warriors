@@ -85,8 +85,8 @@ export default function WaitlistPage() {
                                         </td>
                                         <td className="ad-td mn-for">{e.circuitId ? <CircuitName circuit={e.circuitId} /> : 'No circuit yet'}<small className="mn-sub">{e.teamName ?? cap(e.type)}</small></td>
                                         <td className="ad-td mn-mail">{c?.email && <a className="mn-link" href={`mailto:${c.email}`}>{c.email}</a>}</td>
-                                        <td className="ad-td mn-amount">{e.riders}</td>
-                                        <td className="ad-td mn-status"><b>{e.position.toLocaleString()}</b></td>
+                                        <td className="ad-td mn-amount">{e.riders}<span className="ev-phone"> {e.riders === 1 ? 'rider' : 'riders'}</span></td>
+                                        <td className="ad-td mn-status"><span className="ev-phone">Place </span><b>{e.position.toLocaleString()}</b></td>
                                         <td className="ad-td mn-date">{dayTime(e.joinedAt)}</td>
                                     </tr>
                                 );

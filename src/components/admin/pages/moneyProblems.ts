@@ -1,6 +1,9 @@
 /** Words and sums for money that did not fit, or came in outside a prompt. */
-import type { MoneyProblem } from '../../../adminTypes';
+import type { MoneyProblem, PaidFor } from '../../../adminTypes';
 import { kes } from '../ui/format';
+
+/** What a payment is for, in a sentence. */
+export const THING: Record<PaidFor, string> = { registration: 'entry', raffle: 'raffle order', donation: 'donation', bike: 'bike hire' };
 
 /** What an admin can say about money that could not do its job. */
 export function problemChoices(problem: MoneyProblem | string, thing: string) {
