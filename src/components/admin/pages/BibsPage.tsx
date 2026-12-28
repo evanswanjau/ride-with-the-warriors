@@ -1,130 +1,135 @@
-import { useState } from 'react';
-import { AiOutlinePrinter } from 'react-icons/ai';
-import type { AdminRegistration, BibJobProgress } from '../../../adminTypes';
-import type { PricingCategory } from '../../../types';
-import { useCircuitOptions } from '../circuits';
+import { useCallback, useState } from 'react';
+import { LuPrinter } from 'react-icons/lu';
+import { Link, useLocation } from 'react-router-dom';
+import type { BibJobProgress } from '../../../adminTypes';
 import AdminBibVisual from '../AdminBibVisual';
 import { adminApi } from '../api/adminApi';
 import { saveFile } from '../api/download';
 import { errorMessage } from '../api/http';
-import { useDebounced } from '../hooks/useDebounced';
 import { useLoad } from '../hooks/useLoad';
 import { usePricingCategories } from '../hooks/usePricingCategories';
-import { EmptyState, ErrorBanner, LoadingOverlay } from '../ui/Feedback';
-import { FilterBar, FilterGroup, SearchFilter, SelectFilter } from '../ui/Filters';
+import { useUrlFilters } from '../hooks/useUrlFilters';
+import { inYear } from '../links';
+import { hasRole } from '../roles';
+import BackLink from '../ui/BackLink';
+import { Button } from '../ui/Button';
+import { EmptyState, ErrorBanner } from '../ui/Feedback';
+import Notice from '../ui/Notice';
 import PageHeader from '../ui/PageHeader';
 import Pagination from '../ui/Pagination';
-import { bibsFileName, generateBibsPdf } from './generateBibs';
+import Tabs from '../ui/Tabs';
 import { useAdminShell } from '../useAdminShell';
+import { bibsFileName, generateBibsPdf } from './generateBibs';
+import { pageNumber } from './moneyFilters';
+import { HAS_PLACE, listQuery } from './registrationFilters';
+import RegistrationTools from './RegistrationTools';
 
-const LIMIT = 10;
-type SortBy = 'id' | 'name' | 'category';
+const LIMIT = 24;
+/** A rider keeps their bib number when the entry is cancelled or set back to not paid, so those are kept apart. */
+const TABS = [
+    { value: '', label: 'To print', statuses: HAS_PLACE },
+    { value: 'UNPAID', label: 'Not paid', statuses: ['UNPAID'] },
+    { value: 'CANCELLED', label: 'Cancelled', statuses: ['CANCELLED'] },
+];
+const SORTS = [['bib', 'Bib number'], ['category', 'Category'], ['name', 'Name']] as const;
 
-/** Bib cards for the registrations that have a bib (paid or complementary), sorted on screen. */
-function bibCards(regs: AdminRegistration[], categories: PricingCategory[], sortBy: SortBy) {
-    return regs.filter(r => r.bibNumber).map(r => ({
-        id: r.bibNumber as string,
-        firstName: r.firstName,
-        lastName: r.lastName,
-        category: r.category,
-        hexColor: categories.find(c => c.categoryName === r.category && c.circuitId === r.circuitId)?.hexColor || '#000000',
-        circuitId: r.circuitId,
-        teamName: r.teamName,
-        type: r.type,
-    })).sort((a, b) => {
-        if (sortBy === 'category') return a.category.localeCompare(b.category);
-        if (sortBy === 'name') return `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`);
-        return a.id.localeCompare(b.id);
-    });
-}
+const bibsCount = (n: number) => `${n.toLocaleString()} ${n === 1 ? 'bib' : 'bibs'}`;
 
+/** The bibs as they will be printed. The PDF takes the same filters and order as the page. */
 export default function BibsPage() {
-    const circuitOptions = useCircuitOptions();
-    const { year } = useAdminShell();
-    const [filter, setFilter] = useState({ search: '', circuitId: '', category: '', status: '', dateFrom: '' });
-    const [sortBy, setSortBy] = useState<SortBy>('id');
-    const [page, setPage] = useState(1);
-    const [progress, setProgress] = useState<BibJobProgress | null>(null);
-    const [generating, setGenerating] = useState(false);
-    const search = useDebounced(filter.search);
+    const { admin, year } = useAdminShell();
+    const url = useUrlFilters();
+    const here = useLocation();
+    const state = { back: { to: `/admin/bibs${here.search}`, label: 'bibs', state: here.state } };
     const { categories } = usePricingCategories(year);
+    const [progress, setProgress] = useState<BibJobProgress | null>(null);
+    const [printError, setPrintError] = useState<string | null>(null);
+    const [notice, setNotice] = useState<string | null>(null);
+    const closeNotice = useCallback(() => setNotice(null), []);
 
-    const filters = { circuitId: filter.circuitId, category: filter.category, status: filter.status, dateFrom: filter.dateFrom };
-    const query = { ...filters, year, search, page, limit: LIMIT };
-    const list = useLoad(() => adminApi.registrations.list(query), JSON.stringify(query), 'Failed to load registrations');
-    const regs = list.data?.registrations ?? [];
+    const tab = TABS.find(t => t.value === url.get('status')) ?? TABS[0];
+    const sort = SORTS.find(([v]) => v === url.get('sort'))?.[0] ?? 'bib';
+    const page = pageNumber(url);
+    const filters = { ...listQuery(url, year), late: '', status: tab.statuses.join(','), bib: 'true' };
+    const query = { ...filters, sort, page, limit: LIMIT };
+    const list = useLoad(() => adminApi.registrations.list(query), JSON.stringify(query), 'Failed to load the bibs');
+    const options = useLoad(() => adminApi.registrations.options(filters), JSON.stringify(filters), 'Failed to count the filters');
 
-    const change = (patch: Partial<typeof filter>) => { setFilter(f => ({ ...f, ...patch })); setPage(1); };
+    const riders = list.data?.registrations ?? [];
+    const counts = list.data?.counts;
+    const total = list.data?.totals?.riders ?? 0;
+    const countOf = (statuses: string[]) => counts && statuses.reduce((n, s) => n + (counts[s] ?? 0), 0);
 
-    const handleGenerate = async () => {
-        setGenerating(true);
-        setProgress({ pct: 0, processed: 0, total: 0 });
+    const canChange = hasRole(admin, 'admin');
+    const missingQuery = { year, bib: 'missing', page: 1, limit: 1 };
+    const missing = useLoad(() => adminApi.registrations.list(missingQuery), JSON.stringify(missingQuery), 'Failed to count the riders without a bib');
+    const without = missing.data?.totals?.riders ?? 0;
+    const [giving, setGiving] = useState(false);
+    const giveBibs = async () => {
+        if (!year) return;
+        setGiving(true);
+        setPrintError(null);
         try {
-            saveFile(await generateBibsPdf({ ...filters, year, search: filter.search }, setProgress), bibsFileName(filter.status, filter.category));
+            const { assigned, stillMissing } = await adminApi.bibs.assignMissing(year);
+            setNotice(`${bibsCount(assigned)} given.${stillMissing ? ` ${stillMissing.toLocaleString()} could not be given: check their circuit and category.` : ''}`);
+            list.reload();
+            missing.reload();
         } catch (e) {
-            alert(errorMessage(e, e instanceof Error ? e.message : 'Failed to generate PDF from server'));
+            setPrintError(errorMessage(e, 'The bibs could not be given.'));
         } finally {
-            setGenerating(false);
+            setGiving(false);
+        }
+    };
+
+    const print = async () => {
+        setPrintError(null);
+        setProgress({ pct: 0, processed: 0, total });
+        try {
+            saveFile(await generateBibsPdf({ ...filters, sort }, setProgress), bibsFileName(tab.value || 'PAID', url.get('category')));
+            setNotice(`${bibsCount(total)} saved as a PDF.`);
+        } catch (e) {
+            setPrintError(errorMessage(e, e instanceof Error ? e.message : 'The bibs could not be printed.'));
+        } finally {
             setProgress(null);
         }
     };
 
-    const categoryOptions = (filter.circuitId ? categories.filter(c => c.circuitId === filter.circuitId) : categories)
-        .map(c => [c.categoryName, c.categoryName] as const);
-
     return (
         <>
             {list.error && <ErrorBanner message={list.error} onAction={list.reload} />}
-            <PageHeader eyebrow="Participant IDs" title="Bibs" actions={
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 3 }}>
-                    <button className="ad-btn ad-btn-primary" onClick={handleGenerate} disabled={generating} title="Generate PDF on server">
-                        <AiOutlinePrinter />
-                        {generating && progress?.total ? `${progress.pct}% (${progress.processed}/${progress.total})` : generating ? 'Starting…' : 'Generate Bibs'}
-                    </button>
-                    {generating && progress && (
-                        <div style={{ height: 3, borderRadius: 2, background: 'var(--ad-border2)', overflow: 'hidden' }}>
-                            <div style={{ height: '100%', width: `${progress.pct}%`, background: 'var(--ad-pl)', borderRadius: 2, transition: 'width 0.3s ease' }} />
-                        </div>
-                    )}
-                </div>
-            } />
+            {printError && <ErrorBanner message={printError} actionLabel="Close" onAction={() => setPrintError(null)} />}
+            <BackLink />
+            <PageHeader title="Bibs" actions={canChange && (
+                // Until the list has followed the filters, its number is not yet the one that would be printed.
+                <Button kind="main" disabled={!!progress || list.loading || !!list.error || total === 0} title="A PDF of every bib in the list below, two to a page" onClick={print}>
+                    <LuPrinter aria-hidden /> {progress ? `Preparing ${progress.pct}%` : total ? `Print ${bibsCount(total)}` : 'Print bibs'}
+                </Button>
+            )} />
 
-            <div className="ad-panel">
-                <FilterBar flush>
-                    <SearchFilter value={filter.search} onChange={v => change({ search: v })} placeholder="Name, team or ID…" style={{ flex: 1 }} />
-                    <SelectFilter label="Circuit" value={filter.circuitId} onChange={v => change({ circuitId: v, category: '' })}
-                        options={[['', 'All Circuits'], ...circuitOptions]} />
-                    <SelectFilter label="Category" value={filter.category} onChange={v => change({ category: v })} options={[['', 'All Categories'], ...categoryOptions]} />
-                    <SelectFilter label="Payment" value={filter.status} onChange={v => change({ status: v })} options={[['', 'All'], ['PAID', 'Paid'], ['UNPAID', 'Unpaid']]} />
-                    <FilterGroup label="Registered From">
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                            <input type="date" className="ad-input" style={{ minWidth: 0, width: 150 }} value={filter.dateFrom} onChange={e => change({ dateFrom: e.target.value })} />
-                            {filter.dateFrom && (
-                                <button onClick={() => change({ dateFrom: '' })} title="Clear date filter"
-                                    style={{ background: 'none', border: '1px solid var(--ad-border)', color: 'var(--ad-t3)', padding: '10px 10px', cursor: 'pointer', fontFamily: "'Barlow Condensed', sans-serif", fontSize: '0.7rem', fontWeight: 800, lineHeight: 1 }}>✕</button>
-                            )}
-                        </div>
-                    </FilterGroup>
-                    <SelectFilter label="Sort By" value={sortBy} onChange={v => setSortBy(v as SortBy)} options={[['id', 'Bib Number'], ['category', 'Category'], ['name', 'Name']]} />
-                </FilterBar>
-
-                <div className="ad-panel-rel">
-                    {list.loading && <LoadingOverlay />}
-                    {list.loading && regs.length === 0 ? <EmptyState>Loading bibs…</EmptyState>
-                        : regs.length === 0 ? <EmptyState>No registrations found matching filters.</EmptyState>
-                            : <AdminBibVisual registrations={bibCards(regs, categories, sortBy)} />}
-                    <Pagination
-                        spaced
-                        page={page}
-                        pages={list.data?.pagination?.pages ?? 1}
-                        onPage={setPage}
-                        info={<>
-                            Showing {regs.length} bibs
-                            {filter.status && <span style={{ marginLeft: 8, padding: '2px 8px', background: filter.status === 'PAID' ? 'rgba(76,175,80,0.12)' : 'rgba(245,158,11,0.12)', color: filter.status === 'PAID' ? 'var(--ad-pl)' : 'var(--ad-accent)', fontFamily: "'Barlow Condensed', sans-serif", fontSize: '0.6rem', fontWeight: 800, letterSpacing: '0.14em', textTransform: 'uppercase' }}>{filter.status}</span>}
-                        </>}
-                    />
+            {without > 0 && (
+                <div className="cm-warn bb-missing">
+                    <span><b>{without.toLocaleString()} paid {without === 1 ? 'rider has' : 'riders have'} no bib.</b> <Link className="ad-link" to={inYear('/admin/registrations?bib=missing', year)} state={state}>See who</Link></span>
+                    {canChange && !!year && <Button disabled={giving} onClick={giveBibs}>{giving ? 'Giving…' : 'Give them bibs'}</Button>}
                 </div>
+            )}
+            <div className="ov-panel">
+                <Tabs label="Status" value={tab.value} onPick={v => url.set({ status: v })}
+                    tabs={TABS.filter(t => !t.value || t === tab || countOf(t.statuses)).map(t => ({ value: t.value, label: t.label, count: countOf(t.statuses) }))} />
+                <RegistrationTools url={url} counts={options.data?.options ?? null} placeholder="Search bib, name, phone or team" />
+                <div className="rg-sum">
+                    <p aria-live="polite">{list.data && <span><b>{total.toLocaleString()}</b> {total === 1 ? 'bib' : 'bibs'}</span>}</p>
+                    <select className="ui-in rg-sort is-always" aria-label="Sort by" value={sort} onChange={e => url.set({ sort: e.target.value === 'bib' ? '' : e.target.value })}>
+                        {SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                    </select>
+                </div>
+                <div className={`rg-list${list.loading ? ' is-loading' : ''}`} aria-busy={list.loading}>
+                    {riders.length > 0
+                        ? <AdminBibVisual riders={riders} categories={categories} year={year} state={state} />
+                        : <EmptyState>{list.error ? 'The bibs could not be loaded.' : list.loading || !list.data ? 'Loading…' : 'No bibs match. A rider gets a bib once they have paid.'}</EmptyState>}
+                </div>
+                <Pagination page={page} pages={list.data?.pagination?.pages ?? 1} total={list.data?.pagination?.total ?? 0} limit={LIMIT} onPage={p => url.set({ page: p > 1 ? String(p) : '' })} />
             </div>
+            <Notice message={notice} onClose={closeNotice} />
         </>
     );
 }

@@ -11,6 +11,14 @@ export interface AdminRegistration {
     tshirtSize?: string | null;
     emergencyContactName?: string | null;
     emergencyPhone?: string | null;
+    idNumber?: string | null;
+    dob?: string | null;
+    gender?: string | null;
+    isCaptain?: boolean;
+    guardianName?: string | null;
+    eventYear?: number;
+    /** The entry (team, family or one rider) the rider belongs to. */
+    registrationGroupId?: string | null;
     type: string;
     circuitId: string;
     category: string;
@@ -25,20 +33,94 @@ export interface AdminRegistration {
     unit?: string | null;
 }
 
+export type PaidFor = 'registration' | 'raffle' | 'donation' | 'bike';
+
+/** What M-Pesa reported against what was asked; only the parts that differ. */
+interface PaymentParts { amount?: number | string; phone?: string }
+
+/** Paid twice, for something cancelled, for something deleted, too little, too much. */
+export type MoneyProblem = 'DUPLICATE' | 'CANCELLED' | 'NO_ITEM' | 'SHORT' | 'EXTRA';
+
 export interface AdminPayment {
     id: string;
     amount: number;
     status: string;
     phone?: string | null;
     mpesaReceiptNumber?: string | null;
-    transactionDate?: string | null;
     createdAt: string;
     registrationId?: string | null;
-    bikeHireId?: string | null;
+    paidFor: PaidFor | null;
+    /** The rider, ticket buyer or donor, and the admin page that shows them. */
+    payer: { name: string; link: string } | null;
+    teamName: string | null;
+    bibNumber: string | null;
+    ticketNumbers: string[];
+    /** Why it did not work, in plain words. */
+    reason: string | null;
+    /** Money that could not do its job: it is PAID, and waits for a decision until `problemResolvedAt`. */
+    problem?: MoneyProblem | null;
+    problemResolvedAt?: string | null;
+    /** What an admin wrote when they decided. */
+    problemNote?: string | null;
+    /** M-Pesa when absent. */
+    method?: string | null;
+    /** Only while it waits for an admin's decision. */
+    mismatch: { expected: PaymentParts; received: PaymentParts; receipt: string | null } | null;
+}
+
+/** GET /admin/payments */
+export interface PaymentList {
+    payments: AdminPayment[];
+    pagination: Pagination;
+    /** The filtered list, all pages. */
+    totals: { count: number; paidKes: number; /** Given back, out of `paidKes`. */ refundedKes?: number; netKes?: number };
+    /** Payments per status, whatever the tab. */
+    counts: Record<string, number>;
+    /** The ones still to sort out. */
+    problems: Record<ProblemKind, number>;
+    purposes: { value: PaidFor; count: number }[];
+}
+
+/** What a payment recorded by hand is for. */
+export type PaidItem = { registrationId: string } | { raffleTicketIds: string[] } | { donationId: string } | { bikeHireId: string };
+
+/** GET /admin/payments/unmatched: money that came in for a reference the site does not know. */
+export interface UnmatchedMoney {
+    id: string;
+    reference: string;
+    receipt: string | null;
+    amountKes: number | null;
+    phone: string | null;
+    createdAt: string;
+}
+
+export type ProblemKind = 'FLAGGED' | 'FAILED' | 'EXPIRED';
+
+/** A new entry or a received payment, for the Overview. */
+export interface LatestItem {
+    kind: 'ENTRY' | 'PAYMENT';
+    name: string | null;
+    riders: number | null;
+    circuit: string | null;
+    amount: number | null;
+    purpose: string | null;
+    registrationId: string | null;
+    /** What finds the payment in the Payments list. */
+    payment?: string | null;
+    /** What finds the tickets or the donation in their own list. */
+    paymentId?: string | null;
     donationId?: string | null;
-    raffleTicketIds?: string[] | null;
-    ticketNumbers?: string[] | null;
-    bibNumber?: string | null;
+    at: string;
+}
+
+/** One Kenyan day of the year's numbers. */
+export interface DayStats {
+    day: string;
+    revenue: number;
+    registrations: number;
+    paid: number;
+    unpaid: number;
+    cancelled: number;
 }
 
 export interface AdminRaffleTicket {
@@ -51,8 +133,23 @@ export interface AdminRaffleTicket {
     idNumber?: string | null;
     gender?: string | null;
     referralCode?: string | null;
+    mpesaCode?: string | null;
+    priceKes?: number | null;
+    /** There is a payment, or a try, to open. */
+    hasPayment?: boolean;
     status: string;
     createdAt: string;
+}
+
+/** GET /admin/raffle */
+export interface RaffleList {
+    tickets: AdminRaffleTicket[];
+    pagination: Pagination;
+    /** `sold`: paid tickets of the whole year; the others follow the filters. */
+    totals: { count: number; paidKes: number; sold: number };
+    counts: Record<string, number>;
+    /** Tickets per referral code, most first; NONE is without one. */
+    referrals: { value: string; count: number }[];
 }
 
 export interface AdminDonation {
@@ -62,8 +159,18 @@ export interface AdminDonation {
     phone?: string | null;
     amount: number;
     mpesaCode?: string | null;
+    /** There is a payment, or a try, to open. */
+    hasPayment?: boolean;
     status: string;
     createdAt: string;
+}
+
+/** GET /admin/donations */
+export interface DonationList {
+    donations: AdminDonation[];
+    pagination: Pagination;
+    totals: { count: number; paidKes: number };
+    counts: Record<string, number>;
 }
 
 export interface AdminReferral {
@@ -73,9 +180,10 @@ export interface AdminReferral {
     influencerEmail?: string | null;
     influencerPhone?: string | null;
     isActive: boolean;
-    clicks?: number;
-    totalTickets?: number;
-    paidTickets?: number;
+    /** Over every year; the tickets are the chosen year's. */
+    clicks: number;
+    totalTickets: number;
+    paidTickets: number;
 }
 
 export interface Pagination {
@@ -92,44 +200,23 @@ interface LabelCount {
     color?: string;
 }
 
-interface CircuitStat {
-    id?: string;
-    name?: string;
-    title?: string;
-    color?: string;
-    value?: number;
-    categoryName?: string;
-    [key: string]: unknown;
-}
-
-interface ActivityItem {
-    type?: string;
-    status?: string;
-    title: string;
-    subtitle?: string;
-    date: string;
-}
-
 export interface DashboardData {
     summary?: {
-        revenue?: number;
-        registrations?: { total?: number; paid?: number };
+        registrations?: { total?: number; paid?: number; unpaid?: number; cancelled?: number; complimentary?: number; /** Not paid for over 7 days. */ late?: number };
         raffle?: { total?: number; paid?: number; revenue?: number };
-        pulse?: { staleUnpaid?: number; avgPerDay?: number };
     };
-    financials?: { conversionFunnel?: { label: string; count: number }[] };
-    byCircuit?: CircuitStat[];
-    revenueByCircuit?: CircuitStat[];
     demographics?: {
         genderBreakdown?: LabelCount[];
         militaryBreakdown?: LabelCount[];
-        tshirtBreakdown?: Record<string, unknown>[];
+        tshirtBreakdown?: { size: string; count: number }[];
     };
-    activityFeed?: ActivityItem[];
-    hourlyIntensity?: { registrations: number; [key: string]: unknown }[];
-    dailyStats?: Record<string, unknown>[];
-    statusTrend?: Record<string, unknown>[];
-    ageDistribution?: Record<string, unknown>[];
+    hourlyIntensity?: { hour: string; registrations: number }[];
+    dailyStats?: DayStats[];
+    ageDistribution?: { band: string; count: number }[];
+    circuits?: { id: string; title: string; distanceKm: number | null; riders: number; revenue: number }[];
+    money?: { payments: number; amount: number; bySource: { purpose: string | null; payments: number; amount: number }[] };
+    paymentProblems?: { kind: ProblemKind; count: number }[];
+    latest?: LatestItem[];
 }
 
 export interface SummaryStats {
@@ -146,28 +233,44 @@ export interface SummaryStats {
     };
 }
 
-export interface ReferralsStats {
-    activeReferrals?: number;
-    totalClicks?: number;
-    totalPaidReferred?: number;
-    totalReferrals?: number;
+export interface ReferralList {
+    referrals: AdminReferral[];
+    pagination: Pagination;
+    /** Codes per tab. */
+    counts: { active: number; inactive: number };
+    /** The filtered list, all pages. */
+    totals: { clicks: number; tickets: number; paid: number };
 }
 
+
+export type BikeHireStatus = 'PENDING' | 'PAID' | 'COLLECTED' | 'RETURNED';
 
 export interface AdminBikeHire {
     id: string;
     registrationId: string;
     bikeType: string;
-    status: 'PENDING' | 'PAID' | 'COLLECTED' | 'RETURNED';
+    status: BikeHireStatus;
     amount: number;
+    /** There is a payment, or a try, to open. */
+    hasPayment: boolean;
     createdAt: string;
     registration: {
         firstName: string;
         lastName: string;
-        email: string;
-        phoneNumber: string;
-        type: string;
+        email: string | null;
+        phoneNumber: string | null;
+        bibNumber: string | null;
+        /** The rider's own: a paid hire can belong to an entry that is not paid or was cancelled. */
+        status: string;
     };
+}
+
+/** GET /admin/bike-hires */
+export interface BikeHireList {
+    hires: AdminBikeHire[];
+    pagination: Pagination;
+    /** Hires per status, whatever the tab. */
+    counts: Record<string, number>;
 }
 
 export interface AdminFeedbackEntry {
@@ -178,7 +281,19 @@ export interface AdminFeedbackEntry {
     lastName: string | null;
     highlights: string | null;
     improvements: string | null;
+    /** The ride it is about. */
+    eventYear: number | null;
     createdAt: string;
+}
+
+export interface FeedbackList {
+    entries: AdminFeedbackEntry[];
+    pagination: Pagination;
+    /** Answers whatever rating is chosen, with their average and how many gave each rating. */
+    total: number;
+    averageRating: number;
+    ratings: { value: string; count: number }[];
+    roles: { value: string; count: number }[];
 }
 
 export interface CsvRecipient {
@@ -188,28 +303,50 @@ export interface CsvRecipient {
     phone?: string;
 }
 
-export interface BulkSendPayload {
+/** Who a message goes to and by what, as the server reads it. */
+export interface BulkAudience {
     mode: 'sms' | 'email' | 'both';
-    targetEntity: 'cyclist' | 'raffle' | 'donor' | 'custom' | 'csv';
-    targetStatus: 'all' | 'paid' | 'unpaid';
-    customPhones: string;
-    customEmails: string;
+    targetEntity: 'cyclist' | 'raffle' | 'donor' | 'notify' | 'opening' | 'custom' | 'csv';
+    targetStatus?: string;
+    /** Riders: the Registrations list's own query. */
+    filters?: Record<string, string | number | boolean | null | undefined>;
+    customPhones?: string;
+    customEmails?: string;
     csvRecipients?: CsvRecipient[];
-    message: string;
-    subject: string;
-    testMode: boolean;
     /** Riders, ticket buyers or donors of this event only; every year when absent. */
     year?: number;
 }
 
-interface CommsStats { success?: number; failed?: number; [key: string]: unknown }
+export interface BulkMessage extends BulkAudience {
+    message: string;
+    subject: string;
+}
 
-export interface CommsPreview {
-    recipientsCount?: number;
-    sampleRecipients?: { name?: string; contact?: string; compiledMessage?: string }[];
-    smsStats?: CommsStats;
-    emailStats?: CommsStats;
-    [key: string]: unknown;
+/** How many a message reaches; the count, the preview and the send answer with the same numbers. */
+export interface ReachNumbers {
+    /** People who get at least one message. */
+    recipientsCount: number;
+    smsCount: number;
+    emailCount: number;
+    chosenCount: number;
+    /** Same phone or email as someone already in the list. */
+    repeatedCount: number;
+    unreachableCount: number;
+    /** The first five. */
+    unreachable: { id: string; name: string }[];
+    noNumberCount: number;
+}
+
+export interface MessagePreview extends ReachNumbers {
+    /** Both go back with the real send: what was previewed, and which preview it was. */
+    check: string;
+    sendId: string;
+    sampleRecipients: { id: string; name: string; phone: string | null; email: string | null; subject: string | null; compiledMessage: string }[];
+}
+
+export interface SendResult extends ReachNumbers {
+    smsStats: { success: number; failed: number };
+    emailStats: { success: number; failed: number };
 }
 
 export interface SmsBalance {
@@ -227,9 +364,11 @@ export interface AdminEvent {
     date?: string | null;
     location?: string | null;
     registrationState?: LifecycleState;
+    registrationOpen?: boolean;
     registrationOpensAt?: string | null;
     registrationClosesAt?: string | null;
     raffleState?: LifecycleState;
+    raffleOpen?: boolean;
     raffleOpensAt?: string | null;
     raffleClosesAt?: string | null;
     feedbackOpen?: boolean;
@@ -239,6 +378,8 @@ export interface AdminEvent {
     bikeHirePrice?: number;
     bikeStock?: number | null;
     riderCap?: number | null;
+    /** Automatic payment and ride reminders. */
+    remindersOn?: boolean;
     pricingCategories?: number;
 }
 
@@ -257,6 +398,13 @@ export interface EventChanges {
     bikeHirePrice?: number;
     bikeStock?: number | null;
     riderCap?: number | null;
+    remindersOn?: boolean;
+}
+
+/** GET /admin/events/:year/readiness */
+export interface EventReadiness {
+    ready: boolean;
+    checks: { key: string; ok: boolean; message: string }[];
 }
 
 export type EventWindow = 'registration' | 'raffle' | 'feedback';
@@ -291,6 +439,7 @@ export interface RiderDetailsEdit {
     email?: string | null;
     phoneNumber?: string | null;
     dob?: string | null;
+    gender?: string | null;
     tshirtSize?: string | null;
     emergencyContactName?: string | null;
     emergencyPhone?: string | null;
@@ -300,20 +449,50 @@ export interface RiderDetailsEdit {
 export interface RegistrationHistory {
     entryId: string | null;
     notes: { id: string; note: string; amountKes: number | null; adminEmail: string; createdAt: string; registrationId: string | null }[];
-    audit: { id: string; createdAt: string; adminEmail: string; action: string; entityId: string | null }[];
+    audit: { id: string; createdAt: string; adminEmail: string; action: string; entityId: string | null; details?: unknown }[];
 }
 
-/** A military entry (free when declared), as the admin's read-only list shows it. */
-export interface MilitaryEntry {
+/** GET /admin/registrations */
+export interface RegistrationList {
+    registrations: AdminRegistration[];
+    pagination: Pagination;
+    /** Riders per status with every other filter applied. */
+    counts?: Record<string, number>;
+    /** Of those, not paid for over 7 days. */
+    lateCount?: number;
+    /** The filtered list, all pages. */
+    totals?: { riders: number; paidKes: number; unpaidKes: number };
+}
+
+/** GET /admin/registrations/options: riders per option of each filter. */
+export type OptionCounts = Record<'circuitId' | 'category' | 'type' | 'isMilitary' | 'place' | 'gender' | 'age' | 'kit' | 'bike', { value: string; count: number }[]>;
+
+export interface EntryRider {
     id: string;
-    type: string;
-    circuitId: string;
-    teamName: string | null;
+    firstName: string;
+    lastName: string;
     status: string;
-    totalAmount: number | string | null;
-    createdAt: string;
-    isMilitary: boolean;
-    riders: { id: string; firstName: string; lastName: string; status: string; bibNumber: string | null; isMilitary: boolean; service: string | null; rank: string | null; serviceNumber: string | null; unit: string | null }[];
+    isCaptain: boolean;
+    category: string | null;
+}
+
+/** A team, a family or one rider: what is registered, paid and cancelled together. */
+export interface EntryDetail {
+    id: string | null;
+    type: string;
+    teamName: string | null;
+    paidKes: number;
+    riders: EntryRider[];
+}
+
+/** GET /admin/registrations/:id */
+export interface RiderDetail {
+    registration: AdminRegistration;
+    entry: EntryDetail;
+    /** Every payment and try of the entry, newest first. `riderId`: who it is for, when it is not the whole entry. */
+    payments: { id: string; state: string | null; amountKes: number | null; mpesaReceiptNumber: string | null; createdAt: string; paidFor: PaidFor | null; riderId: string | null }[];
+    bikeHire: { id: string; status: string } | null;
+    checkIn: { bibGivenAt: string | null; tshirtGivenAt: string | null; bikeGivenAt: string | null } | null;
 }
 
 export type CheckInItem = 'bib' | 'tshirt' | 'bike';
@@ -330,6 +509,8 @@ export interface CheckInMarks {
 /** GET /admin/checkin */
 export interface CheckInRider {
     id: string;
+    /** The team, family or entry the rider belongs to. */
+    entryId?: string | null;
     bibNumber: string | null;
     firstName: string;
     lastName: string;
@@ -341,4 +522,77 @@ export interface CheckInRider {
     status: string;
     bikeHire: { status: string; bikeType: string } | null;
     checkIn: CheckInMarks | null;
+}
+
+/** GET /admin/checkin?q= */
+export interface CheckInFound {
+    riders: CheckInRider[];
+    /** How many match; the list holds the first 20. */
+    total?: number;
+}
+
+/** POST /admin/checkin/entry/:entryId */
+export interface EntryGiven {
+    given: number;
+    already: number;
+    checkIns: (CheckInMarks & { registrationId: string })[];
+}
+
+/** GET /admin/waitlist: entries that asked for a place once the ride was full, in the order they joined. */
+export interface Waitlist {
+    entries: {
+        id: string;
+        position: number;
+        riders: number;
+        joinedAt: string;
+        circuitId: string | null;
+        type: string;
+        teamName: string | null;
+        contact: { firstName: string | null; lastName: string | null; phone: string | null; email: string | null } | null;
+    }[];
+    /** Riders waiting, over all pages. */
+    riders: number;
+    pagination: Pagination;
+}
+
+/** A message from the website's contact form. */
+export interface AdminEnquiry {
+    id: string;
+    name: string;
+    email: string;
+    phone: string | null;
+    subject: string | null;
+    message: string;
+    createdAt: string;
+    doneAt: string | null;
+    doneBy: string | null;
+}
+
+/** GET /admin/enquiries */
+export interface EnquiryList {
+    enquiries: AdminEnquiry[];
+    /** Not answered yet, whatever the filters. */
+    waiting: number;
+    pagination: Pagination;
+}
+
+export type SentStatus = 'PENDING' | 'SENDING' | 'SENT' | 'FAILED' | 'SUPPRESSED';
+
+/** One SMS or email the site sent, or tried to. */
+export interface SentMessage {
+    id: string;
+    channel: 'EMAIL' | 'SMS';
+    recipient: string;
+    template: string;
+    status: SentStatus;
+    attempts: number;
+    lastError: string | null;
+    sentAt: string | null;
+    createdAt: string;
+}
+
+/** GET /admin/notifications */
+export interface SentList {
+    notifications: SentMessage[];
+    total: number;
 }

@@ -1,9 +1,10 @@
 import type { IconType } from 'react-icons';
-import type { AdminRole } from './roles';
 import {
-    AiOutlineBarChart, AiOutlineCalendar, AiOutlineCheckSquare, AiOutlineComment, AiOutlineDashboard, AiOutlineDollar, AiOutlineHeart, AiOutlineHistory,
-    AiOutlineLink, AiOutlineMessage, AiOutlineSafety, AiOutlineStar, AiOutlineTable, AiOutlineTeam,
-} from 'react-icons/ai';
+    LuBike, LuCalendarDays, LuChartColumn, LuHeartHandshake, LuHourglass, LuIdCard, LuInbox, LuLayoutDashboard,
+    LuMailCheck, LuMessageSquareText, LuScanLine, LuSend, LuShare2, LuShieldCheck, LuTag,
+    LuTicket, LuUsers, LuWallet,
+} from 'react-icons/lu';
+import type { AdminRole } from './roles';
 
 export interface NavItem {
     /** Path under /admin; '' is the Overview. */
@@ -14,21 +15,54 @@ export interface NavItem {
     minRole?: AdminRole;
 }
 
-/** Sidebar order. Paths are the old ?view names, so saved links still work. */
-export const NAV_ITEMS: NavItem[] = [
-    { path: '', label: 'Overview', icon: AiOutlineDashboard },
-    { path: 'analytics', label: 'Analytics', icon: AiOutlineBarChart },
-    { path: 'registrations', label: 'Registrations', icon: AiOutlineTeam },
-    { path: 'raffle', label: 'Raffle', icon: AiOutlineHistory },
-    { path: 'payments', label: 'Payments', icon: AiOutlineDollar },
-    { path: 'donations', label: 'Donations', icon: AiOutlineHeart },
-    { path: 'feedback', label: 'Feedback', icon: AiOutlineComment },
-    { path: 'bibs', label: 'Bibs', icon: AiOutlineStar },
-    { path: 'bike-hires', label: 'Bike Hires', icon: AiOutlineStar },
-    { path: 'checkin', label: 'Check-in', icon: AiOutlineCheckSquare },
-    { path: 'communications', label: 'Communications', icon: AiOutlineMessage },
-    { path: 'referrals', label: 'Referrals', icon: AiOutlineLink },
-    { path: 'pricing', label: 'Pricing', icon: AiOutlineTable },
-    { path: 'events', label: 'Events', icon: AiOutlineCalendar },
-    { path: 'admins', label: 'Admins', icon: AiOutlineSafety, minRole: 'super_admin' },
+export interface NavGroup {
+    /** Shown above the group; the first group has none. */
+    title?: string;
+    items: NavItem[];
+}
+
+/** Menu groups, in order. Paths are the old ?view names, so saved links still work. */
+export const NAV_GROUPS: NavGroup[] = [
+    {
+        items: [
+            { path: '', label: 'Overview', icon: LuLayoutDashboard },
+            { path: 'analytics', label: 'Analytics', icon: LuChartColumn },
+        ],
+    },
+    {
+        title: 'Riders',
+        items: [
+            { path: 'registrations', label: 'Registrations', icon: LuUsers },
+            { path: 'checkin', label: 'Check-in', icon: LuScanLine },
+            { path: 'bibs', label: 'Bibs', icon: LuIdCard },
+            { path: 'bike-hires', label: 'Bike Hires', icon: LuBike },
+            { path: 'waitlist', label: 'Waiting list', icon: LuHourglass },
+        ],
+    },
+    {
+        title: 'Money',
+        items: [
+            { path: 'payments', label: 'Payments', icon: LuWallet },
+            { path: 'raffle', label: 'Raffle', icon: LuTicket },
+            { path: 'donations', label: 'Donations', icon: LuHeartHandshake },
+        ],
+    },
+    {
+        title: 'Outreach',
+        items: [
+            { path: 'communications', label: 'Communications', icon: LuSend },
+            { path: 'sent', label: 'Sent messages', icon: LuMailCheck },
+            { path: 'enquiries', label: 'Contact messages', icon: LuInbox },
+            { path: 'referrals', label: 'Referrals', icon: LuShare2 },
+            { path: 'feedback', label: 'Feedback', icon: LuMessageSquareText },
+        ],
+    },
+    {
+        title: 'Setup',
+        items: [
+            { path: 'events', label: 'Events', icon: LuCalendarDays },
+            { path: 'pricing', label: 'Pricing', icon: LuTag },
+            { path: 'admins', label: 'Admins', icon: LuShieldCheck, minRole: 'super_admin' },
+        ],
+    },
 ];

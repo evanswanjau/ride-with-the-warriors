@@ -1,164 +1,240 @@
-import { useState } from 'react';
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Link, useLocation } from 'react-router-dom';
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import type { DashboardData, DayStats } from '../../../adminTypes';
 import { useDashboard } from '../hooks/useDashboard';
+import { useUrlFilters } from '../hooks/useUrlFilters';
+import { linksIn, type LinkTo } from '../links';
 import { useAdminShell } from '../useAdminShell';
-import PageHeader from '../ui/PageHeader';
+import type { Back } from '../ui/BackLink';
+import AgeLine from '../ui/AgeLine';
+import CircuitRing from '../ui/CircuitRing';
+import Columns from '../ui/Columns';
+import MoneyChart from '../ui/MoneyChart';
 import RangeToggle from '../ui/RangeToggle';
-import { axisTick, legendStyle, rangeAxis, sliceRange, tooltipStyle, type ChartRange } from '../ui/chartRange';
-import { ErrorBanner } from '../ui/Feedback';
+import Ring from '../ui/Ring';
+import { axisTick, dayLabel, sliceRange, tooltipStyle, type ChartRange } from '../ui/chartRange';
+import { ErrorBanner, TableHead } from '../ui/Feedback';
+import { cap, kes } from '../ui/format';
+import { RAFFLE_TARGET } from './moneyFilters';
 
-const RAFFLE_TARGET = 300;
-const rowLabel = { fontFamily: "'Barlow Condensed', sans-serif", fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--ad-t3)' } as const;
+const SIZES = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
+const sizeOrder = (size: string) => { const i = SIZES.indexOf(size.toUpperCase()); return i < 0 ? SIZES.length : i; };
+/** `purpose` finds the payments; `page` shows what they were for. */
+const SOURCES: Record<string, { label: string; purpose: string; page: string; filters: Record<string, string> }> = {
+    REGISTRATION: { label: 'Entries', purpose: 'registration', page: 'registrations', filters: { status: 'PAID', place: 'PAID' } },
+    RAFFLE: { label: 'Raffle', purpose: 'raffle', page: 'raffle', filters: { status: 'PAID' } },
+    DONATION: { label: 'Donations', purpose: 'donation', page: 'donations', filters: { status: 'PAID' } },
+    BIKE_HIRE: { label: 'Bike hire', purpose: 'bike', page: 'bike-hires', filters: {} },
+};
+const AGES: Record<string, string> = { '<18': 'Under 18', '55+': 'Over 55' };
+const RANGE_WORDS: Record<ChartRange, string> = { '7d': 'in the last 7 days', '30d': 'in the last 30 days', all: 'since opening' };
+/** Riders with a place, as most numbers here count them: paid, free or confirmed by hand. */
+const PLACE = { status: 'PAID' };
+const STATUSES = [
+    { key: 'paid', status: 'PAID', label: 'Paid', fill: 'var(--ad-mark)' },
+    { key: 'unpaid', status: 'UNPAID', label: 'Not paid', fill: 'var(--ad-todo)' },
+    { key: 'cancelled', status: 'CANCELLED', label: 'Cancelled', fill: 'var(--ad-quiet)' },
+] as const;
+
+const SPLIT = ['var(--ad-slate)', 'var(--ad-slate2)'];
+
+const sum = (days: DayStats[], key: keyof Omit<DayStats, 'day'>) => days.reduce((n, d) => n + d[key], 0);
+const chartBox = { margin: { top: 6, right: 0, left: 0, bottom: 0 }, barCategoryGap: '18%' };
+
+/** Links to the other pages; each takes `state` along, so that page can come back here. */
+interface Links {
+    to: LinkTo;
+    state: { back: Back };
+}
+
+/** A number that opens what it counts; plain when there is nothing to open. */
+function Num({ n, text, to, state }: { n: number; text?: string; to: string } & Omit<Links, 'to'>) {
+    const shown = text ?? n.toLocaleString();
+    return n > 0 ? <Link className="an-num" to={to} state={state}>{shown}</Link> : <>{shown}</>;
+}
+
+function DayCharts({ days, range, to, state }: { days: DayStats[]; range: ChartRange } & Links) {
+    const during = { from: days[0].day, to: days.at(-1)!.day };
+    return (
+        <>
+            <section className="ov-panel" aria-labelledby="an-reg">
+                <div className="ov-head">
+                    <h2 id="an-reg">Registrations by day</h2>
+                    <span><Num n={sum(days, 'registrations')} to={to('registrations', during)} state={state} /> {RANGE_WORDS[range]}</span>
+                </div>
+                <ul className="an-key">
+                    {STATUSES.map(s => <li key={s.key}><i style={{ background: s.fill }} />{s.label} <b><Num n={sum(days, s.key)} to={to('registrations', { status: s.status, ...during })} state={state} /></b></li>)}
+                </ul>
+                <ResponsiveContainer width="100%" height={210}>
+                    <BarChart data={days} {...chartBox}>
+                        <CartesianGrid vertical={false} stroke="var(--ad-border)" />
+                        <XAxis dataKey="day" tick={axisTick} tickFormatter={dayLabel} axisLine={{ stroke: 'var(--ad-border2)' }} tickLine={false} interval="preserveStart" minTickGap={26} height={24} />
+                        <YAxis width={36} axisLine={false} tickLine={false} tick={axisTick} allowDecimals={false} tickCount={5} />
+                        <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'var(--ad-raised)' }} labelFormatter={dayLabel} itemStyle={{ color: 'var(--ad-t1)' }} />
+                        {STATUSES.map(s => <Bar key={s.key} isAnimationActive={false} dataKey={s.key} name={s.label} stackId="day" fill={s.fill} stroke="var(--ad-surface)" strokeWidth={1} maxBarSize={24} />)}
+                    </BarChart>
+                </ResponsiveContainer>
+            </section>
+            <section className="ov-panel ov-moneybox" aria-labelledby="an-money">
+                <div className="ov-head">
+                    <h2 id="an-money">Money by day</h2>
+                    <span><Num n={sum(days, 'revenue')} text={kes(sum(days, 'revenue'))} to={to('payments', { status: 'PAID', ...during })} state={state} /> {RANGE_WORDS[range]}</span>
+                </div>
+                <div className="ov-chart"><MoneyChart days={days} height="100%" /></div>
+            </section>
+        </>
+    );
+}
+
+/** The same days as the charts, as numbers, newest first. */
+function DayTable({ days, to, state }: { days: DayStats[] } & Links) {
+    return (
+        <div className="ov-panel an-days">
+            <table className="ad-table ad-table--fit">
+                <TableHead columns={['Day', 'Registered', 'Paid', 'Not paid', 'Cancelled', 'Money']} />
+                <tbody>
+                    {[...days].reverse().map(d => {
+                        const on = { from: d.day, to: d.day };
+                        return (
+                            <tr key={d.day} className="ad-tr">
+                                <td className="ad-td ad-strong">{dayLabel(d.day)}</td>
+                                <td className="ad-td"><Num n={d.registrations} to={to('registrations', on)} state={state} /></td>
+                                {STATUSES.map(s => <td key={s.key} className="ad-td"><Num n={d[s.key]} to={to('registrations', { status: s.status, ...on })} state={state} /></td>)}
+                                <td className="ad-td"><Num n={d.revenue} text={kes(d.revenue)} to={to('payments', { status: 'PAID', ...on })} state={state} /></td>
+                            </tr>
+                        );
+                    })}
+                </tbody>
+            </table>
+        </div>
+    );
+}
+
+function Circuits({ d, to, state }: { d: DashboardData } & Links) {
+    return (
+        <section className="ov-panel" aria-labelledby="an-circuits">
+            <div className="ov-head"><h2 id="an-circuits">Circuits</h2><span>Paid riders and entry money</span></div>
+            <CircuitRing circuits={d.circuits} to={to} state={state} />
+        </section>
+    );
+}
+
+function Sources({ d, to, state }: { d: DashboardData } & Links) {
+    const rows = d.money?.bySource ?? [];
+    const sold = d.summary?.raffle?.paid ?? 0;
+    const row = ({ purpose, payments, amount }: (typeof rows)[number]) => {
+        const source = SOURCES[purpose ?? ''];
+        if (!source) return <tr key={purpose ?? 'other'}><td>Other</td><td>{payments.toLocaleString()}</td><td>{kes(amount)}</td></tr>;
+        const paid = to('payments', { status: 'PAID', purpose: source.purpose });
+        return <tr key={purpose}><td><Link className="an-num" to={to(source.page, source.filters)} state={state}>{source.label}</Link></td><td><Num n={payments} to={paid} state={state} /></td><td><Num n={amount} text={kes(amount)} to={paid} state={state} /></td></tr>;
+    };
+    return (
+        <section className="ov-panel" aria-labelledby="an-sources">
+            <div className="ov-head"><h2 id="an-sources">Where the money came from</h2></div>
+            <table className="an-money">
+                <thead><tr><th>For</th><th>Payments</th><th>Amount</th></tr></thead>
+                <tbody>{rows.map(row)}</tbody>
+                <tfoot><tr><td>Total</td><td><Num n={d.money?.payments ?? 0} to={to('payments', { status: 'PAID' })} state={state} /></td><td><Num n={d.money?.amount ?? 0} text={kes(d.money?.amount)} to={to('payments', { status: 'PAID' })} state={state} /></td></tr></tfoot>
+            </table>
+            <div className="an-raffle">
+                <span>Raffle tickets sold</span><b><Num n={sold} text={`${sold.toLocaleString()} of ${RAFFLE_TARGET}`} to={to('raffle', { status: 'PAID' })} state={state} /></b>
+                <div className="an-split"><i style={{ width: `${Math.min(100, (sold / RAFFLE_TARGET) * 100)}%` }} /></div>
+            </div>
+        </section>
+    );
+}
+
+/** The groups that make up all paid riders, as one ring. */
+function Split({ parts, state }: { parts: { label: string; count: number; to: string }[]; state: Links['state'] }) {
+    const all = Math.max(1, parts.reduce((n, p) => n + p.count, 0));
+    return (
+        <div className="an-pair">
+            <Ring size={116} middle={`${Math.round(((parts[0]?.count ?? 0) / all) * 100)}%`} under={parts[0]?.label.toLowerCase()} parts={parts.map((p, i) => ({ label: p.label, count: p.count, fill: SPLIT[i] ?? 'var(--ad-quiet)' }))} />
+            <ul>{parts.map((p, i) => <li key={p.label}><i style={{ background: SPLIT[i] ?? 'var(--ad-quiet)' }} aria-hidden />{p.label} <b><Num n={p.count} to={p.to} state={state} /></b></li>)}</ul>
+        </div>
+    );
+}
+
+function Riders({ d, to, state }: { d: DashboardData } & Links) {
+    const riders = (filters: Record<string, string>) => to('registrations', { ...PLACE, ...filters });
+    const count = (label: string) => d.demographics?.genderBreakdown?.find(g => g.label === label)?.count ?? 0;
+    const kit = [...(d.demographics?.tshirtBreakdown ?? [])].sort((a, b) => sizeOrder(a.size) - sizeOrder(b.size));
+    const others = (d.demographics?.genderBreakdown ?? []).filter(g => !['Female', 'Male'].includes(g.label));
+    return (
+        <div className="an-riders">
+            <section className="ov-panel" aria-labelledby="an-kit">
+                <div className="ov-head"><h2 id="an-kit">Kit sizes to order</h2></div>
+                <Columns state={state} rows={kit.map(k => ({ label: k.size, count: k.count, to: riders({ kit: k.size }) }))} />
+            </section>
+            <section className="ov-panel" aria-labelledby="an-age">
+                <div className="ov-head"><h2 id="an-age">Ages</h2></div>
+                <AgeLine state={state} rows={(d.ageDistribution ?? []).map(a => ({ label: AGES[a.band] ?? a.band.replace('-', '–'), count: a.count, to: riders({ age: a.band }) }))} />
+            </section>
+            <section className="ov-panel" aria-labelledby="an-who">
+                <div className="ov-head"><h2 id="an-who">Who is riding</h2></div>
+                <div className="an-pairs">
+                    <Split state={state} parts={[{ label: 'Men', count: count('Male'), to: riders({ gender: 'male' }) }, { label: 'Women', count: count('Female'), to: riders({ gender: 'female' }) }, ...others.map(o => ({ label: cap(o.label), count: o.count ?? 0, to: riders({ gender: o.label.toLowerCase() }) }))]} />
+                    <Split state={state} parts={(d.demographics?.militaryBreakdown ?? []).map(m => ({ label: m.label, count: m.count ?? 0, to: riders({ military: String(m.label === 'Military') }) })).reverse()} />
+                </div>
+            </section>
+        </div>
+    );
+}
+
+function Hours({ d }: { d: DashboardData }) {
+    const hours = (d.hourlyIntensity ?? []).map(h => ({ ...h, hour: Number(h.hour.slice(0, 2)) }));
+    const clock = (h: unknown) => { const n = Number(h); return `${n % 12 || 12} ${n < 12 ? 'AM' : 'PM'}`; };
+    return (
+        <section className="ov-panel" aria-labelledby="an-hours">
+            <div className="ov-head"><h2 id="an-hours">Time of day people register</h2><span>All registrations this year, Kenyan time</span></div>
+            <ResponsiveContainer width="100%" height={140}>
+                <AreaChart data={hours} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
+                    <CartesianGrid vertical={false} stroke="var(--ad-border)" />
+                    <XAxis dataKey="hour" tick={axisTick} tickFormatter={clock} axisLine={{ stroke: 'var(--ad-border2)' }} tickLine={false} interval={2} height={24} />
+                    <YAxis width={36} axisLine={false} tickLine={false} tick={axisTick} allowDecimals={false} tickCount={4} />
+                    <Tooltip contentStyle={tooltipStyle} cursor={{ stroke: 'var(--ad-border2)' }} itemStyle={{ color: 'var(--ad-t1)' }} labelFormatter={clock} />
+                    <Area isAnimationActive={false} type="linear" dataKey="registrations" name="Registrations" stroke="var(--ad-slate)" strokeWidth={2} strokeLinejoin="round" fill="var(--ad-slate)" fillOpacity={0.1} activeDot={{ r: 5, stroke: 'var(--ad-surface)', strokeWidth: 2 }} />
+                </AreaChart>
+            </ResponsiveContainer>
+        </section>
+    );
+}
 
 export default function AnalyticsPage() {
-    const { dark, year } = useAdminShell();
-    const { data: d, error, reload, totals: t } = useDashboard(year);
-    const [regRange, setRegRange] = useState<ChartRange>('30d');
-    const [statusRange, setStatusRange] = useState<ChartRange>('30d');
-    const tt = tooltipStyle(dark);
+    const { year } = useAdminShell();
+    const { data: d, error, reload } = useDashboard(year);
+    // In the address, so coming back from a list shows the same days.
+    const url = useUrlFilters();
+    const range: ChartRange = url.get('days') === '7d' ? '7d' : url.get('days') === '30d' ? '30d' : 'all';
+    const numbers = !!url.get('numbers');
+    const links: Links = { to: linksIn(year), state: { back: { to: `/admin/analytics${useLocation().search}`, label: 'analytics' } } };
+    const days = sliceRange(d?.dailyStats, range);
 
     return (
         <>
             {error && <ErrorBanner message={error} onAction={reload} />}
-            <PageHeader eyebrow="Deep Dive" title="Analytics" />
-
-            <div className="ad-panel">
-                <div className="ad-panel-head">
-                    <div>
-                        <div className="ad-panel-title">Registrations vs Paid</div>
-                        <div className="ad-panel-val">Daily volume comparison</div>
-                    </div>
-                    <RangeToggle value={regRange} onChange={setRegRange} />
-                </div>
-                <div className="ad-panel-body">
-                    <ResponsiveContainer width="100%" height={280}>
-                        <ComposedChart data={sliceRange(d?.dailyStats, regRange)}>
-                            <CartesianGrid strokeDasharray="2 4" vertical={false} stroke="var(--ad-border)" />
-                            <XAxis dataKey="date" tick={axisTick} axisLine={false} tickLine={false} {...rangeAxis(regRange)} />
-                            <YAxis yAxisId="left" axisLine={false} tickLine={false} tick={axisTick} />
-                            <YAxis yAxisId="right" orientation="right" axisLine={false} tickLine={false} tick={axisTick} tickFormatter={v => `${v / 1000}k`} />
-                            <Tooltip contentStyle={tt} />
-                            <Legend wrapperStyle={legendStyle} />
-                            <Bar yAxisId="left" dataKey="registrations" fill="rgba(76,175,80,0.25)" barSize={12} radius={0} name="Registrations" />
-                            <Line yAxisId="left" type="monotone" dataKey="paid" stroke="#4caf50" strokeWidth={2} dot={false} name="Paid" />
-                            <Line yAxisId="right" type="monotone" dataKey="revenue" stroke="#f59e0b" strokeWidth={2} dot={false} name="Revenue (KES)" strokeDasharray="4 2" />
-                        </ComposedChart>
-                    </ResponsiveContainer>
+            <div className="ad-page-head">
+                <h1 className="ad-page-title">Analytics</h1>
+                <div className="an-tools">
+                    <button className="ad-link an-numbers" onClick={() => url.set({ numbers: numbers ? '' : '1' })}>{numbers ? 'Show days as charts' : 'Show days as numbers'}</button>
+                    <RangeToggle value={range} onChange={r => url.set({ days: r === 'all' ? '' : r })} />
                 </div>
             </div>
-
-            <div className="ad-chart-2">
-                <div className="ad-panel">
-                    <div className="ad-panel-head">
-                        <div className="ad-panel-title">Status Breakdown</div>
-                        <RangeToggle value={statusRange} onChange={setStatusRange} />
+            {!d && !error && <p className="ov-none">Loading…</p>}
+            {d && (
+                <div className="an">
+                    <div className="an-col">
+                        {days.length === 0 ? <p className="ov-none">No registrations or payments yet.</p>
+                            : numbers ? <DayTable days={days} {...links} /> : <DayCharts days={days} range={range} {...links} />}
                     </div>
-                    <div className="ad-panel-body">
-                        <ResponsiveContainer width="100%" height={220}>
-                            <AreaChart data={sliceRange(d?.statusTrend, statusRange)}>
-                                <defs>
-                                    <linearGradient id="gPaid" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#4caf50" stopOpacity={0.2} /><stop offset="95%" stopColor="#4caf50" stopOpacity={0} /></linearGradient>
-                                    <linearGradient id="gUnpaid" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#f59e0b" stopOpacity={0.15} /><stop offset="95%" stopColor="#f59e0b" stopOpacity={0} /></linearGradient>
-                                </defs>
-                                <CartesianGrid strokeDasharray="2 4" vertical={false} stroke="var(--ad-border)" />
-                                <XAxis dataKey="date" tick={axisTick} axisLine={false} tickLine={false} {...rangeAxis(statusRange)} />
-                                <YAxis axisLine={false} tickLine={false} tick={axisTick} />
-                                <Tooltip contentStyle={tt} />
-                                <Legend wrapperStyle={legendStyle} />
-                                <Area type="monotone" dataKey="paid" stroke="#4caf50" strokeWidth={2} fill="url(#gPaid)" dot={false} name="Paid" />
-                                <Area type="monotone" dataKey="unpaid" stroke="#f59e0b" strokeWidth={2} fill="url(#gUnpaid)" dot={false} name="Unpaid" />
-                                <Area type="monotone" dataKey="cancelled" stroke="#ef4444" strokeWidth={1.5} fill="none" dot={false} name="Cancelled" strokeDasharray="3 3" />
-                            </AreaChart>
-                        </ResponsiveContainer>
+                    <div className="an-col">
+                        <Circuits d={d} {...links} />
+                        <Sources d={d} {...links} />
                     </div>
+                    <Riders d={d} {...links} />
+                    <Hours d={d} />
                 </div>
-
-                <div className="ad-panel">
-                    <div className="ad-panel-head"><div className="ad-panel-title">Hourly Registration Intensity</div></div>
-                    <div className="ad-panel-body">
-                        <ResponsiveContainer width="100%" height={220}>
-                            <BarChart data={d?.hourlyIntensity || []}>
-                                <CartesianGrid strokeDasharray="2 4" vertical={false} stroke="var(--ad-border)" />
-                                <XAxis dataKey="hour" tick={{ fontSize: 9, fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, fill: 'var(--ad-t3)' }} axisLine={false} tickLine={false} interval={3} />
-                                <YAxis axisLine={false} tickLine={false} tick={axisTick} />
-                                <Tooltip contentStyle={tt} />
-                                <Bar dataKey="registrations" radius={0} barSize={8}>
-                                    {(d?.hourlyIntensity || []).map((entry, i) => (
-                                        <Cell key={i} fill={entry.registrations > 12 ? '#4caf50' : entry.registrations > 6 ? 'rgba(76,175,80,0.5)' : 'rgba(76,175,80,0.18)'} />
-                                    ))}
-                                </Bar>
-                            </BarChart>
-                        </ResponsiveContainer>
-                        <div className="ad-insight" style={{ marginTop: 12 }}>Distribution of registrations by hour of day (all-time history).</div>
-                    </div>
-                </div>
-            </div>
-
-            <div className="ad-chart-3">
-                <div className="ad-panel">
-                    <div className="ad-panel-head"><div className="ad-panel-title">Age Distribution</div></div>
-                    <div className="ad-panel-body">
-                        <ResponsiveContainer width="100%" height={200}>
-                            <BarChart data={d?.ageDistribution || []}>
-                                <CartesianGrid strokeDasharray="2 4" vertical={false} stroke="var(--ad-border)" />
-                                <XAxis dataKey="band" tick={axisTick} axisLine={false} tickLine={false} />
-                                <YAxis axisLine={false} tickLine={false} tick={axisTick} />
-                                <Tooltip contentStyle={tt} />
-                                <Bar dataKey="count" fill="var(--ad-pl)" barSize={20} radius={0} />
-                            </BarChart>
-                        </ResponsiveContainer>
-                        <div className="ad-insight" style={{ marginTop: 12 }}>Age demographic based on provided Date of Birth records.</div>
-                    </div>
-                </div>
-
-                <div className="ad-panel">
-                    <div className="ad-panel-head"><div className="ad-panel-title">Revenue by Circuit</div></div>
-                    <div className="ad-panel-body">
-                        <ResponsiveContainer width="100%" height={200}>
-                            <BarChart data={d?.revenueByCircuit || []} layout="vertical">
-                                <XAxis type="number" hide />
-                                <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={axisTick} width={90} />
-                                <Tooltip contentStyle={tt} formatter={v => `KES ${Number(v).toLocaleString()}`} />
-                                <Bar dataKey="value" barSize={10} radius={0}>
-                                    {(d?.revenueByCircuit || []).map((c, i) => <Cell key={i} fill={c.color} />)}
-                                </Bar>
-                            </BarChart>
-                        </ResponsiveContainer>
-                    </div>
-                </div>
-
-                <div className="ad-panel">
-                    <div className="ad-panel-head">
-                        <div>
-                            <div className="ad-panel-title">Raffle Ticket Pace</div>
-                            <div className="ad-panel-val">{t.rafflePaid} / {RAFFLE_TARGET}</div>
-                        </div>
-                    </div>
-                    <div className="ad-panel-body">
-                        <div style={{ marginBottom: 16 }}>
-                            <div style={{ height: 8, background: 'var(--ad-raised)', overflow: 'hidden' }}>
-                                <div style={{ height: '100%', width: `${Math.min(100, (t.rafflePaid / RAFFLE_TARGET) * 100)}%`, background: 'var(--ad-accent)', transition: 'width 1s' }} />
-                            </div>
-                            <div style={{ ...rowLabel, display: 'flex', justifyContent: 'space-between', marginTop: 6, fontSize: '0.62rem', letterSpacing: '0.14em' }}>
-                                <span>0</span><span style={{ color: 'var(--ad-accent)' }}>{Math.round((t.rafflePaid / RAFFLE_TARGET) * 100)}%</span><span>{RAFFLE_TARGET}</span>
-                            </div>
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                            {[
-                                { l: 'Paid Tickets', v: t.rafflePaid },
-                                { l: 'Unpaid Tickets', v: t.raffleUnpaid },
-                                { l: 'Target', v: RAFFLE_TARGET },
-                                { l: 'Total Revenue', v: `KES ${t.raffleRevenue.toLocaleString()}` },
-                            ].map(r => (
-                                <div key={r.l} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--ad-border)', paddingBottom: 8 }}>
-                                    <span style={rowLabel}>{r.l}</span>
-                                    <span style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: '1rem', color: 'var(--ad-t1)' }}>{r.v}</span>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                </div>
-            </div>
+            )}
         </>
     );
 }

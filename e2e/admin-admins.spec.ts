@@ -22,12 +22,13 @@ test('a super admin invites an admin, who sets a password; disabling signs them 
     await expect(page.locator('.ad-page-title')).toHaveText('Admins');
 
     const since = new Date(Date.now() - 1000);
+    await page.getByRole('button', { name: 'Invite an admin' }).click();
     await page.getByLabel('Name', { exact: true }).fill('Wanjiku Admin');
     await page.getByLabel('Email', { exact: true }).fill(email);
-    await page.getByLabel('Role', { exact: true }).selectOption('admin');
+    await page.getByRole('radio', { name: /^Admin/ }).check();
     await page.getByRole('button', { name: 'Send invite' }).click();
-    await expect(page.getByText(`Invite sent to ${email}.`)).toBeVisible();
-    await expect(page.locator('.ad-panel').filter({ hasText: 'Waiting invites' })).toContainText(email);
+    await expect(page.getByText(`Invite sent to ${email}.`, { exact: false })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Waiting invites' })).toContainText(email);
 
     // The invitee opens the link from their email, in their own browser.
     const { text } = await waitForMessage(email, since);
@@ -44,7 +45,7 @@ test('a super admin invites an admin, who sets a password; disabling signs them 
     await invitee.getByLabel('New password').fill('a-Good-password-27');
     await invitee.getByLabel('Type it again').fill('a-Good-password-27');
     await invitee.getByRole('button', { name: /Set password and sign in/ }).click();
-    await expect(invitee.getByText('Admin Workspace — Wanjiku Admin')).toBeVisible();
+    await expect(invitee.locator('.ad-side-foot').getByText('Wanjiku Admin')).toBeVisible();
     // An admin does not see the Admins page.
     await expect(nav(invitee).getByRole('link', { name: 'Admins', exact: true })).toHaveCount(0);
 
@@ -56,8 +57,8 @@ test('a super admin invites an admin, who sets a password; disabling signs them 
     await page.reload();
     const row = page.locator('.ad-tr').filter({ hasText: email });
     await expect(row).toBeVisible();
-    page.once('dialog', d => d.accept());
-    await row.getByRole('button', { name: 'Disable' }).click();
+    await row.getByRole('button', { name: 'Disable Wanjiku Admin' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Disable' }).click();
     await expect(page.getByText('Wanjiku Admin disabled.')).toBeVisible();
     await expect(row).toContainText('Disabled');
 
@@ -66,4 +67,25 @@ test('a super admin invites an admin, who sets a password; disabling signs them 
     await logIn(invitee, email, 'a-Good-password-27');
     await expect(invitee.getByText(/This admin account is disabled/)).toBeVisible();
     await invitee.context().close();
+});
+
+test('an admin who forgot the password sets a new one from the email', async ({ page }) => {
+    const email = 'admin@ridewithwarriors.com';
+    await page.goto('/admin');
+    await page.getByRole('button', { name: 'Forgot your password?' }).click();
+    const since = new Date(Date.now() - 1000);
+    await page.getByLabel('Email').fill(email);
+    await page.getByRole('button', { name: 'Send me a link' }).click();
+    await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+
+    const { text } = await waitForMessage(email, since);
+    const link = text.match(/https?:\/\/\S+\/admin\/invite\/[A-Za-z0-9_-]+/)?.[0];
+    expect(link, 'password link in the email').toBeTruthy();
+    await page.goto(new URL(link!).pathname);
+    await expect(page.getByRole('heading', { name: 'Set a new password' })).toBeVisible();
+    // The seed's own password again, for the other tests.
+    await page.getByLabel('New password').fill('Password@123');
+    await page.getByLabel('Type it again').fill('Password@123');
+    await page.getByRole('button', { name: 'Set password and sign in' }).click();
+    await expect(page.locator('.ad-page-title')).toHaveText('Overview', { timeout: 20_000 });
 });
