@@ -482,6 +482,8 @@ export interface EntryDetail {
     type: string;
     teamName: string | null;
     paidKes: number;
+    /** What a payment recorded for this rider has to cover: the whole entry, or with `share` only their part of the team. */
+    due?: { amountKes: number; share: boolean } | null;
     riders: EntryRider[];
 }
 

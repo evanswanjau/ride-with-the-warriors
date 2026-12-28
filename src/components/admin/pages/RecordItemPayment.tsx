@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { adminApi } from '../api/adminApi';
 import { useLoad } from '../hooks/useLoad';
 import { dayTime, kes } from '../ui/format';
-import { entryDue, sameOrder } from './moneyProblems';
+import { paysFor, sameOrder } from './moneyProblems';
 import RecordPaymentWindow from './RecordPaymentWindow';
 import { fullName } from './registrationFields';
 
@@ -12,24 +12,12 @@ interface Done {
     onDone: (message: string) => void;
 }
 
-/** A payment for a rider's entry; in a team where each pays their own, the server takes it for this rider's share. */
+/** A payment for a rider's entry; in a team where each pays their own, for this rider's share. The server says how much. */
 export function RecordEntryPayment({ reg, entry, ...rest }: Done & { reg: AdminRegistration; entry: EntryDetail }) {
-    const going = entry.riders.filter(r => r.status !== 'CANCELLED');
-    // Each rider's amount and bike are on their own page only.
-    const loaded = useLoad(async () => Promise.all(going.map(async ({ id, status }) => {
-        const { registration, bikeHire } = await adminApi.registrations.one(id);
-        return { status, amount: registration.totalAmount, bikeUnpaid: bikeHire?.status === 'PENDING' };
-    })), entry.id ?? reg.id, 'Could not load the amounts');
-    const due = loaded.data ? entryDue(entry.type, loaded.data) : undefined;
-    const team = entry.type === 'team';
-    const what = team ? `team ${entry.teamName ?? ''}`.trim() : going.length === 1 ? 'ride entry' : `the whole ${entry.type === 'individual' ? 'entry' : entry.type}, ${going.length} riders`;
-    const unknown = [
-        team && `If each rider of this team pays their own share, this pays for ${fullName(reg)} only. Otherwise it pays for the whole team.`,
-        loaded.data?.some(r => r.bikeUnpaid) && 'The hire bike is part of the price.',
-        loaded.error && 'The price could not be loaded.',
-        'An amount that does not fit is saved and waits for a decision in Payments, under To sort out.',
-    ].filter(Boolean).join(' ');
-    return <RecordPaymentWindow name={fullName(reg)} what={what} item={{ registrationId: reg.id }} due={due} unknown={loaded.loading ? undefined : unknown} {...rest} />;
+    return (
+        <RecordPaymentWindow name={fullName(reg)} what={paysFor(entry)} item={{ registrationId: reg.id }} due={entry.due?.amountKes}
+            unknown="What is still to be paid is not known. An amount that does not fit is saved and waits for a decision in Payments, under To sort out." {...rest} />
+    );
 }
 
 /** A payment for raffle tickets: the one opened, with the buyer's other unpaid tickets to tick. */
