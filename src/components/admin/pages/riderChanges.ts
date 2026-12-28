@@ -62,3 +62,10 @@ export function changeLines(audit: RegistrationHistory['audit']): ChangeLine[] {
         return what ? [{ id: a.id, what, reason: text(details.reason), by: a.adminEmail, at: a.createdAt, riderId: a.entityId }] : [];
     });
 }
+
+/** What cancelling one rider of a team or family does. An unpaid entry may still be being filled in: the server only takes the rider off it then. */
+export function cancelRiderWords(name: string, status: string, others: number): string {
+    const keep = others === 1 ? 'The other rider keeps their place.' : `The other ${others} riders keep their places.`;
+    if (status === 'UNPAID') return `${keep} If this entry is still being filled in, ${name} is only taken off it and gets no message. If not, we tell ${name} by SMS and email.`;
+    return `${name} loses their place. ${keep} We tell ${name} by SMS and email. Money ${name} paid alone is not sent back by this: it waits in Payments, under To sort out.`;
+}

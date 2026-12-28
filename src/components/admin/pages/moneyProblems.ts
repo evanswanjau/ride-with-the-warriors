@@ -17,13 +17,22 @@ export function problemChoices(problem: MoneyProblem | string, thing: string) {
     };
 }
 
-interface Rider { id: string; status: string; isCaptain: boolean; amount: number }
+interface Rider { status: string; amount: number; bikeUnpaid: boolean }
 
-/** What a payment recorded on this rider's page has to cover. A team's price is on its captain, unless each rider has a share. */
-export function entryDue(type: string, riderId: string, riders: Rider[]): number {
-    const going = riders.filter(r => r.status !== 'CANCELLED');
-    if (type === 'team') return going.find(r => r.id === riderId)?.amount || going.find(r => r.isCaptain)?.amount || 0;
-    return going.reduce((sum, r) => sum + r.amount, 0);
+/**
+ * What a payment for an entry has to cover, or undefined when the server's answer does not say:
+ * a team may pay rider by rider, and an unpaid hire bike is not in the riders' amounts.
+ */
+export function entryDue(type: string, riders: Rider[]): number | undefined {
+    if (type === 'team' || riders.some(r => r.bikeUnpaid)) return undefined;
+    return riders.filter(r => r.status !== 'CANCELLED').reduce((sum, r) => sum + r.amount, 0);
+}
+
+/** What happens to an amount that is not what is due. `anyAmount`: raffle tickets and donations become paid by any amount. */
+export function amountWords(amount: number | null, due: number | undefined, anyAmount: boolean): string | null {
+    if (!amount || !due || amount === due) return null;
+    const off = `${kes(Math.abs(amount - due))} ${amount < due ? 'less' : 'more'} than the ${kes(due)} to be paid.`;
+    return `${off} ${anyAmount ? 'It still becomes paid in full.' : 'It is saved and waits for a decision in Payments, under To sort out.'}`;
 }
 
 /** Tickets bought together are saved within moments of each other. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { entryDue, problemChoices, savedWords, sameOrder } from './moneyProblems';
+import { amountWords, entryDue, problemChoices, savedWords, sameOrder } from './moneyProblems';
 
 describe('problemChoices', () => {
     it('asks how much went back only when part of the money was right', () => {
@@ -15,18 +15,31 @@ describe('problemChoices', () => {
 });
 
 describe('entryDue', () => {
-    const captain = { id: 'c', status: 'UNPAID', isCaptain: true, amount: 10000 };
-    const member = { id: 'm', status: 'UNPAID', isCaptain: false, amount: 0 };
-    it('is the captain\'s amount for anyone in a team paid as a whole', () => {
-        expect(entryDue('team', 'c', [captain, member])).toBe(10000);
-        expect(entryDue('team', 'm', [captain, member])).toBe(10000);
+    const rider = (amount: number, more = {}) => ({ status: 'UNPAID', amount, bikeUnpaid: false, ...more });
+    it('adds up an entry or family, without riders who were cancelled', () => {
+        expect(entryDue('individual', [rider(2000)])).toBe(2000);
+        expect(entryDue('family', [rider(2000), rider(1000), rider(1000, { status: 'CANCELLED' })])).toBe(3000);
     });
-    it('is the rider\'s own share when each has one', () => {
-        expect(entryDue('team', 'm', [{ ...captain, amount: 2500 }, { ...member, amount: 2500 }])).toBe(2500);
+    it('is not known for a team: the server does not say if each rider pays their own share', () => {
+        expect(entryDue('team', [rider(10000), rider(0)])).toBeUndefined();
     });
-    it('adds up a family, without riders who were cancelled', () => {
-        const family = [{ ...captain, amount: 2000 }, { ...member, amount: 1000 }, { ...member, id: 'x', amount: 1000, status: 'CANCELLED' }];
-        expect(entryDue('family', 'm', family)).toBe(3000);
+    it('is not known with an unpaid hire bike, which the riders\' amounts leave out', () => {
+        expect(entryDue('individual', [rider(2000, { bikeUnpaid: true })])).toBeUndefined();
+    });
+});
+
+describe('amountWords', () => {
+    it('says that a wrong amount for an entry or a bike waits for a decision', () => {
+        expect(amountWords(1500, 2000, false)).toBe('KES 500 less than the KES 2,000 to be paid. It is saved and waits for a decision in Payments, under To sort out.');
+        expect(amountWords(2500, 2000, false)).toMatch(/^KES 500 more .*To sort out/);
+    });
+    it('says that raffle tickets and donations become paid whatever the amount', () => {
+        expect(amountWords(1500, 2000, true)).toBe('KES 500 less than the KES 2,000 to be paid. It still becomes paid in full.');
+    });
+    it('says nothing when the amount fits or what is due is not known', () => {
+        expect(amountWords(2000, 2000, false)).toBeNull();
+        expect(amountWords(2000, undefined, false)).toBeNull();
+        expect(amountWords(null, 2000, false)).toBeNull();
     });
 });
 

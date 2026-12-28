@@ -16,7 +16,7 @@ import { EmptyState, ErrorBanner } from '../ui/Feedback';
 import PageHeader from '../ui/PageHeader';
 import SearchBox from '../ui/SearchBox';
 import { cap, timeOrDay } from '../ui/format';
-import { givenAlready, moreFound, teamsIn, type DeskTeam } from './checkInWords';
+import { givenAlready, moreFound, stillToGet, teamsIn, type DeskTeam } from './checkInWords';
 import { fullName } from './registrationFields';
 import './checkIn.css';
 
@@ -49,9 +49,13 @@ export default function CheckInPage() {
     const [takingBack, setTakingBack] = useState<{ rider: CheckInRider; item: Item } | null>(null);
 
     /** A whole team or family about to get theirs. */
-    const [team, setTeam] = useState<{ team: DeskTeam; item: 'bib' | 'tshirt' } | null>(null);
+    const [team, setTeam] = useState<{ team: DeskTeam; item: 'bib' | 'tshirt'; names: ReturnType<typeof stillToGet> } | null>(null);
     /** "Already given at 7:04 by Jane", on the rider it is about. */
     const [refused, setRefused] = useState<Record<string, string>>({});
+
+    // A new answer from the server knows better than what this desk ticked before.
+    const [answer, setAnswer] = useState(search.data);
+    if (search.data !== answer) { setAnswer(search.data); setOverrides({}); setRefused({}); }
 
     const next = () => {
         url.set({ search: '' });
@@ -61,6 +65,7 @@ export default function CheckInPage() {
     const mark = async (rider: CheckInRider, item: CheckInItem, given: boolean) => {
         const { checkIn } = await adminApi.checkIn.mark(rider.id, item, given);
         setOverrides(o => ({ ...o, [rider.id]: checkIn }));
+        setRefused({});
     };
 
     const give = async (rider: CheckInRider, item: CheckInItem) => {
@@ -78,6 +83,22 @@ export default function CheckInPage() {
                 return;
             }
             setError(errorMessage(e, 'Could not save. Try again.'));
+        } finally {
+            setBusy(null);
+        }
+    };
+
+    /** Asks first, naming the whole team: the search may have found only some of them. */
+    const askTeam = async (team: DeskTeam, item: 'bib' | 'tshirt') => {
+        setBusy(team.entryId);
+        setError(null);
+        try {
+            const found = riders.find(r => r.entryId === team.entryId)!;
+            const { entry } = await adminApi.registrations.one(found.id);
+            const all = await Promise.all(entry.riders.filter(r => r.status !== 'CANCELLED').map(r => adminApi.registrations.one(r.id)));
+            setTeam({ team, item, names: stillToGet(all, item) });
+        } catch (e) {
+            setError(errorMessage(e, 'Could not load the team. Try again.'));
         } finally {
             setBusy(null);
         }
@@ -168,9 +189,9 @@ export default function CheckInPage() {
                 : riders.length > 0 ? <>
                     {teams.map(t => (
                         <div key={t.entryId} className="ci-team">
-                            <span><b>{t.name}</b><small>{t.riders} riders here</small></span>
-                            {t.bib > 0 && <Button onClick={() => setTeam({ team: t, item: 'bib' })}>Give all bibs ({t.bib})</Button>}
-                            {t.tshirt > 0 && <Button onClick={() => setTeam({ team: t, item: 'tshirt' })}>Give all T-shirts ({t.tshirt})</Button>}
+                            <span><b>{t.name}</b><small>{t.riders} riders found</small></span>
+                            {t.bib > 0 && <Button disabled={busy === t.entryId} onClick={() => askTeam(t, 'bib')}>Give all bibs</Button>}
+                            {t.tshirt > 0 && <Button disabled={busy === t.entryId} onClick={() => askTeam(t, 'tshirt')}>Give all T-shirts</Button>}
                         </div>
                     ))}
                     <ul className={`ci-list${search.loading ? ' is-loading' : ''}`} aria-busy={search.loading}>{riders.map(card)}</ul>
@@ -189,8 +210,7 @@ export default function CheckInPage() {
                 <ConfirmWindow
                     title={`Give ${team.item === 'bib' ? 'bibs' : 'T-shirts'} to all of ${team.team.name}?`}
                     body={`Every paid rider in ${team.team.name} who does not have ${team.item === 'bib' ? 'a bib' : 'a T-shirt'} yet is marked as given.`}
-                    names={riders.filter(r => r.entryId === team.team.entryId && !r.checkIn?.[team.item === 'bib' ? 'bibGivenAt' : 'tshirtGivenAt'])
-                        .map(r => ({ name: fullName(r), note: (team.item === 'bib' ? r.bibNumber : r.tshirtSize) ?? undefined }))}
+                    names={team.names}
                     confirmLabel={team.item === 'bib' ? 'Give the bibs' : 'Give the T-shirts'}
                     keepLabel="Not yet"
                     onConfirm={() => giveTeam(team)}

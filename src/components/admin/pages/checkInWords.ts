@@ -1,5 +1,5 @@
 /** What the check-in desk is told about teams, long lists and things already given. */
-import type { CheckInItem, CheckInMarks, CheckInRider } from '../../../adminTypes';
+import type { CheckInItem, CheckInMarks, CheckInRider, RiderDetail } from '../../../adminTypes';
 import { fullName } from './registrationFields';
 
 export interface DeskTeam {
@@ -35,4 +35,11 @@ export function moreFound(shown: number, total: number | undefined): string | nu
 export function givenAlready(item: CheckInItem, details: unknown): Partial<CheckInMarks> | null {
     const { at, by } = (details ?? {}) as { at?: string | null; by?: string | null };
     return at ? { [`${item}GivenAt`]: at, [`${item}GivenBy`]: by ?? null } : null;
+}
+
+/** Every rider of a team who gets a bib or T-shirt when it is given to all of them: paid, and without one yet. */
+export function stillToGet(riders: RiderDetail[], item: 'bib' | 'tshirt') {
+    return riders
+        .filter(r => ['PAID', 'CONFIRMED', 'COMPLEMENTARY'].includes(r.registration.status) && !r.checkIn?.[`${item}GivenAt`])
+        .map(({ registration: r }) => ({ name: fullName(r), note: (item === 'bib' ? r.bibNumber : r.tshirtSize) ?? undefined }));
 }

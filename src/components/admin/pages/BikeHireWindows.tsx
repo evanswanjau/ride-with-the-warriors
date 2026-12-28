@@ -49,7 +49,7 @@ export function ChangeHireWindow({ hire, onClose, onDone }: Props) {
         <Window small title="Change bike hire status" sub={fullName(hire.registration)} person={fullName(hire.registration)} busy={busy} onClose={onClose}>
             <form onSubmit={submit} noValidate>
                 <ChoiceField wide label="Status" value={status} options={STATUSES} onChange={v => setStatus(v as BikeHireStatus)} />
-                <p>Check-in shows the bike as given while it is collected or returned. No payment is recorded or sent back.</p>
+                <p>Check-in shows the bike as given while it is collected or returned. {hire.status === 'PENDING' ? 'Any other status than unpaid also records the price as cash received. If it was paid by M-Pesa or bank, close this and use Record payment.' : 'Back to unpaid also takes away the cash that was recorded when the status was changed by hand. No money is sent back.'}</p>
                 {error && <ErrorBanner message={error} />}
                 <div className="ui-win-end">
                     <Button kind="quiet" disabled={busy} onClick={onClose}>Close</Button>

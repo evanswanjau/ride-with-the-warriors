@@ -120,7 +120,7 @@ export default function DonationsPage() {
                 <Pagination page={page} pages={list.data?.pagination.pages ?? 1} total={list.data?.pagination.total ?? 0} limit={LIMIT} onPage={p => url.set({ page: p > 1 ? String(p) : '' })} />
             </div>
 
-            {paying && <RecordPaymentWindow name={donor(paying)} what="donation" item={{ donationId: paying.id }} due={paying.amount} onClose={() => setPaying(null)} onDone={message => { setPaying(null); setNotice(message); list.reload(); }} />}
+            {paying && <RecordPaymentWindow name={donor(paying)} what="donation" item={{ donationId: paying.id }} due={paying.amount} anyAmount onClose={() => setPaying(null)} onDone={message => { setPaying(null); setNotice(message); list.reload(); }} />}
             {deleting && (
                 <ConfirmWindow
                     danger

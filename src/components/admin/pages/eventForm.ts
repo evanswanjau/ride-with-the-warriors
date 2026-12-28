@@ -17,7 +17,7 @@ export interface EventFormValues {
     bikeHirePrice: string;
     bikeStock: string;
     riderCap: string;
-    /** 'on' or 'off': the site reminds unpaid riders by itself. */
+    /** 'on' or 'off': the site reminds people to pay, and riders of the ride, by itself. */
     reminders: string;
 }
 
@@ -138,6 +138,6 @@ export function eventFacts(e: AdminEvent): Fact[] {
         ['Raffle ticket', kes(e.rafflePrice)],
         ['Hire bike', kes(e.bikeHirePrice)],
         ['Hire bikes', limit(e.bikeStock)],
-        ['Payment reminders', e.remindersOn === false ? 'Off' : 'On'],
+        ['Automatic reminders', e.remindersOn === false ? 'Off' : 'On'],
     ];
 }

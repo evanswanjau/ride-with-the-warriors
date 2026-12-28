@@ -20,11 +20,11 @@ describe('event form', () => {
         });
     });
 
-    it('turns the payment reminders off, and sends nothing else', () => {
+    it('turns the automatic reminders off, and sends nothing else', () => {
         const v = formValues({ ...event, remindersOn: true });
         expect(editsFrom(v, { ...v, reminders: 'off' })).toEqual({ remindersOn: false });
         expect(editsFrom(v, v)).toEqual({});
-        expect(eventFacts({ ...event, remindersOn: false })).toContainEqual(['Payment reminders', 'Off']);
+        expect(eventFacts({ ...event, remindersOn: false })).toContainEqual(['Automatic reminders', 'Off']);
     });
 
     it('keeps local date-times exact', () => {

@@ -5,10 +5,9 @@ import { useSave } from '../hooks/useSave';
 import { Button } from '../ui/Button';
 import { ErrorBanner } from '../ui/Feedback';
 import { ChoiceField, TextField } from '../ui/Field';
-import { kes } from '../ui/format';
 import Window from '../ui/Window';
 import { cleanCode, codeMistake, parseKes } from './moneyInput';
-import { savedWords } from './moneyProblems';
+import { amountWords, savedWords } from './moneyProblems';
 
 const WAYS = [['MPESA', 'M-Pesa'], ['CASH', 'Cash'], ['BANK', 'Bank']] as const;
 type Way = (typeof WAYS)[number][0];
@@ -21,6 +20,10 @@ interface Props {
     item: PaidItem;
     /** What is still to be paid; left out when it is not known. */
     due?: number;
+    /** What to know when `due` is not known. */
+    unknown?: string;
+    /** Raffle tickets and donations become paid whatever the amount. */
+    anyAmount?: boolean;
     /** More to choose, above the amount. */
     children?: ReactNode;
     onClose: () => void;
@@ -28,7 +31,7 @@ interface Props {
 }
 
 /** Records money that came in without a prompt from the site: an M-Pesa code, cash or a bank transfer. */
-export default function RecordPaymentWindow({ name, what, item, due, children, onClose, onDone }: Props) {
+export default function RecordPaymentWindow({ name, what, item, due, unknown, anyAmount = false, children, onClose, onDone }: Props) {
     const [way, setWay] = useState<Way>('MPESA');
     const [code, setCode] = useState('');
     /** Null until typed: it follows what is due. */
@@ -44,7 +47,7 @@ export default function RecordPaymentWindow({ name, what, item, due, children, o
         amount: amountKes ? null : 'Enter whole shillings, like 2000.',
         note: note.trim().length < 3 ? 'Write how you know.' : null,
     };
-    const off = due && amountKes ? amountKes - due : 0;
+    const warning = amountWords(amountKes, due, anyAmount) ?? (due === undefined ? unknown : null);
 
     const submit = (e: FormEvent) => {
         e.preventDefault();
@@ -70,8 +73,8 @@ export default function RecordPaymentWindow({ name, what, item, due, children, o
                 )}
                 <TextField wide={way === 'CASH'} label="Amount received, KES" inputMode="numeric" value={amount} onChange={e => setTyped(e.target.value)} error={tried ? mistakes.amount : null} />
                 <TextField wide label="Note" value={note} onChange={e => setNote(e.target.value)} maxLength={500} placeholder={way === 'MPESA' ? 'For example, showed the M-Pesa message' : 'For example, paid at the office'} error={tried ? mistakes.note : null} />
-                {off !== 0
-                    ? <div className="cm-warn is-wide">{kes(Math.abs(off))} {off < 0 ? 'less' : 'more'} than the {kes(due)} to be paid. It is saved and waits for a decision in Payments, under To sort out.</div>
+                {warning
+                    ? <div className="cm-warn is-wide">{warning}</div>
                     : <p>The payer gets the usual confirmation.</p>}
                 {error && <ErrorBanner message={error} />}
                 <div className="ui-win-end">

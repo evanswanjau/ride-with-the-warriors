@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { LuArrowRightLeft, LuCircleCheck, LuCircleX, LuPencil, LuReceiptText, LuUserMinus, LuWallet } from 'react-icons/lu';
 import { adminApi } from '../api/adminApi';
 import { useLoad } from '../hooks/useLoad';
@@ -34,6 +34,7 @@ export default function RiderPage() {
     const usual = { to: `/admin/registrations${state?.from ?? yearSearch}`, label: 'registrations' };
     const loaded = useLoad(() => adminApi.registrations.one(id), id, 'Failed to load the rider');
     const history = useLoad(() => adminApi.registrations.history(id), id, 'Could not load the changes');
+    const navigate = useNavigate();
     const [open, setOpen] = useState<Open>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const closeNotice = useCallback(() => setNotice(null), []);
@@ -62,6 +63,14 @@ export default function RiderPage() {
     const nameOf = (riderId: string | null) => { const r = entry.riders.find(x => x.id === riderId); return r && r.id !== reg.id ? fullName(r) : null; };
     // The page a link opens can come back to this rider.
     const here = { back: { to: `/admin/registrations/${reg.id}${yearSearch}`, label: fullName(reg), state } };
+    /** A rider taken off an unfinished entry has no page any more: go on to one who is still on it. */
+    const riderCancelled = (message: string, removed: boolean) => {
+        const next = entry.riders.find(r => r.id !== reg.id && r.status !== 'CANCELLED');
+        if (!removed) return done(message);
+        close();
+        setNotice(message);
+        navigate(next ? `/admin/registrations/${next.id}${yearSearch}` : usual.to, { replace: true, state });
+    };
     const windows = { reg, entry, onClose: close, onDone: done };
 
     return (
@@ -148,7 +157,7 @@ export default function RiderPage() {
             </div>
 
             {open === 'edit' && <EditRiderWindow reg={reg} onClose={close} onDone={done} />}
-            {open === 'cancelRider' && <CancelRiderWindow reg={reg} others={going - 1} onClose={close} onDone={done} />}
+            {open === 'cancelRider' && <CancelRiderWindow reg={reg} others={going - 1} onClose={close} onDone={riderCancelled} />}
             {open === 'cancel' && <CancelEntryWindow reg={reg} onClose={close} onDone={done} />}
             {open === 'pay' && <RecordEntryPayment {...windows} />}
             {open === 'status' && <StatusWindow {...windows} />}
