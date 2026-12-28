@@ -22,8 +22,10 @@ test('a new rider logs in with a phone code, registers, retries a failed prompt 
     await expect(page).toHaveURL(/\/register\/circuit$/);
     await chooseCircuit(page, 'BLITZ CIRCUIT', 'Individual Entry');
 
-    await page.getByRole('button', { name: '+ Add the rider' }).click();
-    const form = page.getByRole('region', { name: 'Add the rider' });
+    const form = page.getByRole('region', { name: 'Your details' });
+    // The form is already open, with what the account knows.
+    await expect(form.getByLabel('First name')).toHaveValue('Wanjiku');
+    await expect(form.getByLabel('Phone number')).toHaveValue(/712\d{6}$/);
     await fillRider(form, { firstName: 'Wanjiku', lastName: 'Kariuki', idNumber: uniq(1), dob: '1994-08-15', gender: 'female', email: `wanjiku-${run}@test.local`, phone });
     await form.getByRole('button', { name: 'Add rider' }).click();
     const card = page.getByRole('article', { name: 'Wanjiku Kariuki' });
@@ -38,7 +40,7 @@ test('a new rider logs in with a phone code, registers, retries a failed prompt 
     await page.getByRole('button', { name: 'Continue to payment' }).click();
     await dtbNext('fail');
     await page.getByRole('button', { name: 'Send M-Pesa Prompt' }).click();
-    await expect(page.getByText(/cancelled by user/i)).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText(/cancelled on the phone/i)).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole('button', { name: 'Retry Send Prompt' })).toBeVisible();
 
     // Pay later, from another phone: the link opens without logging in.
@@ -82,8 +84,8 @@ async function joinedTeam(page: Page, browser: Browser, base: number) {
     await chooseCircuit(page, 'CORPORATE CHALLENGE RIDE', 'Team Entry');
     await page.getByRole('textbox', { name: 'Team name' }).fill(`Pedal Pushers ${run}${base}`);
     await page.getByRole('button', { name: 'Save team name' }).click();
-    await page.getByRole('button', { name: '+ Add a rider' }).click();
-    const form = page.getByRole('region', { name: 'Add a rider' });
+    await page.getByRole('button', { name: '+ Add your details' }).click();
+    const form = page.getByRole('region', { name: 'Add your details' });
     await fillRider(form, captain);
     await form.getByRole('button', { name: 'Add rider' }).click();
     await expect(page.getByRole('article', { name: 'Otieno Captain' })).toBeVisible();
@@ -182,6 +184,8 @@ test('a team pays rider by rider: each from their own link, and the captain for 
     await page.goto(entryUrl);
     await expect(page.getByText('1 of 3 riders paid')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Pay for Mary Wambui' })).toHaveCount(0);
+    // The server sends the same link at most once a minute.
+    await page.waitForTimeout(Math.max(0, since.getTime() + 65_000 - Date.now()));
     await page.getByRole('button', { name: 'Send the link to John Kiptoo again' }).click();
     await expect(page.getByText('Link sent to John.')).toBeVisible();
     for (const name of ['John Kiptoo', 'Otieno Captain']) {
@@ -231,8 +235,7 @@ test('when the ride is full the rider can join the waitlist instead of paying', 
         const email = `waitlist-${run}@test.local`;
         await signUp(page, email, email, { firstName: 'Zawadi', lastName: 'Late' }, '/register');
         await chooseCircuit(page, 'RECON CIRCUIT', 'Individual Entry');
-        await page.getByRole('button', { name: '+ Add the rider' }).click();
-        const form = page.getByRole('region', { name: 'Add the rider' });
+        const form = page.getByRole('region', { name: 'Your details' });
         await fillRider(form, { firstName: 'Zawadi', lastName: 'Late', idNumber: uniq(7), dob: '1998-12-12', gender: 'female', email, phone: `0718${uniq(7).slice(-6)}` });
         await form.getByRole('button', { name: 'Add rider' }).click();
         await page.getByRole('button', { name: 'Review', exact: true }).click();
@@ -251,12 +254,15 @@ test('a failed swap of the one rider keeps them on the entry, and the screen sho
     await chooseCircuit(page, 'RECON CIRCUIT', 'Individual Entry');
     // Two saved riders: Halima (added, then taken off) and Juma (on the entry).
     for (const [first, n] of [['Halima', 8], ['Juma', 9]] as const) {
-        await page.getByRole('button', { name: '+ Add the rider' }).click();
-        const form = page.getByRole('region', { name: 'Add the rider' });
+        // The first form is the account holder's own; "someone new" opens an empty one.
+        const form = page.getByRole('region', { name: first === 'Halima' ? 'Your details' : 'Add the rider' });
         await fillRider(form, { firstName: first, lastName: 'Swap', idNumber: uniq(n), dob: '1990-01-01', gender: 'female', phone: `0713${uniq(n).slice(-6)}` });
         await form.getByRole('button', { name: 'Add rider' }).click();
         await expect(page.getByRole('article', { name: `${first} Swap` })).toBeVisible();
-        if (first === 'Halima') await page.getByRole('button', { name: 'Remove Halima Swap' }).click();
+        if (first === 'Halima') {
+            await page.getByRole('button', { name: 'Register someone new instead' }).click();
+            await expect(page.getByRole('article', { name: 'Halima Swap' })).toHaveCount(0);
+        }
     }
     await page.reload();
     const halima = page.getByRole('radio', { name: 'Halima Swap' });
@@ -284,8 +290,7 @@ test('a rider can enter a passport number; a number that is neither an ID nor a 
     const email = `passport-${run}@test.local`;
     await signUp(page, email, email, { firstName: 'Ingrid', lastName: 'Visitor' }, '/register');
     await chooseCircuit(page, 'RECON CIRCUIT', 'Individual Entry');
-    await page.getByRole('button', { name: '+ Add the rider' }).click();
-    const form = page.getByRole('region', { name: 'Add the rider' });
+    const form = page.getByRole('region', { name: 'Your details' });
     await fillRider(form, { firstName: 'Ingrid', lastName: 'Visitor', idNumber: 'AB-1', dob: '1985-05-05', gender: 'female', email, phone: `0714${uniq(6).slice(-6)}` });
     await form.getByRole('button', { name: 'Add rider' }).click();
     await expect(form.getByText(/national ID number \(4 to 10 digits\) or a passport number \(6 to 12 letters and digits\)/)).toBeVisible();
