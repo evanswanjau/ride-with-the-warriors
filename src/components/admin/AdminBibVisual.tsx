@@ -4,6 +4,7 @@ import type { PricingCategory } from '../../types';
 import { SITE_URL } from '../../config';
 import { inYear } from './links';
 import { fullName } from './pages/registrationFields';
+import { bibNumberSize } from './bibFit';
 import './bibs.css';
 import Link from './ui/Link';
 
@@ -34,7 +35,7 @@ export default function AdminBibVisual({ riders, categories, year, state }: Prop
                     <li key={r.id}>
                         <Link className="ad-bib-card" to={inYear(`/admin/registrations/${r.id}`, year)} state={state} aria-label={`Bib ${bib}, ${fullName(r)}`}>
                             <span className="ad-bib-band" style={{ backgroundColor: colour }} />
-                            <span className="ad-bib-num" style={{ fontSize: `${Math.min(41, 166 / (bib.length || 1))}cqw` }}>{bib}</span>
+                            <span className="ad-bib-num" style={{ fontSize: `${bibNumberSize(bib)}cqw` }}>{bib}</span>
                             <span className="ad-bib-foot" style={{ backgroundColor: colour }}>
                                 <span>
                                     <b>Ride With The Warriors {r.eventYear ?? year}</b>

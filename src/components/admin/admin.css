@@ -2,16 +2,10 @@
  * Admin workspace, second 2027 pass. Forest menu, a faintly green page, white panels on the Overview. Green marks what is settled, amber only what is unpaid or still to do.
  * Colours come only from the --ad-* variables below, so light and dark stay in step.
  */
-/* Figtree, self-hosted latin subset (SIL Open Font License, assets/fonts/OFL-figtree.txt). Admin only. */
-@font-face { font-family: 'Figtree'; font-weight: 400; font-display: swap; src: url('../../assets/fonts/figtree-400.woff2') format('woff2'); }
-@font-face { font-family: 'Figtree'; font-weight: 600; font-display: swap; src: url('../../assets/fonts/figtree-600.woff2') format('woff2'); }
-/* Bib numbers only: the heaviest cut of the family the printed bibs use (Barlow). */
-@font-face { font-family: 'Bib'; font-weight: 800; font-display: swap; src: url('../../assets/fonts/barlowcondensed-normal-800.woff2') format('woff2'); }
-@font-face { font-family: 'Bib'; font-weight: 900; font-display: swap; src: url('../../assets/fonts/barlowcondensed-normal-900.woff2') format('woff2'); }
-
+/* Fonts: the same Public Sans and Unbounded files as the website (kit/fonts27.css). */
 .ad-root, .al-root {
-    --font-sans: 'Figtree', system-ui, sans-serif;
-    --font-bib: 'Bib', 'Arial Narrow', Impact, sans-serif;
+    --font-sans: 'Public Sans', 'Public Sans Fallback', system-ui, sans-serif;
+    --font-bib: 'Unbounded', 'Unbounded Fallback', 'Arial Black', sans-serif;
     --ad-bg: #f6f7f4;
     --ad-surface: #ffffff;
     --ad-raised: #f3f6f0;
@@ -190,7 +184,7 @@ textarea.ad-input { padding: 10px 12px; line-height: 1.5; }
 
 .ad-circuit { white-space: nowrap; }
 .ad-circuit i { display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; }
-.ad-bib-no { font-family: var(--font-bib); font-size: 20px; font-weight: 800; }
+.ad-bib-no { font-family: var(--font-bib); font-size: 14px; font-weight: 800; white-space: nowrap; }
 .ad-ring { position: relative; flex: none; }
 .ad-ring p { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; text-align: center; line-height: 1.15; }
 .ad-ring b { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; color: var(--ad-t1); }

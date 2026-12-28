@@ -17,7 +17,7 @@
 .ci-name { min-width: 0; font-size: 28px; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
 .ci-name a, .ci-all-name a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
 .ci-name a:hover, .ci-all-name a:hover { text-decoration-thickness: 2px; }
-.ci-bib { flex: none; font-family: var(--font-bib); font-size: 40px; font-weight: 900; line-height: 0.9; }
+.ci-bib { flex: none; font-family: var(--font-bib); font-size: 28px; font-weight: 900; line-height: 0.9; white-space: nowrap; }
 .ci-meta { margin: 6px 0 0; font-size: 18px; color: var(--ad-t2); overflow-wrap: anywhere; }
 .ci-items { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
 .ci-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 100px; padding: 12px 20px; border: 1px solid var(--ui-line-strong); border-radius: 10px; background: var(--ad-surface); box-shadow: var(--ui-lift); color: var(--ad-t1); font: inherit; text-align: left; }
@@ -36,9 +36,9 @@ button.ci-item:hover:not(:disabled, .done) { background: var(--ad-raised); }
 a.ci-unpaid small { text-decoration: underline; }
 
 /* Every item given: one wide answer, readable at arm's length. */
-.ci-all { padding: 26px 16px; border-radius: 10px; background: var(--ui-main); color: #ffffff; text-align: center; }
+.ci-all { container-type: inline-size; padding: 26px 16px; border-radius: 10px; background: var(--ui-main); color: #ffffff; text-align: center; }
 .ci-all svg { margin: 0 auto 8px; font-size: 92px; }
-.ci-all-bib { font-family: var(--font-bib); font-size: 104px; font-weight: 900; line-height: 0.9; }
+.ci-all-bib { font-family: var(--font-bib); font-size: min(104px, 100cqw / var(--bib-ems)); font-weight: 900; line-height: 0.9; white-space: nowrap; }
 .ci-all-word { margin-top: 8px; font-size: 32px; font-weight: 600; line-height: 1.2; }
 .ci-all-name { margin-top: 6px; font-size: 20px; overflow-wrap: anywhere; }
 .ci-items--given { gap: 8px; }

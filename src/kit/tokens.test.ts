@@ -35,7 +35,7 @@ describe('Route tokens', () => {
 
     it('has the three Route fonts and the radii', () => {
         expect(token('font-display')).toMatch(/^"Unbounded"/);
-        expect(token('font-sans')).toMatch(/^"Bricolage Grotesque"/);
+        expect(token('font-sans')).toMatch(/^"Public Sans"/);
         expect(token('font-mono')).toMatch(/^"IBM Plex Mono"/);
         expect(token('radius-tag')).toBe('16px');
         expect(token('radius-tag-sm')).toBe('11px');

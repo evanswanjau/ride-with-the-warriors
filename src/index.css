@@ -45,7 +45,7 @@
   --color-deep: #0a1b11;
 
   --font-display: "Unbounded", "Unbounded Fallback", "Arial Black", sans-serif;
-  --font-sans: "Bricolage Grotesque", "Bricolage Fallback", system-ui, sans-serif;
+  --font-sans: "Public Sans", "Public Sans Fallback", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
   --radius-tag: 16px;

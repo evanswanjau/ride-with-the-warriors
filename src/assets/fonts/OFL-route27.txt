@@ -1,8 +1,8 @@
 === unbounded ===
 Copyright 2022 The Unbounded Project Authors (https://github.com/googlefonts/unbounded)
 
-=== bricolagegrotesque ===
-Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
+=== publicsans ===
+Copyright 2015 The Public Sans Project Authors (https://github.com/uswds/public-sans)
 
 === ibmplexmono ===
 Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
