@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { LuBan, LuCircleCheck, LuCircleX, LuKeyRound, LuPencil, LuUserPlus } from 'react-icons/lu';
 import type { AdminAccount, AdminInviteRow } from '../../../adminTypes';
 import { accessWords } from '../access';
@@ -8,7 +8,6 @@ import { Button, IconButton } from '../ui/Button';
 import ConfirmWindow from '../ui/ConfirmWindow';
 import { ErrorBanner, TableMessage } from '../ui/Feedback';
 import { dayTime } from '../ui/format';
-import Notice from '../ui/Notice';
 import PageHeader from '../ui/PageHeader';
 import { StatusPill } from '../ui/StatusPill';
 import { useAdminShell } from '../useAdminShell';
@@ -18,21 +17,19 @@ type Acting = { kind: 'invite' } | { kind: 'access' | 'switch' | 'reset'; accoun
 
 /** Super admins invite admins, change what they can use, and disable or re-enable accounts. */
 export default function AdminsPage() {
-    const { admin } = useAdminShell();
-    return <Accounts myId={admin?.id} />;
+    const { admin, notify } = useAdminShell();
+    return <Accounts myId={admin?.id} notify={notify} />;
 }
 
-function Accounts({ myId }: { myId: string | undefined }) {
+function Accounts({ myId, notify }: { myId: string | undefined; notify: (message: string) => void }) {
     const list = useLoad(() => adminApi.admins.list(), 'admins', 'Failed to load admins');
     const [acting, setActing] = useState<Acting | null>(null);
-    const [notice, setNotice] = useState<string | null>(null);
-    const closeNotice = useCallback(() => setNotice(null), []);
 
     const admins = list.data?.admins ?? [];
     const invites = list.data?.invites ?? [];
     const active = admins.filter(a => !a.disabledAt).length;
     const close = () => setActing(null);
-    const done = (message: string) => { close(); setNotice(message); list.reload(); };
+    const done = (message: string) => { close(); notify(message); list.reload(); };
 
     return (
         <>
@@ -135,7 +132,6 @@ function Accounts({ myId }: { myId: string | undefined }) {
                     onClose={close}
                 />
             )}
-            <Notice message={notice} onClose={closeNotice} />
         </>
     );
 }
