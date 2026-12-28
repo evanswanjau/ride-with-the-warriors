@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import type { IconType } from 'react-icons';
 import { LuCalendarPlus, LuEye, LuLock, LuLockOpen, LuMessageSquareText, LuPencil, LuTicket, LuUsers } from 'react-icons/lu';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import type { AdminEvent, EventWindow, LifecycleState } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
 import { useLoad } from '../hooks/useLoad';
@@ -20,6 +20,7 @@ import { useAdminShell } from '../useAdminShell';
 import EventEditor from './EventEditor';
 import { eventFacts, isOpen } from './eventForm';
 import ReadyList from './ReadyList';
+import Link from '../ui/Link';
 
 const WORDS: Record<LifecycleState, string> = { upcoming: 'Not open yet', open: 'Open', closed: 'Closed', finished: 'Finished' };
 
@@ -67,7 +68,7 @@ type Acting = { kind: 'start' } | { kind: 'edit'; event: AdminEvent } | { kind: 
 /** What is open on the website now, the ride's dates, prices and limits, and the other years. */
 export default function EventsPage() {
     const { admin, reloadEvents } = useAdminShell();
-    const canEdit = hasRole(admin, 'super_admin');
+    const canEdit = hasRole(admin, 'admin');
     const here = useLocation();
     const state = { back: { to: `/admin/events${here.search}`, label: 'events', state: here.state } };
     const list = useLoad(() => adminApi.events.list(), 'events', 'Failed to load events');
@@ -108,7 +109,7 @@ export default function EventsPage() {
                                 <li key={part.what}>
                                     <h3><Icon aria-hidden />{part.label}</h3>
                                     <p><b className={open ? 'is-open' : undefined}>{stateWord(now, part.what)}</b><small>{whenLine(now, part.what)}</small></p>
-                                    <Link className="ad-link" to={inYear(`/admin/${part.page}`, now.year)} state={state}>{part.see}</Link>
+                                    <Link action className="ad-link" to={inYear(`/admin/${part.page}`, now.year)} state={state}>{part.see}</Link>
                                     {canEdit && <Button kind={open ? 'plain' : 'main'} onClick={() => setActing({ kind: 'switch', event: now, part })}>{open ? <LuLock aria-hidden /> : <LuLockOpen aria-hidden />} {open ? 'Close' : 'Open'} {part.name}</Button>}
                                 </li>
                             );
@@ -127,7 +128,7 @@ export default function EventsPage() {
             {now && (
                 <section className="ov-panel" aria-labelledby="ev-set">
                     <div className="ov-head"><h2 id="ev-set">Dates, prices and limits</h2><Link className="ad-link" to={inYear('/admin/pricing', now.year)} state={state}>Entry prices and categories</Link></div>
-                    {canEdit ? <EventEditor key={`${now.year}|${saves}`} event={now} onSaved={saved} /> : <><Facts facts={eventFacts(now)} /><p className="cm-note">Only a super admin can change events.</p></>}
+                    {canEdit ? <EventEditor key={`${now.year}|${saves}`} event={now} onSaved={saved} /> : <><Facts facts={eventFacts(now)} /><p className="cm-note">You can only look, so you cannot change events.</p></>}
                 </section>
             )}
 
@@ -150,7 +151,7 @@ export default function EventsPage() {
                                     <tr key={e.year} className="ad-tr">
                                         <td className="ad-td mn-who"><button type="button" className="mn-name" onClick={() => setActing({ kind: 'edit', event: e })}>{e.year}</button><small className="mn-sub" title={e.name}>{e.name}</small></td>
                                         <td className="ad-td mn-for">{e.date ? formatDay(e.date) : 'Not set'}</td>
-                                        <td className="ad-td mn-code"><Link className="ad-link" to={inYear('/admin/registrations', e.year)} state={state}>See the riders</Link></td>
+                                        <td className="ad-td mn-code"><Link action className="ad-link" to={inYear('/admin/registrations', e.year)} state={state}>See the riders</Link></td>
                                         <td className="ad-td mn-status"><Link className={isOpen(e, 'feedback') ? 'ad-link' : 'mn-link'} to={inYear('/admin/feedback', e.year)} state={state}><span className="ev-phone">Feedback: </span>{isOpen(e, 'feedback') ? 'Open' : 'Closed'}</Link></td>
                                         <td className="ad-td mn-acts">
                                             <span className="ui-icons">

@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { LuCirclePlus, LuDownload, LuTrash2, LuWallet } from 'react-icons/lu';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import type { AdminDonation } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
 import { useExport } from '../hooks/useExport';
@@ -22,6 +22,7 @@ import { useAdminShell } from '../useAdminShell';
 import { moneyQuery, pageNumber } from './moneyFilters';
 import MoneyTools from './MoneyTools';
 import RecordPaymentWindow from './RecordPaymentWindow';
+import Link from '../ui/Link';
 
 const LIMIT = 25;
 const COLUMNS = 7;
@@ -108,7 +109,7 @@ export default function DonationsPage() {
                                             <span className="ui-icons">
                                                 {d.hasPayment && <IconLink label={`View the payment of ${donor(d)}`} tip="View payment" to={payment(d)} state={state}><LuWallet aria-hidden /></IconLink>}
                                                 {canChange && d.status !== 'PAID' && <IconButton label={`Record the payment of ${donor(d)}`} tip="Record payment" onClick={() => setPaying(d)}><LuCirclePlus aria-hidden /></IconButton>}
-                                                {canChange && <IconButton label={`Delete the donation of ${donor(d)}`} tip="Delete" danger onClick={() => setDeleting(d)}><LuTrash2 aria-hidden /></IconButton>}
+                                                {hasRole(admin, 'super_admin') && <IconButton label={`Delete the donation of ${donor(d)}`} tip="Delete" danger onClick={() => setDeleting(d)}><LuTrash2 aria-hidden /></IconButton>}
                                             </span>
                                         )}
                                     </td>

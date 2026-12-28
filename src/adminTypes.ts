@@ -213,7 +213,7 @@ export interface DashboardData {
     hourlyIntensity?: { hour: string; registrations: number }[];
     dailyStats?: DayStats[];
     ageDistribution?: { band: string; count: number }[];
-    circuits?: { id: string; title: string; distanceKm: number | null; riders: number; revenue: number }[];
+    circuits?: { id: string; title: string; distanceKm: number | null; riders: number; revenue?: number }[];
     money?: { payments: number; amount: number; bySource: { purpose: string | null; payments: number; amount: number }[] };
     paymentProblems?: { kind: ProblemKind; count: number }[];
     latest?: LatestItem[];
@@ -418,6 +418,7 @@ export interface AdminAccount {
     email: string;
     name: string;
     role: string;
+    areas: string[];
     createdAt: string;
     lastLogin: string | null;
     disabledAt: string | null;
@@ -428,6 +429,7 @@ export interface AdminInviteRow {
     email: string;
     name: string;
     role: string;
+    areas: string[];
     expiresAt: string;
     createdAt: string;
 }
@@ -467,6 +469,9 @@ export interface RegistrationList {
 /** GET /admin/registrations/options: riders per option of each filter. */
 export type OptionCounts = Record<'circuitId' | 'category' | 'type' | 'isMilitary' | 'place' | 'gender' | 'age' | 'kit' | 'bike', { value: string; count: number }[]>;
 
+/** GET /admin/registrations/counts */
+export type RiderCounts = Pick<RegistrationList, 'counts' | 'totals' | 'lateCount'>;
+
 export interface EntryRider {
     id: string;
     firstName: string;
@@ -482,6 +487,8 @@ export interface EntryDetail {
     type: string;
     teamName: string | null;
     paidKes: number;
+    /** What a payment recorded for this rider has to cover: the whole entry, or with `share` only their part of the team. */
+    due?: { amountKes: number; share: boolean } | null;
     riders: EntryRider[];
 }
 
@@ -490,7 +497,8 @@ export interface RiderDetail {
     registration: AdminRegistration;
     entry: EntryDetail;
     /** Every payment and try of the entry, newest first. `riderId`: who it is for, when it is not the whole entry. */
-    payments: { id: string; state: string | null; amountKes: number | null; mpesaReceiptNumber: string | null; createdAt: string; paidFor: PaidFor | null; riderId: string | null }[];
+    /** Not there without Money. */
+    payments?: { id: string; state: string | null; amountKes: number | null; mpesaReceiptNumber: string | null; createdAt: string; paidFor: PaidFor | null; riderId: string | null }[];
     bikeHire: { id: string; status: string } | null;
     checkIn: { bibGivenAt: string | null; tshirtGivenAt: string | null; bikeGivenAt: string | null } | null;
 }
@@ -514,13 +522,15 @@ export interface CheckInRider {
     bibNumber: string | null;
     firstName: string;
     lastName: string;
-    phoneNumber: string | null;
+    /** Phone, ID number, T-shirt and bike come only to someone with the area for it. */
+    phoneNumber?: string | null;
+    idNumber?: string | null;
     circuitId: string;
     category: string | null;
     teamName: string | null;
-    tshirtSize: string | null;
+    tshirtSize?: string | null;
     status: string;
-    bikeHire: { status: string; bikeType: string } | null;
+    bikeHire?: { status: string; bikeType: string } | null;
     checkIn: CheckInMarks | null;
 }
 
@@ -529,6 +539,30 @@ export interface CheckInFound {
     riders: CheckInRider[];
     /** How many match; the list holds the first 20. */
     total?: number;
+}
+
+/** GET /admin/checkin/entry/:entryId: everyone of an entry who has a place */
+export interface DeskEntryRider {
+    id: string;
+    firstName: string;
+    lastName: string;
+    bibNumber: string | null;
+    tshirtSize: string | null;
+    checkIn: CheckInMarks | null;
+}
+
+/** GET /admin/payments/riders?q= */
+export interface RiderToPay {
+    id: string;
+    firstName: string;
+    lastName: string;
+    bibNumber: string | null;
+    teamName: string | null;
+    status: string;
+    /** `share`: only this rider's part of the team's price. Null when nothing is due. */
+    due: { amountKes: number; share: boolean } | null;
+    /** A hire bike that is paid on its own. */
+    bike: { id: string; amountKes: number } | null;
 }
 
 /** POST /admin/checkin/entry/:entryId */

@@ -1,5 +1,5 @@
 /** Words and sums for money that did not fit, or came in outside a prompt. */
-import type { MoneyProblem, PaidFor } from '../../../adminTypes';
+import type { EntryDetail, MoneyProblem, PaidFor } from '../../../adminTypes';
 import { kes } from '../ui/format';
 
 /** What a payment is for, in a sentence. */
@@ -17,15 +17,11 @@ export function problemChoices(problem: MoneyProblem | string, thing: string) {
     };
 }
 
-interface Rider { status: string; amount: number; bikeUnpaid: boolean }
-
-/**
- * What a payment for an entry has to cover, or undefined when the server's answer does not say:
- * a team may pay rider by rider, and an unpaid hire bike is not in the riders' amounts.
- */
-export function entryDue(type: string, riders: Rider[]): number | undefined {
-    if (type === 'team' || riders.some(r => r.bikeUnpaid)) return undefined;
-    return riders.filter(r => r.status !== 'CANCELLED').reduce((sum, r) => sum + r.amount, 0);
+/** What a payment recorded for a rider of this entry pays for. */
+export function paysFor({ type, riders, due }: EntryDetail): string {
+    if (due?.share) return 'their own share of the team';
+    const going = riders.filter(r => r.status !== 'CANCELLED').length;
+    return going === 1 ? 'ride entry' : `the whole ${type === 'individual' ? 'entry' : type}, ${going} riders`;
 }
 
 /** What happens to an amount that is not what is due. `anyAmount`: raffle tickets and donations become paid by any amount. */

@@ -7,10 +7,11 @@
  */
 import type { AdminUser, PricingCategory } from '../../../types';
 import type {
-    AdminAccount, AdminBikeHire, BikeHireList, AdminInviteRow, AdminEvent, FeedbackList, AdminRaffleTicket, AdminReferral, DonationList, PaymentList, RaffleList,
+    AdminAccount, DeskEntryRider, RiderCounts, RiderToPay, AdminBikeHire, BikeHireList, AdminInviteRow, AdminEvent, FeedbackList, AdminRaffleTicket, AdminReferral, DonationList, PaymentList, RaffleList,
     AdminRegistration, BulkMessage, CheckInItem, LatestItem, CheckInMarks, RegistrationHistory, RegistrationList, OptionCounts, RiderDetail, RiderDetailsEdit, EventChanges, EventWindow, MessagePreview, ReachNumbers, SendResult, DashboardData, ReferralList, SmsBalance, SummaryStats, CheckInFound, EnquiryList, AdminEnquiry, EntryGiven, EventReadiness, PaidItem, SentList, SentStatus, UnmatchedMoney, Waitlist,
 } from '../../../adminTypes';
 import { requestBlob, requestJson, send, type Query } from './http';
+import type { Area } from '../access';
 import type { AdminRole } from '../roles';
 
 type Year = number | undefined;
@@ -26,9 +27,11 @@ export const adminApi = {
     auth: {
         login: (email: string, password: string) =>
             requestJson<{ token: string; admin: AdminUser }>('/admin/auth/login', { method: 'POST', body: { email, password }, auth: false }),
+        /** The account as it is now: a super admin may have changed what it can open. */
+        me: () => requestJson<{ admin: AdminUser }>('/admin/auth/me'),
         logout: () => requestJson<{ ok: boolean }>('/admin/auth/logout', { method: 'POST' }),
         invite: (token: string) =>
-            requestJson<{ invite: { email: string; name: string; role: string; expiresAt: string; reset?: boolean } }>(`/admin/auth/invite/${encodeURIComponent(token)}`, { auth: false }),
+            requestJson<{ invite: { email: string; name: string; role: string; areas: string[]; expiresAt: string; reset?: boolean } }>(`/admin/auth/invite/${encodeURIComponent(token)}`, { auth: false }),
         acceptInvite: (token: string, password: string) =>
             requestJson<{ token: string; admin: AdminUser }>(`/admin/auth/invite/${encodeURIComponent(token)}`, { method: 'POST', body: { password }, auth: false }),
         /** Emails a link to set a new password. The answer is the same for an email that is not an admin's. */
@@ -50,10 +53,10 @@ export const adminApi = {
 
     admins: {
         list: () => requestJson<{ admins: AdminAccount[]; invites: AdminInviteRow[] }>('/admin/admins'),
-        invite: (input: { email: string; name: string; role: AdminRole }) =>
+        invite: (input: { email: string; name: string; role: AdminRole; areas?: Area[] }) =>
             requestJson<{ invite: AdminInviteRow }>('/admin/admins/invites', { method: 'POST', body: input }),
         revokeInvite: (id: string) => requestJson<{ ok: boolean }>(`/admin/admins/invites/${encodeURIComponent(id)}`, { method: 'DELETE' }),
-        update: (id: string, change: { role?: AdminRole; disabled?: boolean }) =>
+        update: (id: string, change: { role?: AdminRole; areas?: Area[]; disabled?: boolean }) =>
             requestJson<{ admin: AdminAccount }>(`/admin/admins/${encodeURIComponent(id)}`, { method: 'PATCH', body: change }),
         /** Emails them a link to set a new password. */
         sendResetLink: (id: string) => requestJson<{ ok: boolean }>(`/admin/admins/${encodeURIComponent(id)}/reset-link`, { method: 'POST' }),
@@ -67,6 +70,8 @@ export const adminApi = {
 
     registrations: {
         list: (query: Query) => requestJson<RegistrationList>('/admin/registrations', { query }),
+        /** The same list's numbers, without the riders. */
+        counts: (query: Query) => requestJson<RiderCounts>('/admin/registrations/counts', { query }),
         /** Riders per option of each filter, with the other filters applied. */
         options: (query: Query) => requestJson<{ options: OptionCounts }>('/admin/registrations/options', { query }),
         /** One rider with everyone in their entry. */
@@ -83,7 +88,7 @@ export const adminApi = {
             requestJson<{ ok: boolean; removed: boolean }>(`/admin/registrations/${encodeURIComponent(id)}/cancel-rider`, { method: 'POST', body: { reason } }),
         /** `categoryNow`: the category their birth date gives them, when it is not the one they have. `applyCategory` gives it to them. */
         editDetails: (id: string, edit: RiderDetailsEdit & { reason: string; applyCategory?: boolean }) =>
-            requestJson<{ registration: AdminRegistration; changed: string[]; categoryNow?: { category: string; amountKes: number } | null }>(`/admin/registrations/${encodeURIComponent(id)}/details`, { method: 'PATCH', body: edit }),
+            requestJson<{ registration: AdminRegistration; changed: string[]; categoryNow?: { category: string; amountKes?: number } | null }>(`/admin/registrations/${encodeURIComponent(id)}/details`, { method: 'PATCH', body: edit }),
         move: (id: string, toRegistrationId: string, reason: string) =>
             requestJson<{ registration: AdminRegistration }>(`/admin/registrations/${encodeURIComponent(id)}/move`, { method: 'POST', body: { toRegistrationId, reason } }),
         addRefundNote: (id: string, note: string, amountKes: number | null) =>
@@ -93,6 +98,8 @@ export const adminApi = {
 
     payments: {
         list: (query: Query) => requestJson<PaymentList>('/admin/payments', { query }),
+        /** Up to ten riders by name, bib, phone or team, with what is still to be paid. */
+        findRiders: (q: string, year: Year) => requestJson<{ riders: RiderToPay[] }>('/admin/payments/riders', { query: { q, year } }),
         /** Settles a payment that does not match: accept pays what it was for, reject marks it as not gone through. */
         resolve: (id: string, action: 'accept' | 'reject', note?: string) =>
             requestJson<{ ok: boolean }>(`/admin/payments/${encodeURIComponent(id)}/resolve`, { method: 'POST', body: { action, note } }),
@@ -164,6 +171,7 @@ export const adminApi = {
         search: (q: string, year: Year) => requestJson<CheckInFound>('/admin/checkin', { query: { q, year } }),
         mark: (registrationId: string, item: CheckInItem, given: boolean) =>
             requestJson<{ checkIn: CheckInMarks }>(`/admin/checkin/${encodeURIComponent(registrationId)}`, { method: 'POST', body: { item, given } }),
+        entry: (entryId: string) => requestJson<{ riders: DeskEntryRider[] }>(`/admin/checkin/entry/${encodeURIComponent(entryId)}`),
         /** Gives everyone in the entry who does not have it yet. */
         markEntry: (entryId: string, item: 'bib' | 'tshirt') => requestJson<EntryGiven>(`/admin/checkin/entry/${encodeURIComponent(entryId)}`, { method: 'POST', body: { item } }),
     },

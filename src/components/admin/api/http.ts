@@ -4,7 +4,7 @@
  * refuses the token.
  */
 import { API_BASE_URL } from '../../../config';
-import { endSession, readSession } from './session';
+import { REFUSED_EVENT, endSession, readSession } from './session';
 
 export class AdminApiError extends Error {
     readonly status: number;
@@ -71,6 +71,7 @@ export async function send(path: string, { method = 'GET', query, body, auth = t
     if (!res.ok) {
         const error = await errorFrom(res);
         if (auth && res.status === 401) endSession();
+        if (auth && res.status === 403) window.dispatchEvent(new Event(REFUSED_EVENT));
         throw error;
     }
     return res;

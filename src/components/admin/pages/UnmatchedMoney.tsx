@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import type { UnmatchedMoney as Money } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
 import type { Loaded } from '../hooks/useLoad';
@@ -9,6 +8,7 @@ import { Button } from '../ui/Button';
 import ConfirmWindow from '../ui/ConfirmWindow';
 import { ErrorBanner } from '../ui/Feedback';
 import { dayTime, kes } from '../ui/format';
+import Link from '../ui/Link';
 
 interface Props {
     list: Loaded<{ unmatched: Money[] }>;
@@ -35,7 +35,7 @@ export default function UnmatchedMoney({ list, year, state, onDone }: Props) {
                         <span>{m.phone && <a className="mn-link" href={`tel:${m.phone}`}>{m.phone}</a>}</span>
                         <span>{dayTime(m.createdAt)}</span>
                         <span className="mn-lost-acts">
-                            {m.phone && <Link className="ad-link" to={searchLink('registrations', m.phone, year)} state={state}>Find the rider</Link>}
+                            {m.phone && <Link action className="ad-link" to={searchLink('registrations', m.phone, year)} state={state}>Find the rider</Link>}
                             <Button aria-label={`Close the money with code ${m.receipt ?? m.reference}`} onClick={() => setClosing(m)}>Close</Button>
                         </span>
                     </li>

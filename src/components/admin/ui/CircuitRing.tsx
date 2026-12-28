@@ -1,10 +1,10 @@
-import { Link } from 'react-router-dom';
 import type { DashboardData } from '../../../adminTypes';
 import { circuitColour } from '../circuitColour';
 import type { LinkTo } from '../links';
 import type { Back } from './BackLink';
 import { circuitShort, kes } from './format';
 import Ring from './Ring';
+import Link from './Link';
 
 /** Riders with a place, by circuit. Each name opens its riders. */
 export default function CircuitRing({ circuits, to, state }: { circuits: DashboardData['circuits']; to: LinkTo; state: { back: Back } }) {
@@ -19,7 +19,7 @@ export default function CircuitRing({ circuits, to, state }: { circuits: Dashboa
                     <li key={c.id}>
                         <span><i style={{ background: circuitColour(c.id) }} aria-hidden /><Link className="an-go" to={to('registrations', { status: 'PAID', circuit: c.id })} state={state}>{circuitShort(c.title)}</Link>{c.distanceKm !== null && <small>{c.distanceKm} km</small>}</span>
                         <b>{c.riders.toLocaleString()}</b>
-                        <span>{kes(c.revenue)}</span>
+                        {c.revenue !== undefined && <span>{kes(c.revenue)}</span>}
                     </li>
                 ))}
             </ul>

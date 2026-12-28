@@ -18,5 +18,7 @@ export interface AdminUser {
     email?: string;
     name?: string;
     role?: string;
+    /** What they may open: components/admin/access.ts. */
+    areas?: string[];
     [key: string]: unknown;
 }

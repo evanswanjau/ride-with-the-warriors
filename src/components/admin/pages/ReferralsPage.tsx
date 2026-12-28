@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { LuBan, LuCircleCheck, LuDownload, LuLink, LuPencil, LuPlus } from 'react-icons/lu';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { SITE_URL } from '../../../config';
 import type { AdminReferral } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
@@ -23,6 +23,7 @@ import Tabs from '../ui/Tabs';
 import { useAdminShell } from '../useAdminShell';
 import { pageNumber } from './moneyFilters';
 import ReferralWindow from './ReferralWindow';
+import Link from '../ui/Link';
 
 const LIMIT = 25;
 const COLUMNS = 8;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { amountWords, entryDue, problemChoices, savedWords, sameOrder } from './moneyProblems';
+import type { EntryDetail } from '../../../adminTypes';
+import { amountWords, paysFor, problemChoices, savedWords, sameOrder } from './moneyProblems';
 
 describe('problemChoices', () => {
     it('asks how much went back only when part of the money was right', () => {
@@ -14,17 +15,18 @@ describe('problemChoices', () => {
     });
 });
 
-describe('entryDue', () => {
-    const rider = (amount: number, more = {}) => ({ status: 'UNPAID', amount, bikeUnpaid: false, ...more });
-    it('adds up an entry or family, without riders who were cancelled', () => {
-        expect(entryDue('individual', [rider(2000)])).toBe(2000);
-        expect(entryDue('family', [rider(2000), rider(1000), rider(1000, { status: 'CANCELLED' })])).toBe(3000);
+describe('paysFor', () => {
+    const entry = (type: string, n: number, due: { amountKes: number; share: boolean } | null) =>
+        ({ type, due, riders: Array.from({ length: n }, () => ({ status: 'UNPAID' })) }) as unknown as EntryDetail;
+    it('says if it is the whole team or one rider\'s share', () => {
+        expect(paysFor(entry('team', 5, { amountKes: 9000, share: false }))).toBe('the whole team, 5 riders');
+        expect(paysFor(entry('team', 5, { amountKes: 1800, share: true }))).toBe('their own share of the team');
     });
-    it('is not known for a team: the server does not say if each rider pays their own share', () => {
-        expect(entryDue('team', [rider(10000), rider(0)])).toBeUndefined();
-    });
-    it('is not known with an unpaid hire bike, which the riders\' amounts leave out', () => {
-        expect(entryDue('individual', [rider(2000, { bikeUnpaid: true })])).toBeUndefined();
+    it('says nothing about riders when there is one, and leaves out cancelled ones', () => {
+        expect(paysFor(entry('individual', 1, null))).toBe('ride entry');
+        const family = entry('family', 3, null);
+        family.riders[2].status = 'CANCELLED';
+        expect(paysFor(family)).toBe('the whole family, 2 riders');
     });
 });
 

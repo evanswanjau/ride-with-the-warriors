@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CheckInRider, RiderDetail } from '../../../adminTypes';
+import type { CheckInRider, DeskEntryRider } from '../../../adminTypes';
 import { givenAlready, moreFound, stillToGet, teamsIn } from './checkInWords';
 
 const rider = (id: string, entryId: string, bib: string | null, shirt: string | null, teamName: string | null = 'Falcons') =>
@@ -32,10 +32,10 @@ describe('givenAlready', () => {
 });
 
 describe('stillToGet', () => {
-    const one = (firstName: string, status: string, bibGivenAt: string | null) =>
-        ({ registration: { firstName, lastName: 'X', status, bibNumber: '7', tshirtSize: 'L' }, checkIn: bibGivenAt ? { bibGivenAt, tshirtGivenAt: null } : null }) as unknown as RiderDetail;
-    it('names every paid rider of the team who waits, found by the search or not', () => {
-        const all = [one('Ann', 'PAID', null), one('Ben', 'CONFIRMED', '2027-05-09'), one('Cy', 'COMPLEMENTARY', null), one('Di', 'CANCELLED', null), one('Ed', 'UNPAID', null)];
+    const one = (firstName: string, bibGivenAt: string | null) =>
+        ({ id: firstName, firstName, lastName: 'X', bibNumber: '7', tshirtSize: 'L', checkIn: bibGivenAt ? { bibGivenAt, tshirtGivenAt: null } : null }) as DeskEntryRider;
+    it('names everyone of the team who waits, found by the search or not', () => {
+        const all = [one('Ann', null), one('Ben', '2027-05-09'), one('Cy', null)];
         expect(stillToGet(all, 'bib')).toEqual([{ name: 'Ann X', note: '7' }, { name: 'Cy X', note: '7' }]);
         expect(stillToGet(all, 'tshirt').map(r => r.note)).toEqual(['L', 'L', 'L']);
     });

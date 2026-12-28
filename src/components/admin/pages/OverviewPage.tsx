@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import type { IconType } from 'react-icons';
 import { LuScale, LuChevronRight, LuWallet, LuHourglass, LuHeartHandshake, LuSearch, LuTicket, LuCircleX, LuInbox, LuMailX, LuCircleHelp } from 'react-icons/lu';
 import riders from '../../../assets/admin-riders.webp';
 import type { AdminEvent, DashboardData, LatestItem, ProblemKind } from '../../../adminTypes';
+import { can } from '../access';
 import { adminApi } from '../api/adminApi';
 import { useDashboard } from '../hooks/useDashboard';
 import { useLoad } from '../hooks/useLoad';
@@ -19,6 +20,7 @@ import { sliceRange, type ChartRange } from '../ui/chartRange';
 import { ErrorBanner } from '../ui/Feedback';
 import { recentFailures } from './sentWords';
 import { cap, kes as plainKes, rideDay, timeOrDay } from '../ui/format';
+import Link from '../ui/Link';
 
 /** Kept on one line inside a sentence. */
 const kes = (n: number | null | undefined) => plainKes(n).replace(' ', '\u00a0');
@@ -67,7 +69,7 @@ function Registrations({ d, to, state }: { d: DashboardData } & Links) {
     ];
     return (
         <section className="ov-panel" aria-labelledby="ov-reg">
-            <div className="ov-head"><h2 id="ov-reg">Registrations</h2><Link className="ad-link" to={list()} state={state}>See all</Link></div>
+            <div className="ov-head"><h2 id="ov-reg">Registrations</h2><Link action className="ad-link" to={list()} state={state}>See all</Link></div>
             <div className="ov-counts">
                 <div className="ov-count">
                     <Link className="ov-go" to={list()} state={state}><span>Registered</span><b>{total.toLocaleString()}</b></Link>
@@ -104,7 +106,7 @@ function Money({ d, to, state }: { d: DashboardData } & Links) {
 }
 
 /** The ride itself: when it is and how full. The day and the limit are set on Events. */
-function RideDay({ date: day, places, paid, to, state }: { date: string; places: AdminEvent['riderCap']; paid: number } & Links) {
+function RideDay({ date: day, places, paid, to, state }: { date: string; places: AdminEvent['riderCap']; /** Not known without Registrations. */ paid?: number } & Links) {
     const [date, left] = rideDay(day).split(', ');
     return (
         <section className="ov-panel ov-ride" aria-labelledby="ov-ride">
@@ -113,7 +115,7 @@ function RideDay({ date: day, places, paid, to, state }: { date: string; places:
                 <div><h2 id="ov-ride">Ride day</h2><p><Link to={to('events')} state={state}>{date}</Link></p></div>
                 {left && <strong>{left}</strong>}
             </div>
-            {places ? (
+            {places && paid !== undefined ? (
                 <div className="ov-places">
                     <div className="ov-meter" aria-hidden><i style={{ width: `${Math.min(100, (paid / places) * 100)}%` }} /></div>
                     <p><Link to={to('registrations', { status: 'PAID' })} state={state}>{paid.toLocaleString()} of {places.toLocaleString()} places taken</Link><Link to={to('events')} state={state}>{Math.max(0, places - paid).toLocaleString()} left</Link></p>
@@ -134,14 +136,14 @@ function Circuits({ d, to, state }: { d: DashboardData } & Links) {
 }
 
 /** How many, and where to fix them: each row opens Payments already filtered. */
-function Problems({ d, to, state }: { d: DashboardData } & Links) {
+function Problems({ d, money: seesMoney, messages, to, state }: { d: DashboardData; money: boolean; messages: boolean } & Links) {
     const groups = (d.paymentProblems ?? []).filter(g => g.count > 0);
     // Other things that wait for someone. When one cannot be read, its row is left out; its own page says why.
     const extra = useLoad(async () => {
         const [money, asked, failed] = await Promise.all([
-            adminApi.payments.unmatched().then(r => r.unmatched.length, () => 0),
-            adminApi.enquiries.list({ state: 'waiting', limit: 1 }).then(r => r.waiting, () => 0),
-            adminApi.sent.list({ status: 'FAILED', limit: 200 }).then(r => recentFailures(r.notifications), () => 0),
+            !seesMoney ? 0 : adminApi.payments.unmatched().then(r => r.unmatched.length, () => 0),
+            !messages ? 0 : adminApi.enquiries.list({ state: 'waiting', limit: 1 }).then(r => r.waiting, () => 0),
+            !messages ? 0 : adminApi.sent.list({ status: 'FAILED', limit: 200 }).then(r => recentFailures(r.notifications), () => 0),
         ]);
         return [
             { key: 'money', count: money, title: 'Money we cannot place', what: 'It came in for nothing on this site', Icon: LuCircleHelp, link: to('payments', { problem: 'ALL' }) },
@@ -157,7 +159,7 @@ function Problems({ d, to, state }: { d: DashboardData } & Links) {
     return (
         <section className="ov-panel ov-problems" aria-labelledby="ov-problems">
             <div className="ov-head"><h2 id="ov-problems">To sort out{total > 0 && <span className="ov-badge">{total}</span>}</h2></div>
-            {total === 0 && !extra.loading && <p className="ov-none">Nothing. Every payment went through.</p>}
+            {total === 0 && !extra.loading && <p className="ov-none">{seesMoney ? 'Nothing. Every payment went through.' : 'Nothing waits for an answer.'}</p>}
             <ul>
                 {rows.map(({ key, count, title, what, Icon, link }) => (
                     <li key={key}><Link to={link} state={state}><span className="ov-tile" aria-hidden><Icon /></span><span><b>{title}</b><small>{what}</small></span><strong>{count}</strong><LuChevronRight aria-hidden /></Link></li>
@@ -200,7 +202,7 @@ function aboutLink(item: LatestItem, to: LinkTo): string | null {
     return item.donationId ? to('donations', { search: item.donationId }) : null;
 }
 
-function Latest({ first, year, to, state }: { first: LatestItem[]; year: number | undefined } & Links) {
+function Latest({ first, year, riders, money, to, state }: { first: LatestItem[]; year: number | undefined; riders: boolean; money: boolean } & Links) {
     const [shown, setShown] = useState(LATEST_ROWS);
     const take = shown * ITEMS_PER_ROW;
     const more = useLoad(async () => (shown > LATEST_ROWS ? { take, items: (await adminApi.latest(year, take)).latest } : null), `latest|${year ?? ''}|${take}`, 'Could not load more activity');
@@ -210,7 +212,7 @@ function Latest({ first, year, to, state }: { first: LatestItem[]; year: number 
     return (
         <section className="ov-panel" aria-labelledby="ov-latest">
             <div className="ov-head"><h2 id="ov-latest">Latest activity</h2></div>
-            {rows.length === 0 && <p className="ov-none">New entries and payments show here.</p>}
+            {rows.length === 0 && <p className="ov-none">{riders && money ? 'New entries and payments show here.' : riders ? 'New entries show here.' : 'New payments show here.'}</p>}
             <ol className="ov-latest">
                 {rows.slice(0, shown).map(({ item, amount, payment }) => {
                     const name = item.name ? cap(item.name) : 'Someone';
@@ -233,24 +235,27 @@ function Latest({ first, year, to, state }: { first: LatestItem[]; year: number 
 }
 
 export default function OverviewPage() {
-    const { year, event } = useAdminShell();
+    const { admin, year, event } = useAdminShell();
+    const [riders, money, messages] = [can(admin, 'registrations'), can(admin, 'money'), can(admin, 'messages')];
     const { data: d, error, reload } = useDashboard(year);
     const links: Links = { to: linksIn(year), state: { back: { to: `/admin${useLocation().search}`, label: 'the overview' } } };
+
+    const ride = d && event?.date ? <RideDay date={event.date} places={event.riderCap} paid={riders ? d.summary?.registrations?.paid ?? 0 : undefined} {...links} /> : null;
 
     return (
         <>
             {error && <ErrorBanner message={error} onAction={reload} />}
             <div className="ad-page-head">
                 <h1 className="ad-page-title">Overview</h1>
-                <FindRider {...links} />
+                {riders && <FindRider {...links} />}
             </div>
             {!d && !error && <p className="ov-none">Loading…</p>}
             {d && (
                 <div className="ov">
-                    <div className="ov-col"><Registrations d={d} {...links} /><Money d={d} {...links} /></div>
-                    <div className="ov-col">{event?.date && <RideDay date={event.date} places={event.riderCap} paid={d.summary?.registrations?.paid ?? 0} {...links} />}<Problems d={d} {...links} /></div>
-                    <Latest key={year} first={d.latest ?? []} year={year} {...links} />
-                    <Circuits d={d} {...links} />
+                    <div className="ov-col">{riders && <Registrations d={d} {...links} />}{money && <Money d={d} {...links} />}{!riders && !money && ride}</div>
+                    <div className="ov-col">{(riders || money) && ride}{(money || messages) && <Problems d={d} money={money} messages={messages} {...links} />}</div>
+                    {(riders || money) && <Latest key={year} first={d.latest ?? []} year={year} riders={riders} money={money} {...links} />}
+                    {riders && <Circuits d={d} {...links} />}
                 </div>
             )}
         </>

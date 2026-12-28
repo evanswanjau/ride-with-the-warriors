@@ -24,8 +24,9 @@ export function yearFromSearch(value: string | null): number | undefined {
 /**
  * The admin's chosen event year, kept in the URL (?year=2026) so a link or a
  * reload shows the same year. Without ?year it is the current event.
+ * `access`: what the account may open. The events come with more or less in them, so a change reads them again.
  */
-export function useAdminYear(): AdminYear {
+export function useAdminYear(access: string): AdminYear {
     const [params, setParams] = useSearchParams();
     const fromUrl = yearFromSearch(params.get('year'));
     const [current, setCurrent] = useState<number | undefined>();
@@ -47,7 +48,7 @@ export function useAdminYear(): AdminYear {
             setLoaded(true);
         });
         return () => { live = false; };
-    }, [tick]);
+    }, [tick, access]);
 
     const year = fromUrl ?? current;
     const shown = year && !years.includes(year) ? [...years, year].sort((a, b) => b - a) : years;

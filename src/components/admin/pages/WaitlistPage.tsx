@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { LuDownload } from 'react-icons/lu';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { adminApi } from '../api/adminApi';
 import { useExport } from '../hooks/useExport';
 import { useLoad } from '../hooks/useLoad';
@@ -18,6 +18,7 @@ import Pagination from '../ui/Pagination';
 import { useAdminShell } from '../useAdminShell';
 import { pageNumber } from './moneyFilters';
 import { fullName } from './registrationFields';
+import Link from '../ui/Link';
 
 const LIMIT = 50;
 const COLUMNS = 6;
@@ -54,7 +55,7 @@ export default function WaitlistPage() {
                     <p aria-live="polite">
                         {list.data && total > 0 && <><span><b>{total.toLocaleString()}</b> {total === 1 ? 'entry' : 'entries'}</span><span><b>{riders.toLocaleString()}</b> {riders === 1 ? 'rider' : 'riders'} waiting</span></>}
                     </p>
-                    <Link className="ad-link" to={inYear('/admin/events', year)} state={state}>Change the rider limit</Link>
+                    <Link action className="ad-link" to={inYear('/admin/events', year)} state={state}>Change the rider limit</Link>
                 </div>
                 <div className={`rg-list${list.loading ? ' is-loading' : ''}`} aria-busy={list.loading}>
                     <table className="ad-table mn-table">

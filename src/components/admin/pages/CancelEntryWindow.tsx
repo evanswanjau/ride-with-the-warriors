@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import type { AdminRegistration } from '../../../adminTypes';
+import { can } from '../access';
 import { adminApi } from '../api/adminApi';
 import { useLoad } from '../hooks/useLoad';
 import { useSave } from '../hooks/useSave';
@@ -9,6 +10,7 @@ import { ErrorBanner } from '../ui/Feedback';
 import { TextField } from '../ui/Field';
 import { kes } from '../ui/format';
 import Window from '../ui/Window';
+import { useAdminShell } from '../useAdminShell';
 import { fullName, roleInEntry } from './registrationFields';
 import { reasonMistake } from './riderForm';
 
@@ -30,6 +32,8 @@ export default function CancelEntryWindow({ reg, onClose, onDone }: Props) {
     const together = riders.length > 1;
     const who = reg.teamName || (group === 'family' ? 'The family' : 'The entry');
     const paid = data?.entry.paidKes ?? 0;
+    /** Without Money the page has no amounts, so it cannot say what was paid. */
+    const seesMoney = can(useAdminShell().admin, 'money');
 
     const submit = (e: FormEvent) => {
         e.preventDefault();
@@ -48,7 +52,7 @@ export default function CancelEntryWindow({ reg, onClose, onDone }: Props) {
                         {riders.map(r => <li key={r.id}><Avatar name={fullName(r)} /><b>{fullName(r)}</b><span>{roleInEntry(r)}</span></li>)}
                     </ul>
                 )}
-                {data && <p>{paid > 0 ? `${together ? `The ${group} has` : `${fullName(reg)} has`} paid ${kes(paid)}. Cancelling does not send it back: it waits in Payments, under To sort out.` : 'Nothing has been paid for this entry.'} {together ? 'They are' : 'The rider is'} told by SMS and email.</p>}
+                {data && <p>{!seesMoney ? 'If something was paid, cancelling does not send it back. Someone with Money decides on it.' : paid > 0 ? `${together ? `The ${group} has` : `${fullName(reg)} has`} paid ${kes(paid)}. Cancelling does not send it back: it waits in Payments, under To sort out.` : 'Nothing has been paid for this entry.'} {together ? 'They are' : 'The rider is'} told by SMS and email.</p>}
                 <TextField wide label="Reason" value={reason} onChange={e => setReason(e.target.value)} maxLength={500} placeholder="Why is this entry being cancelled?" error={tried ? reasonMistake(reason) : null} />
                 {error && <ErrorBanner message={error} />}
                 <div className="ui-win-end">

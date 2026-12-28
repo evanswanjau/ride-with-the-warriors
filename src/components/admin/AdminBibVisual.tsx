@@ -1,11 +1,11 @@
 import { QRCodeCanvas } from 'qrcode.react';
-import { Link } from 'react-router-dom';
 import type { AdminRegistration } from '../../adminTypes';
 import type { PricingCategory } from '../../types';
 import { SITE_URL } from '../../config';
 import { inYear } from './links';
 import { fullName } from './pages/registrationFields';
 import './bibs.css';
+import Link from './ui/Link';
 
 interface Props {
     riders: AdminRegistration[];

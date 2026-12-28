@@ -31,7 +31,7 @@ export default function EditRiderWindow({ reg, onClose, onDone }: Props) {
     const [tried, setTried] = useState(false);
     const { busy, error, save } = useSave('Could not save the details');
     /** Saved, and the new birth date belongs to another category. */
-    const [move, setMove] = useState<{ category: string; amountKes: number } | null>(null);
+    const [move, setMove] = useState<{ category: string; amountKes?: number } | null>(null);
     const name = fullName(reg);
 
     const edit = changedFields(before, form);
@@ -54,7 +54,7 @@ export default function EditRiderWindow({ reg, onClose, onDone }: Props) {
             <ConfirmWindow
                 title={`Move to ${move.category}?`}
                 body={`The details are saved. At this age ${name} belongs in ${move.category}, not ${reg.category}. ${reg.bibNumber ? 'Moving gives them a new bib number. ' : ''}What they paid stays the same.`}
-                facts={[['Now', reg.category], ['By age', `${move.category}, ${kes(move.amountKes)}`]]}
+                facts={[['Now', reg.category], ['By age', move.amountKes === undefined ? move.category : `${move.category}, ${kes(move.amountKes)}`]]}
                 confirmLabel="Move the rider"
                 keepLabel={`Keep ${reg.category}`}
                 onConfirm={() => adminApi.registrations.editDetails(reg.id, { reason: reason.trim(), applyCategory: true })}

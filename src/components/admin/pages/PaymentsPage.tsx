@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
-import { LuCircleCheck, LuCircleX, LuDownload, LuScale } from 'react-icons/lu';
-import { Link, useLocation } from 'react-router-dom';
+import { LuCircleCheck, LuCircleX, LuDownload, LuScale, LuWallet } from 'react-icons/lu';
+import { useLocation } from 'react-router-dom';
 import type { AdminPayment, ProblemKind } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
 import { useExport } from '../hooks/useExport';
@@ -19,10 +19,12 @@ import { StatusPill } from '../ui/StatusPill';
 import Tabs from '../ui/Tabs';
 import { useAdminShell } from '../useAdminShell';
 import { moneyQuery, pageNumber } from './moneyFilters';
+import FindToPay from './FindToPay';
 import MoneyTools from './MoneyTools';
 import ProblemWindow from './ProblemWindow';
 import ResolvePaymentWindow from './ResolvePaymentWindow';
 import UnmatchedMoney from './UnmatchedMoney';
+import Link from '../ui/Link';
 
 const LIMIT = 25;
 const COLUMNS = 7;
@@ -51,6 +53,7 @@ export default function PaymentsPage() {
     // The page a name opens can come back to this same list.
     const state = { back: { to: `/admin/payments${here.search}`, label: 'payments', state: here.state } };
     const [acting, setActing] = useState<{ action: 'accept' | 'reject' | 'decide'; payment: AdminPayment } | null>(null);
+    const [finding, setFinding] = useState(false);
     const [notice, setNotice] = useState<string | null>(null);
     const closeNotice = useCallback(() => setNotice(null), []);
     const file = useExport();
@@ -73,7 +76,7 @@ export default function PaymentsPage() {
     const problems = list.data?.problems;
     const placed = problems && KINDS.reduce((n, k) => n + problems[k], 0);
     const toSort = placed === undefined ? undefined : placed + (lost.data?.unmatched.length ?? 0);
-    const done = (message: string) => { setActing(null); setNotice(message); list.reload(); lost.reload(); };
+    const done = (message: string) => { setActing(null); setFinding(false); setNotice(message); list.reload(); lost.reload(); };
 
     return (
         <>
@@ -81,8 +84,11 @@ export default function PaymentsPage() {
             {file.error && <ErrorBanner message={file.error} actionLabel="Close" onAction={file.clearError} />}
             <BackLink />
             <PageHeader title="Payments" actions={canChange && (
+                <div className="rg-head-acts">
+                <Button kind="main" onClick={() => setFinding(true)}><LuWallet aria-hidden /> Record a payment</Button>
                 <Button disabled={file.busy} title="Downloads the payments in the list below"
                     onClick={() => file.run(() => adminApi.exports.payments(filters), `payments-${year ?? 'all'}.csv`, () => setNotice('Payments exported.'))}><LuDownload aria-hidden /> Export</Button>
+                </div>
             )} />
 
             <div className="ov-panel">
@@ -163,6 +169,7 @@ export default function PaymentsPage() {
                 <Pagination page={page} pages={list.data?.pagination.pages ?? 1} total={list.data?.pagination.total ?? 0} limit={LIMIT} onPage={p => url.set({ page: p > 1 ? String(p) : '' })} />
             </div>
 
+            {finding && <FindToPay year={year} onClose={() => setFinding(false)} onDone={done} />}
             {acting && (acting.action === 'decide' ? <ProblemWindow payment={acting.payment} onClose={() => setActing(null)} onDone={done} />
                 : <ResolvePaymentWindow action={acting.action} payment={acting.payment} onClose={() => setActing(null)} onDone={done} />)}
             <Notice message={notice} onClose={closeNotice} />
