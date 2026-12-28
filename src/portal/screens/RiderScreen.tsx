@@ -7,7 +7,7 @@ import { ridersOf } from './RidersScreen';
 import { entryPath } from '../EntryCard';
 import { isPastYear } from '../event';
 import type { Rider } from '../types';
-import { circuitName, dobInput, fmtDob, fmtKes, fullName } from '../format';
+import { circuitName, dobInput, fmtDob, fmtKes, fullName, riderStatus } from '../format';
 import { ErrorNote, Sheet, TagButton, TagLink } from '../../kit';
 import { Callout, Empty, LoadState, ScreenHeader, StatusChip } from '../ui';
 
@@ -173,8 +173,9 @@ const RiderScreen = () => {
     }
 
     const { rider, entry } = found;
+    const cancelled = riderStatus(entry, rider) === 'CANCELLED';
     const shown: Details = profile && !past ? profile : rider;
-    const editable = !past && !!profile;
+    const editable = !past && !cancelled && !!profile;
     const edit = (f: Field) => (editable ? () => setEditing(f) : undefined);
 
     /** Saved to My riders; the same change goes to the rider's row on the open draft, which is re-priced. */
@@ -195,8 +196,8 @@ const RiderScreen = () => {
     return (
         <>
             <ScreenHeader title={fullName(rider)} back="/account/riders">
-                <p>RWTW {history!.year} · {circuitName(entry.circuitId)}{rider.category ? ` · ${rider.category}` : ''}{rider.bibNumber ? ` · Bib ${rider.bibNumber}` : ''}</p>
-                <StatusChip status={entry.status} />
+                <p>RWTW {history!.year} · {circuitName(entry.circuitId)}{rider.category ? ` · ${rider.category}` : ''}{rider.bibNumber && !cancelled ? ` · Bib ${rider.bibNumber}` : ''}</p>
+                <StatusChip status={riderStatus(entry, rider)} />
             </ScreenHeader>
             <div className="rp-page">
                 {toast && <Callout kind="ok">{toast}</Callout>}
@@ -221,6 +222,8 @@ const RiderScreen = () => {
                     </Callout>
                     {past ? (
                         <p className="rp-sub">These are the details from the RWTW {entry.eventYear} entry, kept as they were. They can't be changed.</p>
+                    ) : cancelled ? (
+                        <p className="rp-sub">{rider.firstName}'s place on this entry is cancelled, so these details can't be changed.</p>
                     ) : editable ? (
                         <p className="rp-sub">These are {rider.firstName}'s saved details, used for every new entry. An unpaid entry takes the change too; an entry that is already paid keeps the details it was made with.</p>
                     ) : checked && <p className="rp-sub">You can't change this rider's details. Ask the person who registered them.</p>}

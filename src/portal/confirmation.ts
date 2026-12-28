@@ -1,11 +1,12 @@
 import type { Entry } from './types';
-import { entrySubtitle, entryTitle, fmtDate, fmtKes, fullName, isPaid, statusLabel } from './format';
+import { entrySubtitle, entryTitle, fmtDate, fmtKes, fullName, isPaid, liveRiders, statusLabel } from './format';
 
 /**
  * Entry confirmation as a PDF, made on the device from the entry the account already
  * holds (the server has no confirmation download). Works for any paid entry, any year,
  * and for riders registered by someone else. Check-in QR codes are copied from the bib
- * cards on screen (`[data-rider-id] canvas`); a rider with no bib is listed without one.
+ * cards on screen (`[data-rider-id] canvas`); a rider with no bib is listed without one, and
+ * a cancelled rider is left out.
  */
 export async function downloadConfirmation(entry: Entry) {
     const { jsPDF } = await import('jspdf');
@@ -27,7 +28,7 @@ export async function downloadConfirmation(entry: Entry) {
     doc.text(`Status: ${isPaid(entry.status) ? 'Paid' : statusLabel(entry.status)}${amount} · Registered ${fmtDate(entry.createdAt)}`, 14, 57);
 
     let y = 70;
-    for (const rider of entry.riders) {
+    for (const rider of liveRiders(entry)) {
         if (y > 250) { doc.addPage(); y = 20; }
         const canvas = document.querySelector<HTMLCanvasElement>(`[data-rider-id="${CSS.escape(rider.id)}"] canvas`);
         if (canvas) doc.addImage(canvas.toDataURL('image/png'), 'PNG', 14, y, 36, 36);

@@ -3,8 +3,8 @@ import { LuChevronRight } from 'react-icons/lu';
 import { TagLink } from '../../kit';
 import { usePortalData } from '../PortalData';
 import { YearSwitch } from '../EntryCard';
-import { Empty, LoadState, ScreenHeader } from '../ui';
-import { circuitName, fmtDob, fullName, initials } from '../format';
+import { Empty, LoadState, ScreenHeader, StatusChip } from '../ui';
+import { circuitName, fmtDob, fullName, initials, riderStatus } from '../format';
 import type { Entry, Rider } from '../types';
 
 export interface RiderWithEntry { rider: Rider; entry: Entry }
@@ -43,6 +43,7 @@ const RidersScreen = () => {
                                     <span className="rp-sub">
                                         {circuitName(entry.circuitId)}{rider.category ? ` · ${rider.category}` : ''} · Born {fmtDob(rider.dob)}
                                     </span>
+                                    {riderStatus(entry, rider) === 'CANCELLED' && <StatusChip status="CANCELLED" />}
                                 </span>
                                 <LuChevronRight size={22} aria-hidden />
                             </Link>

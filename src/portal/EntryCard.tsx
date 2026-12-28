@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { BibTag, TagLink } from '../kit';
 import type { Draft } from '../publicApi';
 import type { Entry } from './types';
-import { entrySubtitle, entryTitle, fmtKes, fullName, isPaid } from './format';
+import { entryStatus, entrySubtitle, entryTitle, fmtKes, fullName, isPaid, liveRiders, riderStatus } from './format';
 import { NEXT_EVENT, isPastYear } from './event';
 import { StatusChip } from './ui';
 
@@ -50,19 +50,21 @@ export function nextAction(e: Entry, registeredNext = false, draft?: OpenDraft |
             ? { label: 'View entry', to: detail, primary: false }
             : { label: `Register for ${NEXT_EVENT.year}`, to: registerAgainPath(e), primary: true };
     }
+    if (entryStatus(e) === 'CANCELLED') return { label: 'View entry', to: detail, primary: false };
+    const riders = liveRiders(e);
     if (e.status === 'UNPAID' && e.splitStartedAt) {
         return e.role === 'owner'
             ? { label: 'See who has paid', to: detail, primary: true }
-            : { label: 'Pay your share', to: `/payment/${e.riders[0]?.id}`, primary: true };
+            : { label: 'Pay your share', to: `/payment/${riders[0]?.id}`, primary: true };
     }
     if (e.status === 'UNPAID' && e.role === 'owner' && e.paymentRegistrationId) {
         return { label: `Pay ${e.totalAmount != null ? fmtKes(e.totalAmount) : 'now'}`, to: `/payment/${e.paymentRegistrationId}`, primary: true };
     }
-    if (isPaid(e.status) && e.role === 'owner' && e.riders.some(r => r.bikeHire?.status === 'PENDING')) {
+    if (isPaid(e.status) && e.role === 'owner' && riders.some(r => r.bikeHire?.status === 'PENDING')) {
         return { label: 'Pay for bike hire', to: detail, primary: true };
     }
-    if (isPaid(e.status) && e.riders.some(r => r.bibNumber)) {
-        return { label: e.riders.length > 1 ? 'Show bibs' : 'Show bib', to: detail, primary: false };
+    if (isPaid(e.status) && riders.some(r => r.bibNumber)) {
+        return { label: riders.length > 1 ? 'Show bibs' : 'Show bib', to: detail, primary: false };
     }
     return { label: 'View entry', to: detail, primary: false };
 }
@@ -82,7 +84,8 @@ export function mainEntry(entries: Entry[], registeredNext: boolean, draft?: Ope
 
 export function EntryCard({ entry, main, registeredNext, draft }: { entry: Entry; main: boolean; registeredNext: boolean; draft?: OpenDraft | null }) {
     const next = nextAction(entry, registeredNext, draft);
-    const waiting = !isPastYear(entry.eventYear) && entry.status !== 'CANCELLED';
+    const status = entryStatus(entry);
+    const waiting = !isPastYear(entry.eventYear) && status !== 'CANCELLED';
     return (
         <article className={`k-card rp-entry${main ? ' k-card--edge' : ''}`} aria-label={entryTitle(entry)}>
             <div className="rp-entry-head">
@@ -90,7 +93,7 @@ export function EntryCard({ entry, main, registeredNext, draft }: { entry: Entry
                     <h3 className="rp-title">{entryTitle(entry)}</h3>
                     <p className="rp-sub">{entrySubtitle(entry)}</p>
                 </div>
-                <StatusChip status={entry.status} />
+                <StatusChip status={status} />
             </div>
             <ul className="rp-list" aria-label="Riders">
                 {entry.riders.map(r => (
@@ -99,7 +102,8 @@ export function EntryCard({ entry, main, registeredNext, draft }: { entry: Entry
                             <p className="rp-row-title">{fullName(r)}</p>
                             {r.category && <p className="rp-sub">{r.category}</p>}
                         </div>
-                        {(r.bibNumber || waiting) && <BibTag number={r.bibNumber} caption={r.bibNumber ? 'Bib' : undefined} />}
+                        {riderStatus(entry, r) === 'CANCELLED' ? status !== 'CANCELLED' && <StatusChip status="CANCELLED" />
+                            : (r.bibNumber || waiting) && <BibTag number={r.bibNumber} caption={r.bibNumber ? 'Bib' : undefined} />}
                     </li>
                 ))}
             </ul>
