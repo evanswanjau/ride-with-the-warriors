@@ -1,5 +1,10 @@
+import { useState } from 'react';
 import { useNavigate, useParams, useLocation, Navigate } from 'react-router-dom';
 import RafflePaymentPage from '../components/raffle/RafflePaymentPage';
+import { useAuth } from '../context/AuthContext';
+import { refreshCurrentEvent, useCurrentEvent } from '../hooks/useCurrentEvent';
+import { Card, Em, ErrorNote, TagButton } from '../kit';
+import { Frame27 } from '../register/Frame27';
 
 interface RafflePaymentState {
     ticketIds?: string[];
@@ -10,10 +15,33 @@ interface RafflePaymentState {
     amount?: number;
 }
 
+/** Shown in place of the payment form until the ticket price is known: nobody pays a guessed amount. */
+const PriceNeeded = ({ loading }: { loading: boolean }) => {
+    const [retrying, setRetrying] = useState(false);
+    const retry = () => {
+        setRetrying(true);
+        void refreshCurrentEvent().finally(() => setRetrying(false));
+    };
+    return (
+        <Frame27 eyebrow="Raffle" title={<>Complete <Em>Payment!</Em></>}>
+            <Card edge>
+                {loading ? <p role="status">Loading the ticket price…</p> : (
+                    <div className="r27-stack">
+                        <ErrorNote message="We could not load the ticket price. Check your connection and try again." />
+                        <TagButton full onClick={retry} waiting={retrying}>{retrying ? 'Trying again…' : 'Try again'}</TagButton>
+                    </div>
+                )}
+            </Card>
+        </Frame27>
+    );
+};
+
 const RafflePaymentPageRoute = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const location = useLocation();
+    const { status, event } = useCurrentEvent();
+    const { account } = useAuth();
 
     if (!id) return <Navigate to="/raffle/step/1" replace />;
 
@@ -34,8 +62,9 @@ const RafflePaymentPageRoute = () => {
 
     const { firstName = '', lastName = '', email = '', phoneNumber = '', amount } = state;
     
-    // Calculate amount: Priority 1: State amount, Priority 2: Calculated from ticketIds
-    const calculatedAmount = amount || (ticketIdsToUse.length * 1000);
+    // Amount: Priority 1: the order's own, from the server, Priority 2: the event's ticket price
+    const amountDue = amount || ticketIdsToUse.length * (event?.rafflePrice ?? 0);
+    if (!amountDue) return <PriceNeeded loading={status === 'loading'} />;
 
     return (
         <RafflePaymentPage
@@ -44,8 +73,8 @@ const RafflePaymentPageRoute = () => {
             firstName={firstName}
             lastName={lastName}
             email={email}
-            phoneNumber={phoneNumber}
-            amount={calculatedAmount}
+            phoneNumber={phoneNumber || account?.phone || ''}
+            amount={amountDue}
             onBack={() => navigate('/raffle/step/1', { state: location.state })}
             onSuccess={() => navigate(`/raffle/success/${id === 'bulk' ? ticketIdsToUse[0] : id}`, { state: { ticketIds: ticketIdsToUse } })}
         />

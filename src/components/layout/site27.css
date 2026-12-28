@@ -50,7 +50,7 @@ html:has(.s27-menu[open]) { overflow: hidden; }
     .s27-head--bar { padding-block: 8px; }
     .s27-open { display: none; }
     .s27-nav {
-        display: flex; align-items: center; gap: clamp(13px, 1.7vw, 22px); padding: 6px 8px 10px 22px;
+        display: flex; align-items: center; gap: clamp(10px, calc(10px + (100vw - 1024px) * .05), 22px); padding: 6px 8px 10px 22px;
         background: var(--color-paper); color: var(--color-ink);
         border: 2px solid var(--color-ink); border-radius: 14px; font-size: 15px; font-weight: 500; white-space: nowrap;
     }
@@ -58,7 +58,7 @@ html:has(.s27-menu[open]) { overflow: hidden; }
     .s27-nav a:not(.k-tag) { padding: 12px 0 8px; border-bottom: 2px solid transparent; }
     .s27-nav a:not(.k-tag):hover { border-bottom-color: var(--color-ink); }
     .s27-nav .s27-mine { font-weight: 600; }
-    .s27-nav .s27-mine::before { content: ""; display: inline-block; width: 2px; height: 22px; margin-right: clamp(13px, 1.7vw, 22px); vertical-align: middle; background: var(--color-ink); }
+    .s27-nav .s27-mine::before { content: ""; display: inline-block; width: 2px; height: 22px; margin-right: clamp(10px, calc(10px + (100vw - 1024px) * .05), 22px); vertical-align: middle; background: var(--color-ink); }
 
     .s27-foot { padding: 56px 60px 28px; }
     .s27-foot__cols { grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 40px; }

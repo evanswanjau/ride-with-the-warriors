@@ -1,14 +1,12 @@
-import '../styles/registration/Step3RegistrationType.css';
 import { useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import RegistrationTypeCard from '../components/registration/RegistrationTypeCard';
-import RegistrationStepLayout from '../components/registration/ui/RegistrationStepLayout';
+import { highlightImgProps, HOME27, PAGES27, type Highlight } from '../data/highlights';
 import { useCurrentEvent } from '../hooks/useCurrentEvent';
 import { entriesApi, type EntryType, type EventCircuit } from '../publicApi';
-import { typeHighlight } from '../data/highlights';
 import { useDraft } from './DraftContext';
 import { chosenHeader, typesFor } from './fields';
-import { ErrorNote, StepFooter } from './ui';
+import StepFrame from './StepFrame';
+import { Choice, ErrorNote, StepFooter } from './ui';
 
 function teamRules(c: EventCircuit): string[] {
     const { teamMinMembers: min, teamMaxMembers: max } = c;
@@ -16,10 +14,10 @@ function teamRules(c: EventCircuit): string[] {
     return [size, c.teamRequiresFemale ? 'All teams must include at least one female rider.' : null].filter((r): r is string => !!r);
 }
 
-const COPY: Record<EntryType, { title: string; subtitle: string; description: string }> = {
-    individual: { title: 'Individual Entry', subtitle: 'Solo Rider', description: 'Ride on your own entry and compete for individual glory in your category.' },
-    team: { title: 'Team Entry', subtitle: 'Group Squad', description: 'Name your team and invite your riders by phone or email. Each fills in their own details; you pay for the team.' },
-    family: { title: 'Family Group', subtitle: 'Fun & Fitness', description: 'Register your children (Cubs & Champs) under one guardian. Parents can ride too.' },
+const COPY: Record<EntryType, { title: string; text: string; photo: Highlight }> = {
+    individual: { title: 'Individual Entry', text: 'One rider, one bib.', photo: HOME27.recon },
+    team: { title: 'Team Entry', text: 'Name your team and invite your riders. Pay together, or each for themselves.', photo: PAGES27.peloton },
+    family: { title: 'Family Group', text: 'Children ride with a parent or guardian. Parents can ride too.', photo: HOME27.family },
 };
 
 /** Step 2: individual, team or family, for circuits that take more than one. */
@@ -42,29 +40,30 @@ const TypeStep = () => {
     };
 
     return (
-        <RegistrationStepLayout
-            stepLabel="Step 2 of 4"
+        <StepFrame
+            step={2}
             title="Registration Type"
-            subtitle={`Choose how you want to ride the ${circuit.title}.`}
-            footer={<StepFooter onBack={() => navigate(`${base}/circuit`)} next={next} nextLabel="Continue" busy={busy} disabled={!type} />}
+            lead={`${circuit.title} · ${circuit.distanceKm} KM`}
+            footer={(
+                <StepFooter
+                    summary={type ? COPY[type].title : 'Who is entering?'}
+                    onBack={() => navigate(`${base}/circuit`)} next={next} nextLabel="Continue" busy={busy} disabled={!type}
+                />
+            )}
         >
             <ErrorNote message={error} />
-            <div className="s3-wrapper">
-                <div className="s3-grid" role="radiogroup" aria-label="Registration type">
-                    {types.map(t => (
-                        <RegistrationTypeCard
-                            key={t}
-                            id={t}
-                            {...COPY[t]}
-                            imageUrl={typeHighlight(circuit.id, t).src}
-                            isSelected={type === t}
-                            onSelect={id => setType(id as EntryType)}
-                            rules={t === 'team' ? teamRules(circuit) : undefined}
-                        />
-                    ))}
-                </div>
+            <div className="r27-opts" role="radiogroup" aria-label="Registration type">
+                {types.map(t => (
+                    <Choice
+                        key={t} name="entry-type" title={COPY[t].title} checked={type === t} onChange={() => setType(t)}
+                        photo={<img {...highlightImgProps(COPY[t].photo, '84px')} alt="" className="r27-opt__photo" decoding="async" />}
+                    >
+                        {COPY[t].text}
+                        {t === 'team' && teamRules(circuit).map(rule => <span key={rule} className="r27-opt__more">{rule}</span>)}
+                    </Choice>
+                ))}
             </div>
-        </RegistrationStepLayout>
+        </StepFrame>
     );
 };
 

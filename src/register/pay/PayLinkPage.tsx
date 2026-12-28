@@ -3,9 +3,11 @@
  * being paid for, then the M-Pesa prompt; once paid, the riders' bib numbers.
  */
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { BibTag, Card, Em, Eyebrow, TextLink } from '../../kit';
 import { payLinksApi, type PayLinkEntry } from '../../publicApi';
 import { isPaid } from '../../portal/format';
+import { Frame27 } from '../Frame27';
 import { ErrorNote } from '../ui';
 import { MpesaPrompt, type PayCheck } from './MpesaPrompt';
 
@@ -36,33 +38,38 @@ const PayLinkPage = () => {
     const who = entry ? (entry.teamName ?? entry.riders.map(r => r.firstName).join(', ')) : '';
 
     return (
-        <div className="py-page">
-            <div className="py-inner">
-                <div className="py-header">
-                    <div className="py-label-row" style={{ justifyContent: 'center' }}>
-                        <div className="py-label-line" /><span className="py-eyebrow">{entry?.eventName ?? 'Payment'}</span><div className="py-label-line" />
-                    </div>
-                    <h1 className="py-header-title">{paid ? <>You're <span>In!</span></> : entry?.share ? <>Pay Your <span>Share!</span></> : <>Complete <span>Payment!</span></>}</h1>
-                    {entry && <p className="py-reg-id">{entry.circuitId.toUpperCase()} · {who}</p>}
-                    {entry?.share && !paid && <p className="py-reg-id">{entry.riders[0]?.firstName}, this pays for you only. Your bib comes once it is paid.</p>}
-                </div>
-                <ErrorNote message={error} />
-                {entry?.status === 'CANCELLED' && <p className="py-reg-id" role="status">This entry was cancelled, so it cannot be paid.</p>}
-                {entry && entry.status !== 'CANCELLED' && (paid ? (
-                    <ul className="py-steps" aria-label="Riders">
+        <Frame27
+            eyebrow={entry?.eventName ?? 'Payment'}
+            title={paid ? <>You're <Em>In!</Em></> : entry?.share ? <>Pay Your <Em>Share!</Em></> : <>Complete <Em>Payment!</Em></>}
+            lead={entry && (
+                <>
+                    <p>{entry.circuitId.toUpperCase()} · {who}</p>
+                    {entry.share && !paid && <p>{entry.riders[0]?.firstName}, this pays for you only. Your bib comes once it is paid.</p>}
+                </>
+            )}
+        >
+            <ErrorNote message={error} />
+            {entry?.status === 'CANCELLED' && <Card className="r27-card"><p role="status">This entry was cancelled, so it cannot be paid.</p></Card>}
+            {entry && entry.status !== 'CANCELLED' && (paid ? (
+                <Card edge className="r27-card">
+                    <Eyebrow>Payment received</Eyebrow>
+                    <ul className="r27-list" aria-label="Riders">
                         {entry.riders.map((r, i) => (
-                            <li key={i} className="py-step">
-                                <div className="py-step-num">{r.bibNumber ?? '—'}</div>
-                                <p className="py-step-text">{r.firstName}{r.category ? ` · ${r.category}` : ''}</p>
+                            <li key={i} className="r27-row">
+                                <div>
+                                    <p className="r27-name">{r.firstName}</p>
+                                    {r.category && <p className="r27-text">{r.category}</p>}
+                                </div>
+                                <BibTag number={r.bibNumber} />
                             </li>
                         ))}
                     </ul>
-                ) : (
-                    <MpesaPrompt amount={entry.amount} send={phone => payLinksApi.pay(token, phone)} check={check} onPaid={reload} />
-                ))}
-                <p style={{ textAlign: 'center', marginTop: 16 }}><Link to="/login?next=/account" className="py-back-link">Log in to see your entry</Link></p>
-            </div>
-        </div>
+                </Card>
+            ) : (
+                <MpesaPrompt amount={entry.amount} send={phone => payLinksApi.pay(token, phone)} check={check} onPaid={reload} />
+            ))}
+            <p className="r27-foot"><TextLink to="/login?next=/account">Log in to see your entry</TextLink></p>
+        </Frame27>
     );
 };
 

@@ -1,142 +1,79 @@
-/** The three results tables: team standings, team rosters (each rider's leg) and individual riders. */
+/**
+ * The three results tables: team standings, team rosters (each rider's leg) and individual riders.
+ * On phones page27/past27.css turns each row into a block (place, name, time, small facts below), so nothing
+ * scrolls sideways. The roles keep it a table for screen readers while it is laid out that way.
+ */
+import type { ReactNode } from 'react';
 import type { RiderResult, TeamRosterRider, TeamStanding } from './data';
+
+const Table = ({ label, heads, children }: { label: string; heads: string[]; children: ReactNode }) => (
+    <table className="p27-table results-table" role="table" aria-label={label}>
+        <thead role="rowgroup"><tr role="row">{heads.map((h) => <th key={h} role="columnheader" scope="col">{h}</th>)}</tr></thead>
+        <tbody role="rowgroup">{children}</tbody>
+    </table>
+);
+
+const Cell = ({ className, children }: { className: string; children: ReactNode }) => <td role="cell" className={className}>{children}</td>;
+
+/** 1 to 3 on yellow; a dash when the rider has no place. */
+const Place = ({ value }: { value: number | string | null }) => (
+    <Cell className="position-cell"><b className={['1', '2', '3'].includes(String(value)) ? 'p27-top3' : undefined}>{value || '–'}</b></Cell>
+);
+
+/** The file writes "0.00" or "-" for riders without a time. */
+const Time = ({ value }: { value: string }) => <Cell className="time-cell">{value === '0.00' || value === '-' ? '–' : value}</Cell>;
+
+const Status = ({ value }: { value: string }) => <Cell className={`status-cell status-${value.toLowerCase()}`}>{value}</Cell>;
 
 export function TeamStandingsTable({ rows }: { rows: TeamStanding[] }) {
     return (
-        <table className="results-table">
-            <thead>
-                <tr>
-                    <th>Position</th>
-                    <th>Team</th>
-                    <th>Circuit</th>
-                    <th>Average</th>
-                    <th>Leg Times</th>
+        <Table label="Team standings" heads={['Place', 'Team', 'Circuit', 'Average', 'Leg times']}>
+            {rows.map((team) => (
+                <tr key={team.id} role="row">
+                    <Place value={team.position} />
+                    <Cell className="name-cell">{team.teamName}</Cell>
+                    <Cell className="circuit-cell">{team.circuit}</Cell>
+                    <Time value={team.average} />
+                    <Cell className="legtimes-cell">{team.legTimes.map((leg, i) => <span key={i}>L{i + 1} {leg}</span>)}</Cell>
                 </tr>
-            </thead>
-            <tbody>
-                {rows.map((team, index) => (
-                    <tr key={team.id} className={index % 2 === 0 ? 'row-even' : 'row-odd'}>
-                        <td className="position-cell">
-                            <span className="position-badge">{team.position}</span>
-                        </td>
-                        <td className="name-cell">{team.teamName}</td>
-                        <td className="circuit-cell">{team.circuit}</td>
-                        <td className="time-cell">{team.average}</td>
-                        <td
-                            className="legtimes-cell"
-                            style={{
-                                whiteSpace: 'normal',
-                                overflow: 'visible',
-                                textOverflow: 'clip',
-                                display: 'flex',
-                                flexWrap: 'wrap',
-                                gap: '6px',
-                                minWidth: '220px',
-                            }}
-                        >
-                            {team.legTimes.map((leg, legIndex) => (
-                                <span
-                                    key={legIndex}
-                                    className="leg-time-badge"
-                                    style={{
-                                        whiteSpace: 'nowrap',
-                                        padding: '2px 6px',
-                                        borderRadius: '4px',
-                                        background: 'rgba(0,0,0,0.06)',
-                                        fontSize: '0.85em',
-                                    }}
-                                    title={`Leg ${legIndex + 1}`}
-                                >
-                                    L{legIndex + 1}: {leg}
-                                </span>
-                            ))}
-                        </td>
-                    </tr>
-                ))}
-            </tbody>
-        </table>
+            ))}
+        </Table>
     );
 }
 
 export function TeamRosterTable({ rows }: { rows: TeamRosterRider[] }) {
     return (
-        <table className="results-table">
-            <thead>
-                <tr>
-                    <th>Position</th>
-                    <th>Rider Code</th>
-                    <th>Name</th>
-                    <th>Team</th>
-                    <th>Circuit</th>
-                    <th>Time</th>
-                    <th>Status</th>
+        <Table label="Team riders" heads={['Place', 'Rider code', 'Name', 'Team', 'Circuit', 'Time', 'Status']}>
+            {rows.map((rider) => (
+                <tr key={rider.id} role="row">
+                    <Place value={rider.position} />
+                    <Cell className="code-cell">{rider.riderCode}</Cell>
+                    <Cell className="name-cell">{rider.name}</Cell>
+                    <Cell className="team-cell">{rider.teamName}</Cell>
+                    <Cell className="circuit-cell">{rider.circuit}</Cell>
+                    <Time value={rider.time} />
+                    <Status value={rider.status} />
                 </tr>
-            </thead>
-            <tbody>
-                {rows.map((rider, index) => (
-                    <tr key={rider.id} className={index % 2 === 0 ? 'row-even' : 'row-odd'}>
-                        <td className="position-cell">
-                            <span className="position-badge">{rider.position}</span>
-                        </td>
-                        <td className="bib-cell">{rider.riderCode}</td>
-                        <td className="name-cell" title={rider.name}>{rider.name}</td>
-                        <td className="name-cell">{rider.teamName}</td>
-                        <td className="circuit-cell">{rider.circuit}</td>
-                        <td className="time-cell">{rider.time}</td>
-                        <td className="status-cell">
-                            <span className={`status-badge status-${rider.status.toLowerCase()}`}>
-                                {rider.status}
-                            </span>
-                        </td>
-                    </tr>
-                ))}
-            </tbody>
-        </table>
+            ))}
+        </Table>
     );
 }
 
 export function IndividualTable({ rows }: { rows: RiderResult[] }) {
     return (
-        <table className="results-table">
-            <colgroup>
-                <col className="col-position" />
-                <col className="col-bib" />
-                <col className="col-name" />
-                <col className="col-circuit" />
-                <col className="col-category" />
-                <col className="col-time" />
-                <col className="col-status" />
-            </colgroup>
-            <thead>
-                <tr>
-                    <th>Position</th>
-                    <th>Bib Number</th>
-                    <th>Name</th>
-                    <th>Circuit</th>
-                    <th>Category</th>
-                    <th>Time</th>
-                    <th>Status</th>
+        <Table label="Rider results" heads={['Place', 'Bib', 'Name', 'Circuit', 'Category', 'Time', 'Status']}>
+            {rows.map((result) => (
+                <tr key={result.id} role="row">
+                    <Place value={result.position} />
+                    <Cell className="bib-cell">{result.bibNumber}</Cell>
+                    <Cell className="name-cell">{result.name}</Cell>
+                    {/* The category starts with the circuit's name, so phones leave this one out. */}
+                    <Cell className="circuit-cell p27-wideonly">{result.circuit}</Cell>
+                    <Cell className="category-cell">{result.category}</Cell>
+                    <Time value={result.time} />
+                    <Status value={result.status} />
                 </tr>
-            </thead>
-            <tbody>
-                {rows.map((result, index) => (
-                    <tr key={result.id} className={index % 2 === 0 ? 'row-even' : 'row-odd'}>
-                        <td className="position-cell">
-                            <span className="position-badge">{result.position}</span>
-                        </td>
-                        <td className="bib-cell">{result.bibNumber}</td>
-                        <td className="name-cell" title={result.name}>{result.name}</td>
-                        <td className="circuit-cell">{result.circuit}</td>
-                        <td className="category-cell">{result.category}</td>
-                        <td className="time-cell">{result.time}</td>
-                        <td className="status-cell">
-                            <span className={`status-badge status-${result.status.toLowerCase()}`}>
-                                {result.status}
-                            </span>
-                        </td>
-                    </tr>
-                ))}
-            </tbody>
-        </table>
+            ))}
+        </Table>
     );
 }

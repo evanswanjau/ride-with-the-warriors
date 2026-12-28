@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
 import { LuChevronRight } from 'react-icons/lu';
+import { TagLink } from '../../kit';
 import { usePortalData } from '../PortalData';
 import { YearSwitch } from '../EntryCard';
-import { Callout, ScreenHeader } from '../ui';
+import { Empty, LoadState, ScreenHeader } from '../ui';
 import { circuitName, fmtDob, fullName, initials } from '../format';
 import type { Entry, Rider } from '../types';
 
@@ -15,33 +16,31 @@ export function ridersOf(entries: Entry[]): RiderWithEntry[] {
 }
 
 const RidersScreen = () => {
-    const { history, year, setYear, loading, error } = usePortalData();
+    const { history, year, setYear } = usePortalData();
     const riders = history ? ridersOf(history.registrations) : [];
 
     return (
         <>
-            <ScreenHeader title="My riders" />
+            <ScreenHeader title="My riders">
+                <p>Everyone on your {history?.year ?? ''} entries. Keep their details right: they're checked against ID at check-in.</p>
+            </ScreenHeader>
             <div className="rp-page">
-                <p className="rp-muted rp-small">
-                    Everyone on your {history?.year ?? ''} entries. Keep their details right: they're checked against ID at check-in.
-                </p>
                 {history && <YearSwitch years={history.years} year={year} onChange={setYear} />}
-                {error && <Callout kind="error">{error}</Callout>}
-                {!history && loading && <p className="rp-muted">Loading…</p>}
+                <LoadState />
                 {history && riders.length === 0 && (
-                    <div className="rp-empty">
+                    <Empty>
                         <p>No riders for {history.year} yet. Riders appear here when you register them.</p>
-                        <Link to="/register" className="rp-btn rp-btn--primary">Register for a ride</Link>
-                    </div>
+                        <TagLink to="/register">Register for a ride</TagLink>
+                    </Empty>
                 )}
-                <ul className="rp-grid rp-grid--tight">
+                <ul className="rp-grid">
                     {riders.map(({ rider, entry }) => (
                         <li key={rider.id}>
                             <Link to={`/account/riders/${encodeURIComponent(rider.id)}?year=${entry.eventYear}`} className="rp-rider">
-                                <span className="rp-av rp-av--lg" aria-hidden>{initials(rider)}</span>
-                                <span className="rp-rider-main">
-                                    <span className="rp-rider-name">{fullName(rider)}</span>
-                                    <span className="rp-rider-sub">
+                                <span className="rp-av" aria-hidden>{initials(rider)}</span>
+                                <span className="rp-row-main">
+                                    <span className="rp-title">{fullName(rider)}</span>
+                                    <span className="rp-sub">
                                         {circuitName(entry.circuitId)}{rider.category ? ` · ${rider.category}` : ''} · Born {fmtDob(rider.dob)}
                                     </span>
                                 </span>

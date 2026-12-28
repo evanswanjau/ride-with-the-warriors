@@ -5,15 +5,36 @@
  * team's entry); anyone else is told it has been accepted.
  */
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import Layout from '../components/layout/Layout';
-import RegistrationStepLayout from '../components/registration/ui/RegistrationStepLayout';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, type Account } from '../context/AuthContext';
+import { TagLink } from '../kit';
 import { invitesApi, meApi, type InviteInfo, type RiderFields } from '../publicApi';
 import { rideDayLabel } from '../utils/eventDates';
-import { EMPTY_RIDER } from './fields';
+import { EMPTY_RIDER, formOf } from './fields';
+import { Top27 } from './Frame27';
 import { RiderFormPanel } from './riders/RiderForm';
+import { useSavedRiders } from './riders/useSavedRiders';
 import { Card, ErrorNote } from './ui';
+
+/** The member's details, filled in from their own saved rider when they rode before. */
+function JoinForm({ account, invite, busy, error, onSave }: {
+    account: Account; invite: InviteInfo; busy: boolean; error: string; onSave: (fields: RiderFields) => Promise<unknown>;
+}) {
+    const saved = useSavedRiders();
+    if (!saved) return <p role="status">Loading your details…</p>;
+    // An invite in another name (a shared account) is for someone else.
+    const own = saved.find(p => p.isOwnAccount && (!invite.firstName || invite.firstName.trim().toLowerCase() === p.firstName.toLowerCase()));
+    const known = own ? formOf(own) : { ...EMPTY_RIDER, firstName: invite.firstName ?? account.firstName, lastName: invite.lastName ?? account.lastName };
+    const initial = { ...known, email: known.email || (account.email ?? ''), phoneNumber: known.phoneNumber || (account.phone ?? '') };
+    return (
+        <Card label="Your details">
+            <p className="r27-title">Your details</p>
+            {own && <p className="r27-text">We filled these in from your account. Check them, then join.</p>}
+            <RiderFormPanel initial={initial} military={false} main saveLabel="Join the team" busy={busy} error={error} onSave={onSave} />
+        </Card>
+    );
+}
 
 const JoinPage = () => {
     const { token = '' } = useParams();
@@ -57,13 +78,6 @@ const JoinPage = () => {
 
     const team = invite?.teamName ?? 'the team';
     const day = rideDayLabel(invite?.rideDate ?? null, false);
-    const initial = {
-        ...EMPTY_RIDER,
-        firstName: invite?.firstName ?? account?.firstName ?? '',
-        lastName: invite?.lastName ?? account?.lastName ?? '',
-        email: account?.email ?? '',
-        phoneNumber: account?.phone ?? '',
-    };
 
     let body;
     if (!invite) body = <ErrorNote message={error} />;
@@ -71,46 +85,43 @@ const JoinPage = () => {
     else if (invite.status === 'joined' && !joined && !member) {
         body = (
             <Card label="Invite accepted">
-                <p className="rg-text">This invite has already been accepted.</p>
+                <p className="r27-text">This invite has already been accepted.</p>
                 {account
-                    ? <Link to="/account" className="rd4-cta-btn" style={{ alignSelf: 'flex-start' }}>My account</Link>
-                    : <Link to={`/login?next=${encodeURIComponent(`/join/${token}`)}`} className="rd4-cta-btn" style={{ alignSelf: 'flex-start' }}>Log in</Link>}
+                    ? <div><TagLink to="/account">My account</TagLink></div>
+                    : <div><TagLink to={`/login?next=${encodeURIComponent(`/join/${token}`)}`}>Log in</TagLink></div>}
             </Card>
         );
     } else if (joined || invite.status === 'joined') {
         body = (
             <Card label="Joined">
-                <p className="rg-card-title">You're on {team}!</p>
-                <p className="rg-text">{invite.captainFirstName ?? 'Your captain'} pays for the team. Once paid, your bib number shows in your account.</p>
-                <Link to="/account" className="rd4-cta-btn" style={{ alignSelf: 'flex-start' }}>My account</Link>
+                <p className="r27-title">You're on {team}!</p>
+                <p className="r27-text">{invite.captainFirstName ?? 'Your captain'} pays for the team. Once paid, your bib number shows in your account.</p>
+                <div><TagLink to="/account">My account</TagLink></div>
             </Card>
         );
     } else if (invite.status === 'closed') {
-        body = <Card label="Invite closed"><p className="rg-text">This invite has already been used or withdrawn. Ask your captain to send it again.</p></Card>;
+        body = <Card label="Invite closed"><p className="r27-text">This invite has already been used or withdrawn. Ask your captain to send it again.</p></Card>;
     } else if (!account) {
         body = (
             <Card label="Log in">
-                <p className="rg-text">Log in with your phone number or email to fill in your details. It takes a minute.</p>
-                <Link to={`/login?next=${encodeURIComponent(`/join/${token}`)}`} className="rd4-cta-btn" style={{ alignSelf: 'flex-start' }}>Log in to join</Link>
+                <p className="r27-text">Log in with your phone number or email to fill in your details. It takes a minute.</p>
+                <div><TagLink to={`/login?next=${encodeURIComponent(`/join/${token}`)}`}>Log in to join</TagLink></div>
             </Card>
         );
     } else {
-        body = (
-            <Card label="Your details">
-                <p className="rg-card-title">Your details</p>
-                <RiderFormPanel key={account.id} initial={initial} military={false} saveLabel="Join the team" busy={busy} error={error} onSave={accept} />
-            </Card>
-        );
+        body = <JoinForm key={account.id} account={account} invite={invite} busy={busy} error={error} onSave={accept} />;
     }
 
     return (
-        <Layout maxWidth="max-w-5xl">
-            <RegistrationStepLayout
-                title={`Join ${team}`}
-                subtitle={invite ? `${invite.captainFirstName ?? 'Your captain'} invited you to ride ${invite.circuitTitle ?? invite.circuitId} at ${invite.eventName}${day ? ` on ${day}` : ''}.` : undefined}
-            >
-                {authLoading ? null : body}
-            </RegistrationStepLayout>
+        <Layout isFullWidth>
+            <div className="k-root r27">
+                <Top27
+                    eyebrow="Team invite"
+                    title={`Join ${team}`}
+                    lead={invite ? `${invite.captainFirstName ?? 'Your captain'} invited you to ride ${invite.circuitTitle ?? invite.circuitId} at ${invite.eventName}${day ? ` on ${day}` : ''}.` : undefined}
+                />
+                <div className="r27-body"><div className="r27-in">{authLoading ? null : body}</div></div>
+            </div>
         </Layout>
     );
 };

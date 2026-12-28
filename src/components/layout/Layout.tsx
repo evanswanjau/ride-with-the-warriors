@@ -1,7 +1,5 @@
 import { useCallback, useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import Navbar from './Navbar';
-import Footer from './Footer';
 import SiteHeader27 from './SiteHeader27';
 import SiteFooter27 from './SiteFooter27';
 // Shared by pages still in the 2026 look.
@@ -52,11 +50,9 @@ interface LayoutProps {
     registrationType?: string;
     isFullWidth?: boolean;
     maxWidth?: string;
-    /** The 2027 menu and footer. Pages still in the 2026 look leave it off. */
-    look27?: boolean;
 }
 
-const Layout = ({ children, registrationType, isFullWidth = false, maxWidth = 'max-w-6xl', look27 = false }: LayoutProps) => {
+const Layout = ({ children, registrationType, isFullWidth = false, maxWidth = 'max-w-6xl' }: LayoutProps) => {
     const theme = useTheme();
     const location = useLocation();
     const feedbackPrompt = useFeedbackPrompt(location.pathname);
@@ -98,13 +94,13 @@ const Layout = ({ children, registrationType, isFullWidth = false, maxWidth = 'm
                     --border-2: rgba(0,0,0,0.16);
                 }
             `}</style>
-            {look27 ? <SiteHeader27 /> : <Navbar />}
+            <SiteHeader27 />
             <main className={`flex flex-1 flex-col ${isFullWidth ? '' : 'pt-[80px] md:pt-[90px] lg:pt-[104px]'}`}>
                 <div className={`w-full ${isFullWidth ? '' : `${maxWidth} mx-auto px-4 pb-12`}`}>
                     {children}
                 </div>
             </main>
-            {look27 ? <SiteFooter27 /> : <Footer />}
+            <SiteFooter27 />
             {feedbackPrompt.year !== null && (
                 <FeedbackPromptModal year={feedbackPrompt.year} onDismiss={feedbackPrompt.dismiss} />
             )}

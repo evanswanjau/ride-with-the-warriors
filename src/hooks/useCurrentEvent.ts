@@ -4,7 +4,8 @@
  * or closed registration meanwhile).
  *
  * While it loads, or when the server cannot be reached, both states are 'closed': the
- * site never offers a form the server may refuse.
+ * site never offers a form the server may refuse. Pages check `status` first, so a failed
+ * load shows "Could not load", not "closed" (EventGate).
  */
 import { useEffect, useSyncExternalStore } from 'react';
 import { publicApi, type LifecycleState, type PublicEvent } from '../publicApi';
@@ -51,7 +52,7 @@ let focusListeners = 0;
 const onFocus = () => { void refreshCurrentEvent(); };
 
 export function useCurrentEvent(): CurrentEvent {
-    const current = useSyncExternalStore(subscribe, getCurrentEvent);
+    const current = useSyncExternalStore(subscribe, getCurrentEvent, getCurrentEvent);
 
     useEffect(() => {
         if (snapshot.status === 'loading') void refreshCurrentEvent();

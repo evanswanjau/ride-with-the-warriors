@@ -46,13 +46,13 @@ export async function sendPrompt(send: () => Promise<unknown>, checkFirst?: () =
         const code = e instanceof PublicApiError ? e.code : '';
         const message = e instanceof Error ? e.message : 'The prompt could not be sent. Try again.';
         if (code === 'ALREADY_PAID') return { kind: 'paid' };
-        if (code === 'PAYMENT_IN_PROGRESS') return { kind: 'busy', wait: PROMPT_WAIT_S };
+        if (code === 'PAYMENT_IN_PROGRESS') return { kind: 'busy', wait: retryAfterOf(e) };
         if (code === 'PLACES_HELD') return { kind: 'held', wait: retryAfterOf(e), message };
         return { kind: 'refused', code, message };
     }
 }
 
-/** Seconds to wait after a PLACES_HELD refusal: the server's retryAfterSeconds, or a minute. */
+/** Seconds to wait after a PAYMENT_IN_PROGRESS or PLACES_HELD refusal: the server's retryAfterSeconds, or a minute. */
 export function retryAfterOf(e: unknown): number {
     const after = e instanceof PublicApiError ? Number(e.details?.retryAfterSeconds) : NaN;
     return Number.isFinite(after) && after > 0 ? Math.ceil(after) : PROMPT_WAIT_S;

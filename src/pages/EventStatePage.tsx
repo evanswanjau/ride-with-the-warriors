@@ -18,7 +18,7 @@ const EventStatePage = ({ what, state, event }: { what: GatedFlow; state: Exclud
     const copy = stateCopy(what, state, event);
     const { label, day } = bigDate(what, state, event);
     return (
-        <Layout isFullWidth look27>
+        <Layout isFullWidth>
             <div data-testid={`${what}-${state}`}>
                 <PageHero
                     photo={PAGES27.valley}

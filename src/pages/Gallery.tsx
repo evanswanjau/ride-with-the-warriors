@@ -1,6 +1,11 @@
+/** Ride photos: a cover for every album, year by year; one album at a time, with a full-screen viewer. */
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import '../styles/gallery.css';
+import { Link, useSearchParams } from 'react-router-dom';
+import { PAST27 } from '../data/highlights';
+import { Em, Headline, Section, TagButton, TextLink } from '../kit';
+import { Register } from './home27/Sections';
+import PageHero from './page27/PageHero';
+import './page27/gallery27.css';
 import { publicApi, type HostedPhoto } from '../publicApi';
 // Snapshot of the Cloudinary-hosted albums, so the gallery works even when the
 // API has no gallery endpoint. The API list (when available) replaces it.
@@ -8,7 +13,7 @@ import hostedManifest from '../assets/gallery-hosted.json';
 
 /* ─── Data ────────────────────────────────────────────────────────────────── */
 interface GalleryImage {
-    url: string; thumb: string; thumbSrcSet: string; title: string;
+    publicId: string; url: string; thumb: string; thumbSrcSet: string; title: string;
     year: number; album: string; albumSlug: string;
 }
 
@@ -19,28 +24,53 @@ const cloudinaryUrl = (cloud: string, publicId: string, width: number) =>
 const squareUrl = (cloud: string, publicId: string, width: number) =>
     `https://res.cloudinary.com/${cloud}/image/upload/f_auto,q_auto,c_fill,g_auto,ar_1:1,w_${width}/${publicId}`;
 
-/** Thumbnail widths; the browser picks one from THUMB_SIZES (1, 2 or 3 columns). */
+/** Thumbnail widths; the browser picks one from THUMB_SIZES (3, 4 or 6 columns). */
 const THUMB_WIDTHS = [240, 400, 600];
-const THUMB_SIZES = '(min-width: 1280px) 16vw, (min-width: 640px) 25vw, 33vw';
-/** Photos per album in the "All" view, and per "load more" step inside one album. */
-const PREVIEW_COUNT = 12;
-const PAGE_SIZE = 120;
+const THUMB_SIZES = '(min-width: 1024px) 190px, (min-width: 640px) 25vw, 33vw';
+/** Album covers: 2 (phone) or 3 (desktop) per row. */
+const coverUrl = ({ thumb, publicId }: GalleryImage, width: number) => thumb
+    .replace('ar_1:1,w_400', `ar_4:3,w_${width}`)
+    // This set carries a white frame and the photographer's logo: trim them off the cover.
+    .replace('/upload/', publicId.includes('/rwtw-2026-') ? '/upload/c_crop,x_0.15,y_0.02,w_0.84,h_0.96/' : '/upload/');
+const COVER_WIDTHS = [400, 800];
+const COVER_SIZES = '(min-width: 1024px) 400px, 50vw';
+/** Photos shown at first, and per "load more". */
+const PAGE_SIZE = 60;
 
 const albumSlug = (album: string) => album.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-/** Albums in the order the day unfolded; anything new goes after, alphabetically. */
-const ALBUM_ORDER = ['pre-race-registration', 'setup-vendors', 'race-day', 'circuit-races', 'podium-medals', 'prize-giving'];
-const albumRank = (slug: string) => { const i = ALBUM_ORDER.indexOf(slug); return i === -1 ? ALBUM_ORDER.length : i; };
+/**
+ * How the albums show, by the slug of their stored name, in the order the day unfolded.
+ * An album not listed keeps its stored name and first photo, and goes after these.
+ */
+const ALBUMS: { slug: string; name: string; cover: string; year?: number }[] = [
+    // Stored under 2025, but it launched the 2026 ride: the date is on the banner in the photos.
+    { slug: 'registration-drive-launch', name: 'Registration launch', cover: 'whatsapp-image-2026-05-18-at-14-40-57-2', year: 2026 },
+    { slug: 'pre-race-registration', name: 'Before the start', cover: 'dsc-9040' },
+    { slug: 'setup-vendors', name: 'The venue', cover: '2f0a4242' },
+    { slug: 'circuit-races', name: 'Start line and road', cover: 'dsc-9477' },
+    { slug: 'podium-medals', name: 'Finish line and medals', cover: 'dsc-9619' },
+    { slug: 'race-day', name: 'Festival and parachute jump', cover: 'rwtw-2026-040' },
+    { slug: 'prize-giving', name: 'Prize giving', cover: 'img-9175' },
+    { slug: 'ride-with-the-warriors-2025', name: 'Ride day', cover: 'whatsapp-image-2026-01-28-at-10-38-51' },
+];
+const albumRank = (slug: string) => { const i = ALBUMS.findIndex(a => a.slug === slug); return i === -1 ? ALBUMS.length : i; };
 
-const toGalleryImages = (cloud: string, photos: HostedPhoto[]): GalleryImage[] => photos.map(p => ({
-    url: cloudinaryUrl(cloud, p.publicId, 1600),
-    thumb: squareUrl(cloud, p.publicId, 400),
-    thumbSrcSet: THUMB_WIDTHS.map(w => `${squareUrl(cloud, p.publicId, w)} ${w}w`).join(', '),
-    title: p.caption || p.album,
-    year: p.eventYear,
-    album: p.album,
-    albumSlug: albumSlug(p.album),
-}));
+const toGalleryImages = (cloud: string, photos: HostedPhoto[]): GalleryImage[] => photos.map(p => {
+    const slug = albumSlug(p.album);
+    const shown = ALBUMS.find(a => a.slug === slug);
+    const album = shown?.name ?? p.album;
+    return {
+        publicId: p.publicId,
+        url: cloudinaryUrl(cloud, p.publicId, 1600),
+        thumb: squareUrl(cloud, p.publicId, 400),
+        thumbSrcSet: THUMB_WIDTHS.map(w => `${squareUrl(cloud, p.publicId, w)} ${w}w`).join(', '),
+        title: p.caption || album,
+        year: shown?.year ?? p.eventYear,
+        album,
+        albumSlug: slug,
+    };
+});
 
 /* ─── Lightbox ────────────────────────────────────────────────────────────── */
 interface LightboxProps {
@@ -74,7 +104,7 @@ const Lightbox = ({ images, index, onClose, onPrev, onNext }: LightboxProps) => 
 
     return (
         <div
-            className="lightbox-overlay"
+            className="k-root lightbox-overlay"
             role="dialog"
             aria-modal="true"
             aria-label="Photo viewer"
@@ -94,11 +124,11 @@ const Lightbox = ({ images, index, onClose, onPrev, onNext }: LightboxProps) => 
             <div className="lightbox-inner" onClick={(e) => e.stopPropagation()}>
                 <img src={img.url} alt={img.title} className="lightbox-img" data-testid="lightbox-img" />
                 <div className="lightbox-caption">
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                        <span className="lightbox-title">{img.title}</span>
-                        <span className="lightbox-index" style={{ color: 'var(--color-primary-light)', fontSize: '0.6rem' }}>RWTW {img.year} · {img.album}</span>
+                    <div>
+                        <strong>{img.title}</strong>
+                        <span>RWTW {img.year}{img.title !== img.album && ` · ${img.album}`}</span>
                     </div>
-                    <span className="lightbox-index" data-testid="lightbox-counter">{index + 1} / {images.length}</span>
+                    <span data-testid="lightbox-counter">{index + 1} / {images.length}</span>
                 </div>
             </div>
             <button className="lightbox-arrow lightbox-next" aria-label="Next photo" onClick={(e) => { e.stopPropagation(); onNext(); }}>›</button>
@@ -109,9 +139,80 @@ const Lightbox = ({ images, index, onClose, onPrev, onNext }: LightboxProps) => 
 };
 
 /* ─── Gallery ─────────────────────────────────────────────────────────────── */
+interface Album { year: number; slug: string; name: string; cover: GalleryImage; images: GalleryImage[] }
+
+const photos = (n: number) => `${n.toLocaleString('en-US')} photo${n === 1 ? '' : 's'}`;
+const albumPath = (a: Album) => `/gallery?year=${a.year}&album=${a.slug}`;
+
+/** Every album, newest year first, in the order the day unfolded. */
+function groupAlbums(images: GalleryImage[]): Album[] {
+    const byKey = new Map<string, Album>();
+    for (const img of images) {
+        const key = `${img.year}/${img.albumSlug}`;
+        const a = byKey.get(key);
+        if (a) a.images.push(img);
+        else byKey.set(key, { year: img.year, slug: img.albumSlug, name: img.album, cover: img, images: [img] });
+    }
+    for (const a of byKey.values()) {
+        const cover = ALBUMS.find(x => x.slug === a.slug)?.cover;
+        a.cover = a.images.find(i => i.publicId.endsWith(`/${cover}`)) ?? a.cover;
+    }
+    return [...byKey.values()].sort((a, b) => b.year - a.year || albumRank(a.slug) - albumRank(b.slug) || a.name.localeCompare(b.name));
+}
+
+const AlbumCard = ({ album }: { album: Album }) => (
+    <Link to={albumPath(album)} className="gallery-album" data-testid={`album-${album.slug}`}>
+        <img
+            src={coverUrl(album.cover, 400)} srcSet={COVER_WIDTHS.map(w => `${coverUrl(album.cover, w)} ${w}w`).join(', ')} sizes={COVER_SIZES}
+            alt="" width={400} height={300} loading="lazy" decoding="async"
+        />
+        <strong>{album.name}</strong>
+        <span>{photos(album.images.length)}</span>
+    </Link>
+);
+
+/** One album: its photos, then the next album. */
+const AlbumView = ({ album, next }: { album: Album; next: Album | null }) => {
+    const [shown, setShown] = useState(PAGE_SIZE);
+    const [open, setOpen] = useState<number | null>(null);
+    const { images } = album;
+    const left = images.length - shown;
+
+    // An album opens on its photos, not on the page top again.
+    const top = useRef<HTMLElement>(null);
+    useEffect(() => { top.current?.scrollIntoView({ behavior: 'instant' }); }, []);
+
+    const step = (by: number) => setOpen(i => (i === null ? i : (i + by + images.length) % images.length));
+
+    return (
+        <>
+            <section ref={top} className="gallery-section" aria-label={`${album.name}, ${album.year}`} data-testid={`section-${album.slug}`}>
+                <div className="k-wrap">
+                    <TextLink to="/gallery">All albums</TextLink>
+                    <div className="gallery-section-head">
+                        <Headline size="section">{album.name}</Headline>
+                        <span>{album.year} · {photos(images.length)}</span>
+                    </div>
+                    <div className="gallery-grid" data-testid="gallery-grid">
+                        {images.slice(0, shown).map((img, i) => (
+                            <button key={img.url} type="button" className="gallery-item" onClick={() => setOpen(i)} aria-label={`Open ${img.title}`}>
+                                <img src={img.thumb} srcSet={img.thumbSrcSet} sizes={THUMB_SIZES} alt={img.title} loading="lazy" decoding="async" data-testid="gallery-thumb" />
+                            </button>
+                        ))}
+                    </div>
+                    <div className="gallery-after">
+                        {left > 0 && <TagButton data-testid="load-more" onClick={() => setShown(n => n + PAGE_SIZE)}>Load more ({left.toLocaleString('en-US')} left)</TagButton>}
+                        {next && <TextLink to={albumPath(next)}>Next album: {next.name}</TextLink>}
+                    </div>
+                </div>
+            </section>
+            <Lightbox images={images} index={open} onClose={() => setOpen(null)} onPrev={() => step(-1)} onNext={() => step(1)} />
+        </>
+    );
+};
+
 const Gallery = () => {
-    const [params, setParams] = useSearchParams();
-    const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+    const [params] = useSearchParams();
     const [hostedImages, setHostedImages] = useState<GalleryImage[]>(
         () => toGalleryImages(hostedManifest.cloudName, hostedManifest.photos),
     );
@@ -129,174 +230,42 @@ const Gallery = () => {
         return () => { cancelled = true; };
     }, []);
 
-    // Years newest first; the URL (?year=&album=) picks the view, so pages can deep-link.
-    const years = useMemo(() => Array.from(new Set(hostedImages.map(i => i.year))).sort((a, b) => b - a), [hostedImages]);
-    const requestedYear = Number(params.get('year'));
-    const year = years.includes(requestedYear) ? requestedYear : (years[0] ?? 0);
-
-    const yearImages = useMemo(() => hostedImages.filter(i => i.year === year), [hostedImages, year]);
-    const albums = useMemo(() => {
-        const bySlug = new Map<string, { slug: string; name: string; count: number; cover: GalleryImage }>();
-        for (const img of yearImages) {
-            const a = bySlug.get(img.albumSlug);
-            if (a) a.count++;
-            else bySlug.set(img.albumSlug, { slug: img.albumSlug, name: img.album, count: 1, cover: img }); // first = best shot
-        }
-        return Array.from(bySlug.values()).sort((a, b) => albumRank(a.slug) - albumRank(b.slug) || a.name.localeCompare(b.name));
-    }, [yearImages]);
-
-    const requestedAlbum = params.get('album') ?? '';
-    const album = albums.some(a => a.slug === requestedAlbum) ? requestedAlbum : '';
-    // "All" shows each album as its own section (a short preview + "See all"); one album shows a long, paged grid.
-    const [shown, setShown] = useState({ key: '', count: PAGE_SIZE });
-    const viewKey = `${year}|${album}`;
-    const pageCount = shown.key === viewKey ? shown.count : PAGE_SIZE;
-    const sections = useMemo(() => {
-        if (album) {
-            const a = albums.find(x => x.slug === album)!;
-            return [{ ...a, images: yearImages.filter(i => i.albumSlug === album).slice(0, pageCount), total: a.count }];
-        }
-        return albums.map(a => ({ ...a, images: yearImages.filter(i => i.albumSlug === a.slug).slice(0, PREVIEW_COUNT), total: a.count }));
-    }, [albums, album, yearImages, pageCount]);
-    const filteredImages = useMemo(() => sections.flatMap(s => s.images), [sections]);
-    const albumTotal = album ? (albums.find(a => a.slug === album)?.count ?? 0) : 0;
-
-    const select = (nextYear: number, nextAlbum: string) => {
-        const p = new URLSearchParams();
-        p.set('year', String(nextYear));
-        if (nextAlbum) p.set('album', nextAlbum);
-        setParams(p, { replace: true });
-        setLightboxIndex(null);
-    };
-
-    const count = filteredImages.length;
-    const closeLightbox = () => setLightboxIndex(null);
-    const prevImage = () => setLightboxIndex(i => (i !== null && count ? (i - 1 + count) % count : 0));
-    const nextImage = () => setLightboxIndex(i => (i !== null && count ? (i + 1) % count : 0));
+    const albums = useMemo(() => groupAlbums(hostedImages), [hostedImages]);
+    const years = [...new Set(albums.map(a => a.year))];
+    // ?year=&album= opens one album, so it can be shared and the Back button works.
+    const slug = params.get('album');
+    const inYear = albums.findIndex(a => a.slug === slug && a.year === Number(params.get('year')));
+    const at = inYear >= 0 ? inYear : albums.findIndex(a => a.slug === slug);
+    const album = albums[at];
 
     return (
         <>
-            <div className="page gallery-page">
-                {/* ── Header ─────────────────────────────────────────────── */}
-                <div className="gallery-header">
-                    <div className="page-label-row">
-                        <div className="page-label-line" />
-                        <span className="page-eyebrow">Visual Archive</span>
-                    </div>
-                    <h1 className="page-display page-title">
-                        Event<span className="page-accent">Gallery.</span>
-                    </h1>
-                    <p className="page-subtitle">
-                        Relive the most intense moments from previous Ride With The Warriors events —
-                        from epic climbs to muddy sprints.
-                    </p>
-
-                    {/* ── Year tabs ───────────────────────────────────────── */}
-                    {years.length > 1 && (
-                        <div className="gallery-categories gallery-years" role="tablist" aria-label="Event year">
-                            {years.map(y => (
-                                <button
-                                    key={y}
-                                    role="tab"
-                                    aria-selected={y === year}
-                                    data-testid={`year-${y}`}
-                                    className={`category-tab ${y === year ? 'active' : ''}`}
-                                    onClick={() => select(y, '')}
-                                >
-                                    {y}
-                                </button>
-                            ))}
-                        </div>
-                    )}
-
-                    {/* ── Album chips ─────────────────────────────────────── */}
-                    {albums.length > 1 && (
-                        <div className="gallery-categories gallery-albums" aria-label="Albums">
-                            <button
-                                className={`category-tab ${album === '' ? 'active' : ''}`}
-                                aria-pressed={album === ''}
-                                data-testid="album-all"
-                                onClick={() => select(year, '')}
-                            >
-                                All<span className="category-tab-count">({yearImages.length})</span>
-                            </button>
-                            {albums.map(a => (
-                                <button
-                                    key={a.slug}
-                                    className={`category-tab album-chip ${album === a.slug ? 'active' : ''}`}
-                                    aria-pressed={album === a.slug}
-                                    data-testid={`album-${a.slug}`}
-                                    onClick={() => select(year, a.slug)}
-                                >
-                                    <img className="album-chip-cover" src={a.cover.thumb.replace('w_400', 'w_96')} alt="" loading="lazy" decoding="async" />
-                                    {a.name}
-                                    <span className="category-tab-count">({a.count})</span>
-                                </button>
-                            ))}
-                        </div>
-                    )}
-                </div>
-
-                {/* ── Grid ───────────────────────────────────────────────── */}
-                {filteredImages.length > 0 ? (
-                    <div data-testid="gallery-grid">
-                        {sections.map(sec => {
-                            const offset = sections.slice(0, sections.indexOf(sec)).reduce((n, x) => n + x.images.length, 0);
-                            return (
-                                <section key={sec.slug} className="gallery-section" data-testid={`section-${sec.slug}`}>
-                                    {!album && (
-                                        <div className="gallery-section-head">
-                                            <h2 className="gallery-section-title">{sec.name}</h2>
-                                            <span className="gallery-section-count">({sec.total})</span>
-                                            {sec.total > sec.images.length && (
-                                                <button className="gallery-see-all" data-testid={`see-all-${sec.slug}`} onClick={() => select(year, sec.slug)}>
-                                                    See all
-                                                </button>
-                                            )}
-                                        </div>
-                                    )}
-                                    <div className="gallery-grid">
-                                        {sec.images.map((img, idx) => (
-                                            <div
-                                                key={img.url}
-                                                className="gallery-item"
-                                                onClick={() => setLightboxIndex(offset + idx)}
-                                                role="button"
-                                                tabIndex={0}
-                                                onKeyDown={(e) => e.key === 'Enter' && setLightboxIndex(offset + idx)}
-                                                aria-label={`Open ${img.title}`}
-                                            >
-                                                <img src={img.thumb} srcSet={img.thumbSrcSet} sizes={THUMB_SIZES} alt={img.title} loading="lazy" decoding="async" data-testid="gallery-thumb" />
-                                            </div>
-                                        ))}
-                                    </div>
-                                </section>
-                            );
-                        })}
-                        {album && albumTotal > pageCount && (
-                            <div className="gallery-more-row">
-                                <button className="gallery-more" data-testid="load-more" onClick={() => setShown({ key: viewKey, count: pageCount + PAGE_SIZE })}>
-                                    Load more ({albumTotal - pageCount} left)
-                                </button>
-                            </div>
-                        )}
-                    </div>
-                ) : (
-                    <div className="gallery-empty">
-                        <div className="gallery-empty-label">No Images Yet</div>
-                        <p className="gallery-empty-sub">Gallery photos will appear here once uploaded.</p>
-                    </div>
-                )}
-            </div>
-
-            {/* ── Lightbox ───────────────────────────────────────────────── */}
-            <Lightbox
-                images={filteredImages}
-                index={lightboxIndex}
-                onClose={closeLightbox}
-                onPrev={prevImage}
-                onNext={nextImage}
+            <PageHero
+                photo={PAST27.gallery}
+                position="50% 30%"
+                eyebrow="Past rides"
+                title={<>Ride <Em>photos</Em></>}
+                lead="Pick an album, then tap a photo to see it full size."
+                tape={[years.length > 0 && `${years.at(-1)} to ${years[0]}`, hostedImages.length > 0 && photos(hostedImages.length)]}
             />
+            <div className="k-root h27-page">
+                {album ? <AlbumView key={`${album.year}/${album.slug}`} album={album} next={albums[at + 1] ?? null} /> : years.map((y, n) => {
+                    const ofYear = albums.filter(a => a.year === y);
+                    return (
+                        <section key={y} className={`gallery-section ${n % 2 ? 'k-dark' : ''}`} aria-label={`${y} ride`} data-testid={`year-${y}`}>
+                            <div className="k-wrap">
+                                <div className="gallery-section-head">
+                                    <Headline size="section">{y}</Headline>
+                                    <span>{ofYear.length} album{ofYear.length === 1 ? '' : 's'} · {photos(ofYear.reduce((sum, a) => sum + a.images.length, 0))}</span>
+                                </div>
+                                <div className="gallery-albums">{ofYear.map(a => <AlbumCard key={a.slug} album={a} />)}</div>
+                            </div>
+                        </section>
+                    );
+                })}
+                {albums.length === 0 && <Section label="Photos"><div className="k-wrap"><Headline size="card">No photos yet</Headline></div></Section>}
+                <Register />
+            </div>
         </>
     );
 };

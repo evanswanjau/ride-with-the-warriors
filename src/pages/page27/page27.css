@@ -74,9 +74,6 @@
 .p27-ways a.p27-tel { font-family: var(--font-display); font-weight: 900; font-size: 26px; letter-spacing: -.03em; white-space: nowrap; }
 .p27-form { display: grid; gap: 18px; }
 .p27-pair { display: grid; gap: 18px; }
-.p27-map { position: relative; display: flow-root; }
-.p27-map iframe { display: block; width: 100%; height: 380px; border: 0; }
-.p27-map .k-card { margin: 20px 20px 40px; }
 
 @media (max-width: 359px) { .p27-aside .k-tag { padding: 0 10px; gap: 10px; font-size: 13px; } }
 
@@ -97,7 +94,6 @@
 @media (min-width: 768px) and (max-width: 1023px) {
     .p27-hero__in, .p27-hero--aside .p27-hero__in { padding-inline: 60px; }
     .p27-half > .h27-stack { padding-inline: 60px; }
-    .p27-map .k-card { margin-inline: 60px; }
 }
 
 @media (min-width: 1024px) {
@@ -132,6 +128,4 @@
     .p27-faq + .p27-faq { margin-top: 88px; }
     .p27-contact { grid-template-columns: 400px minmax(0, 1fr); gap: 72px; align-items: start; }
     .p27-contact > .k-card { padding: 34px; }
-    .p27-map iframe { height: 460px; }
-    .p27-map .k-card { position: absolute; right: max(60px, calc(50% - 580px)); top: 50%; transform: translateY(-50%); margin: 0; width: 400px; }
 }

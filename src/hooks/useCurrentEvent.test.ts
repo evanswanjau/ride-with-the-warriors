@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.hoisted(() => { Object.assign(globalThis, { window: { location: { origin: 'http://test' } } }); });
 
+import { gateView } from '../components/common/gateView';
+import { loadFailedCopy, retryDelaySeconds } from '../pages/eventStateCopy';
 import { getCurrentEvent, refreshCurrentEvent, resetCurrentEventForTests } from './useCurrentEvent';
 
 const json = (status: number, body: unknown) =>
@@ -50,5 +52,36 @@ describe('current event', () => {
         fetchMock.mockResolvedValue(json(200, { event: EVENT }));
         await Promise.all([refreshCurrentEvent(), refreshCurrentEvent(), refreshCurrentEvent()]);
         expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('loads after a failed first try, when tried again', async () => {
+        fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValueOnce(json(200, { event: EVENT }));
+        await refreshCurrentEvent();
+        expect(getCurrentEvent().status).toBe('error');
+        await refreshCurrentEvent();
+        expect(getCurrentEvent()).toMatchObject({ status: 'ready', registration: 'open' });
+    });
+});
+
+describe('register and raffle gate', () => {
+    it('says "could not load", not "closed", when the server never answered', async () => {
+        fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+        await refreshCurrentEvent();
+        expect(gateView(getCurrentEvent(), 'registration')).toBe('error');
+        expect(gateView(getCurrentEvent(), 'raffle')).toBe('error');
+        expect(loadFailedCopy('registration').lines).toEqual(['Could not load. Try again.']);
+        expect(JSON.stringify(loadFailedCopy('raffle'))).not.toMatch(/closed/i);
+    });
+
+    it('shows the form when open and the state page otherwise', async () => {
+        fetchMock.mockResolvedValue(json(200, { event: EVENT }));
+        expect(gateView(getCurrentEvent(), 'registration')).toBe('loading');
+        await refreshCurrentEvent();
+        expect(gateView(getCurrentEvent(), 'registration')).toBe('open');
+        expect(gateView(getCurrentEvent(), 'raffle')).toBe('closed');
+    });
+
+    it('tries again by itself, soon at first, then every 30 seconds', () => {
+        expect([0, 1, 2, 3, 9].map(retryDelaySeconds)).toEqual([5, 10, 20, 30, 30]);
     });
 });

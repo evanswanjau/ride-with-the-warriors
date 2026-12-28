@@ -1,3 +1,4 @@
+import { TagButton } from '../kit';
 import { entriesApi, type Draft } from '../publicApi';
 import { Card, ErrorNote } from './ui';
 
@@ -11,17 +12,17 @@ export function WaitlistPanel({ draft, onChange, busy, error }: {
     const place = draft.waitlist;
     return (
         <Card label="Waitlist">
-            <p className="rg-card-title">{place ? 'You are on the waitlist' : 'The ride is full'}</p>
+            <p className="r27-title">{place ? 'You are on the waitlist' : 'The ride is full'}</p>
             {place ? (
-                <p className="rg-text">You are number <span className="rg-strong">{place.position}</span> in the queue for {place.riders} place{place.riders === 1 ? '' : 's'}. We will contact you if places come free. Nothing has been paid.</p>
+                <p className="r27-text">You are number <strong>{place.position}</strong> in the queue for {place.riders} place{place.riders === 1 ? '' : 's'}. We will contact you if places come free. Nothing has been paid.</p>
             ) : (
-                <p className="rg-text">All places for this ride are taken. Join the waitlist and we will contact you, in order, if places come free. No payment is taken now.</p>
+                <p className="r27-text">All places are taken. Join the waitlist and we will contact you, in order, if places come free. You pay nothing now.</p>
             )}
             <ErrorNote message={error ?? ''} />
-            <div className="rg-actions">
+            <div className="r27-actions">
                 {place
-                    ? <button type="button" className="rd4-back-btn" disabled={busy} onClick={() => onChange(entriesApi.leaveWaitlist)}>Leave the waitlist</button>
-                    : <button type="button" className="rd4-cta-btn" disabled={busy} onClick={() => onChange(entriesApi.joinWaitlist)}><span className="rd4-cta-shimmer" /><span>Join the waitlist</span></button>}
+                    ? <TagButton variant="outline" disabled={busy} onClick={() => onChange(entriesApi.leaveWaitlist)}>Leave the waitlist</TagButton>
+                    : <TagButton disabled={busy} onClick={() => onChange(entriesApi.joinWaitlist)}>Join the waitlist</TagButton>}
             </div>
         </Card>
     );

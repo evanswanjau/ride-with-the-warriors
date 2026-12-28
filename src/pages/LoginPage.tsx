@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import '../styles/account.css';
+import { PAGES27 } from '../data/highlights';
+import { Card, Em, ErrorNote, Headline, TagButton } from '../kit';
+import PageHero from './page27/PageHero';
+import './forms27.css';
 
 type Step = 'identify' | 'name' | 'code';
 const RESEND_SECONDS = 30;
@@ -89,117 +92,105 @@ const LoginPage = () => {
 
     const isEmail = identifier.includes('@');
 
+    const card = (
+        <Card edge className="f27-login">
+            {step === 'identify' && (
+                <>
+                    <Headline size="card">Log in or sign up</Headline>
+                    <p>We'll send you a one-time code. No password needed.</p>
+                    <form onSubmit={e => { e.preventDefault(); start(false); }}>
+                        <div className="k-field">
+                            <label htmlFor="identifier">Email or phone number</label>
+                            <input
+                                id="identifier"
+                                className="k-input"
+                                autoComplete="username"
+                                inputMode={isEmail ? 'email' : 'text'}
+                                placeholder="e.g. 0712 345 678"
+                                value={identifier}
+                                onChange={e => setIdentifier(e.target.value)}
+                                required
+                            />
+                            <small>Use the one you registered with, if you have ridden before.</small>
+                        </div>
+                        <ErrorNote message={error} />
+                        <TagButton type="submit" full waiting={busy}>{busy ? 'Checking…' : 'Continue'}</TagButton>
+                    </form>
+                </>
+            )}
+
+            {step === 'name' && (
+                <>
+                    <Headline size="card">Create your account</Headline>
+                    <p>We don't have an account for <strong>{identifier.trim()}</strong> yet. Tell us your name.</p>
+                    <form onSubmit={e => { e.preventDefault(); start(true); }}>
+                        <div className="f27-grid">
+                            <div className="k-field">
+                                <label htmlFor="firstName">First name</label>
+                                <input id="firstName" className="k-input" autoComplete="given-name" value={firstName} onChange={e => setFirstName(e.target.value)} required />
+                            </div>
+                            <div className="k-field">
+                                <label htmlFor="lastName">Last name</label>
+                                <input id="lastName" className="k-input" autoComplete="family-name" value={lastName} onChange={e => setLastName(e.target.value)} required />
+                            </div>
+                        </div>
+                        <ErrorNote message={error} />
+                        <TagButton type="submit" full waiting={busy}>{busy ? 'Sending code…' : 'Send code'}</TagButton>
+                        <button type="button" className="k-link f27-link" onClick={() => { setStep('identify'); setError(''); }}>
+                            Use a different email or phone
+                        </button>
+                    </form>
+                </>
+            )}
+
+            {step === 'code' && (
+                <>
+                    <Headline size="card">Enter your code</Headline>
+                    <p>
+                        We sent a 6-digit code to <strong>{sentTo}</strong>. It expires in 10 minutes.
+                        {isNew && ' Entering it creates your account.'}
+                    </p>
+                    {devCode && <p className="f27-id">Test mode: your code is <strong>{devCode}</strong></p>}
+                    <form onSubmit={verify}>
+                        <div className="k-field">
+                            <label htmlFor="code">6-digit code</label>
+                            <input
+                                id="code"
+                                className="k-input f27-code"
+                                inputMode="numeric"
+                                autoComplete="one-time-code"
+                                pattern="\d{6}"
+                                maxLength={6}
+                                value={code}
+                                onChange={e => setCode(e.target.value.replace(/\D/g, ''))}
+                                required
+                                autoFocus
+                            />
+                        </div>
+                        <ErrorNote message={error} />
+                        <TagButton type="submit" full waiting={busy} disabled={code.length !== 6}>{busy ? 'Checking…' : 'Log in'}</TagButton>
+                        <div className="f27-links">
+                            <button type="button" className="k-link f27-link" disabled={resendIn > 0 || busy} onClick={() => start(isNew)}>
+                                {resendIn > 0 ? `Resend code in ${resendIn}s` : 'Resend code'}
+                            </button>
+                            <button type="button" className="k-link f27-link" onClick={() => { setStep('identify'); setError(''); }}>
+                                Change email or phone
+                            </button>
+                        </div>
+                    </form>
+                </>
+            )}
+        </Card>
+    );
+
     return (
-        <div className="acct-page acct-page--center">
-            <div className="acct-wrap">
-                <div className="acct-eyebrow">Ride With The Warriors</div>
-
-                {step === 'identify' && (
-                    <>
-                        <h1 className="acct-title">Log in or sign up</h1>
-                        <p className="acct-lead">
-                            Enter the email address or phone number you used for Ride With The Warriors.
-                            We'll send you a one-time code. No password needed.
-                        </p>
-                        <form className="acct-form" onSubmit={e => { e.preventDefault(); start(false); }}>
-                            <div>
-                                <label className="acct-label" htmlFor="identifier">Email or phone number</label>
-                                <input
-                                    id="identifier"
-                                    className="acct-input"
-                                    autoComplete="username"
-                                    inputMode={isEmail ? 'email' : 'text'}
-                                    placeholder="e.g. james@example.com or 0712 345 678"
-                                    value={identifier}
-                                    onChange={e => setIdentifier(e.target.value)}
-                                    required
-                                />
-                            </div>
-                            {error && <p className="acct-error" role="alert">{error}</p>}
-                            <div className="acct-actions">
-                                <button type="submit" className="shimmer-btn shimmer-btn--primary" disabled={busy} style={{ border: 'none', cursor: 'pointer', opacity: busy ? 0.6 : 1 }}>
-                                    {busy ? 'Checking…' : 'Continue'}
-                                </button>
-                            </div>
-                        </form>
-                    </>
-                )}
-
-                {step === 'name' && (
-                    <>
-                        <h1 className="acct-title">Create your account</h1>
-                        <p className="acct-lead">
-                            We don't have an account for <strong>{identifier.trim()}</strong> yet. Tell us your name and we'll send a code to confirm it's you.
-                        </p>
-                        <form className="acct-form" onSubmit={e => { e.preventDefault(); start(true); }}>
-                            <div className="acct-row">
-                                <div>
-                                    <label className="acct-label" htmlFor="firstName">First name</label>
-                                    <input id="firstName" className="acct-input" autoComplete="given-name" value={firstName} onChange={e => setFirstName(e.target.value)} required />
-                                </div>
-                                <div>
-                                    <label className="acct-label" htmlFor="lastName">Last name</label>
-                                    <input id="lastName" className="acct-input" autoComplete="family-name" value={lastName} onChange={e => setLastName(e.target.value)} required />
-                                </div>
-                            </div>
-                            {error && <p className="acct-error" role="alert">{error}</p>}
-                            <div className="acct-actions">
-                                <button type="submit" className="shimmer-btn shimmer-btn--primary" disabled={busy} style={{ border: 'none', cursor: 'pointer', opacity: busy ? 0.6 : 1 }}>
-                                    {busy ? 'Sending code…' : 'Send code'}
-                                </button>
-                                <button type="button" className="acct-link" onClick={() => { setStep('identify'); setError(''); }}>
-                                    Use a different email or phone
-                                </button>
-                            </div>
-                        </form>
-                    </>
-                )}
-
-                {step === 'code' && (
-                    <>
-                        <h1 className="acct-title">Enter your code</h1>
-                        <p className="acct-lead">
-                            We sent a 6-digit code to <strong>{sentTo}</strong>. It expires in 10 minutes.
-                            {isNew && ' Entering it creates your account.'}
-                        </p>
-                        {devCode && (
-                            <p className="acct-muted" style={{ marginTop: '-1rem', marginBottom: '1.5rem' }}>
-                                Test mode: your code is <strong>{devCode}</strong>
-                            </p>
-                        )}
-                        <form className="acct-form" onSubmit={verify}>
-                            <div>
-                                <label className="acct-label" htmlFor="code">6-digit code</label>
-                                <input
-                                    id="code"
-                                    className="acct-input acct-input--code"
-                                    inputMode="numeric"
-                                    autoComplete="one-time-code"
-                                    pattern="\d{6}"
-                                    maxLength={6}
-                                    value={code}
-                                    onChange={e => setCode(e.target.value.replace(/\D/g, ''))}
-                                    required
-                                    autoFocus
-                                />
-                            </div>
-                            {error && <p className="acct-error" role="alert">{error}</p>}
-                            <div className="acct-actions">
-                                <button type="submit" className="shimmer-btn shimmer-btn--primary" disabled={busy || code.length !== 6} style={{ border: 'none', cursor: 'pointer', opacity: busy || code.length !== 6 ? 0.6 : 1 }}>
-                                    {busy ? 'Checking…' : 'Log in'}
-                                </button>
-                                <button type="button" className="acct-link" disabled={resendIn > 0 || busy} onClick={() => start(isNew)}>
-                                    {resendIn > 0 ? `Resend code in ${resendIn}s` : 'Resend code'}
-                                </button>
-                                <button type="button" className="acct-link" onClick={() => { setStep('identify'); setError(''); }}>
-                                    Change email or phone
-                                </button>
-                            </div>
-                        </form>
-                    </>
-                )}
-            </div>
-        </div>
+        <PageHero
+            photo={PAGES27.valley} position="55% 50%"
+            eyebrow="Ride With The Warriors"
+            title={<>Your rider <Em>account</Em></>}
+            lead="Your entries, riders and tickets in one place."
+            aside={card}
+        />
     );
 };
 

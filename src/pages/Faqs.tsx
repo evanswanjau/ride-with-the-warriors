@@ -47,11 +47,11 @@ const Faqs = () => {
             items: [
                 ['When does registration open?', e.opensLabel ? `On ${e.opensLabel}.${e.closesLabel ? ` It closes on ${e.closesLabel}${cap}.` : ''}` : 'The date will be announced soon.'],
                 ['How much does it cost?', 'Fees for each route are on the Circuits page. Military personnel ride free.'],
-                ['What do I need to register?', 'Your name, contacts, country, ID, passport or service number, shirt size and an emergency contact.'],
+                ['What do I need to register?', 'Your name, date of birth, gender, phone and email, ID, passport or service number, kit size and an emergency contact.'],
                 ['Does my date of birth need to match my ID?', 'Yes. Your name and date of birth must match your ID, passport or birth certificate. Bring it to kit collection and on ride day. If they do not match, you cannot start and there is no refund.'],
                 ['Can someone else ride in my place?', 'No. Your bib is for you only. If you swap bibs, both riders are disqualified and may be banned from future rides.'],
                 ['Will I get a refund if I cannot make it on the day?', 'No. Fees are not refunded, even if you miss the day, arrive after your route has started or are not allowed to start.'],
-                ['Are there rules for teams?', 'Yes. Every Blitz, Recon and Corporate team needs at least one woman.'],
+                ['Are there rules for teams?', 'Yes. A Blitz or Recon team has 5 riders, with at least one woman. A Corporate team has 3 to 5 riders, men or women.'],
                 ['When do I collect my kit?', 'Two to three days before the ride. You get your bib number and event jersey.'],
             ],
         },

@@ -3,9 +3,13 @@ import { Link } from 'react-router-dom';
 import { LuPlus, LuTicket, LuHeart, LuTrophy } from 'react-icons/lu';
 import { useAuth } from '../../context/AuthContext';
 import { usePortalData } from '../PortalData';
-import { EntryCard, hasNextYear } from '../EntryCard';
+import { highlightImgProps, PAGES27 } from '../../data/highlights';
+import { BibTag, TagLink } from '../../kit';
+import { RankStripes } from '../../pages/page27/parts';
+import '../../pages/home27/hero.css';
+import { EntryCard, hasNextYear, mainEntry } from '../EntryCard';
 import { InstallCard } from '../InstallCard';
-import { Callout, ScreenHeader } from '../ui';
+import { Callout, Empty, LoadState } from '../ui';
 import { NEXT_EVENT, countdown } from '../event';
 
 function Countdown() {
@@ -22,9 +26,8 @@ function Countdown() {
     const c = NEXT_EVENT.date ? countdown(NEXT_EVENT.date, now) : null;
 
     return (
-        <section className="rp-hero" aria-label="Next event">
-            <p className="rp-hero-kicker">Next ride · {when}</p>
-            <p className="rp-hero-name">{NEXT_EVENT.name}</p>
+        <section className="rp-next" aria-label="Next event">
+            <p className="rp-next-when"><b>{when}</b>{NEXT_EVENT.venue && <span>{NEXT_EVENT.venue}</span>}</p>
             {c && !c.done && (
                 <div className="rp-count" role="timer" aria-label={`${c.days} days, ${c.hours} hours and ${c.minutes} minutes to go`}>
                     <div><b>{c.days}</b><span>days</span></div>
@@ -32,53 +35,60 @@ function Countdown() {
                     <div><b>{c.minutes}</b><span>min</span></div>
                 </div>
             )}
-            {NEXT_EVENT.venue && <p className="rp-hero-venue">{NEXT_EVENT.venue}</p>}
         </section>
     );
 }
 
 const HomeScreen = () => {
     const { account } = useAuth();
-    const { history, draft, loading, error } = usePortalData();
+    const { history, draft } = usePortalData();
     const entries = history?.registrations.filter(e => e.status !== 'CANCELLED') ?? [];
     const unpaid = entries.filter(e => e.status === 'UNPAID' && e.role === 'owner').length;
+    const registeredNext = hasNextYear(history?.years);
+    const main = mainEntry(entries, registeredNext, draft);
 
     return (
         <>
-            <ScreenHeader title={`Hi, ${account?.firstName ?? ''}`} />
+            <header className="k-dark rp-home">
+                <img {...highlightImgProps(PAGES27.smiles, '(min-width: 900px) 60vw, 100vw')} alt="" className="rp-home-photo" />
+                <div className="rp-home-text">
+                    <div className="h27-eye"><RankStripes /><p>Your account</p></div>
+                    <h1>{`Hi, ${account?.firstName ?? ''}`}</h1>
+                    <Countdown />
+                </div>
+            </header>
             <div className="rp-page">
-                <Countdown />
                 {unpaid > 0 && (
                     <Callout kind="warn">
                         <strong>{unpaid === 1 ? '1 entry is' : `${unpaid} entries are`} waiting for payment.</strong> Bibs are assigned once it's paid.
                     </Callout>
                 )}
-                {error && <Callout kind="error">{error}</Callout>}
 
                 <div className="rp-split">
                     <section className="rp-stack" aria-labelledby="rp-my-entries">
                         <div className="rp-section-head">
-                            <h2 id="rp-my-entries" className="rp-h2">My entries{history ? ` · ${history.year}` : ''}</h2>
+                            <h2 id="rp-my-entries" className="rp-h2">My entries{history && entries.length > 0 ? ` · ${history.year}` : ''}</h2>
                             <Link to="/account/entries" className="rp-linkbtn">See all</Link>
                         </div>
-                        {!history && loading && <p className="rp-muted">Loading your entries…</p>}
+                        <LoadState text="Loading your entries…" />
                         {history && entries.length === 0 && (
-                            <div className="rp-empty">
-                                <p>You have no entries for {history.year} yet.</p>
-                                <Link to="/register" className="rp-btn rp-btn--primary">Register for a ride</Link>
-                            </div>
+                            <Empty>
+                                <BibTag number={null} />
+                                <p>You have no entries yet. Your first bib goes here.</p>
+                                <TagLink to="/register">Register for a ride</TagLink>
+                            </Empty>
                         )}
-                        {entries.map(e => <EntryCard key={e.groupId} entry={e} registeredNext={hasNextYear(history?.years)} draft={draft} />)}
+                        {entries.map(e => <EntryCard key={e.groupId} entry={e} main={e === main} registeredNext={registeredNext} draft={draft} />)}
                     </section>
 
-                    <div className="rp-stack">
+                    <div className="rp-stack rp-stack--wide">
                         <section className="rp-stack" aria-labelledby="rp-quick">
-                            <h2 id="rp-quick" className="rp-h2">Quick actions</h2>
+                            <div className="rp-section-head"><h2 id="rp-quick" className="rp-h2">Quick actions</h2></div>
                             <div className="rp-quick">
-                                <Link to="/register"><LuPlus size={22} aria-hidden />Register</Link>
-                                <Link to="/raffle/step/1"><LuTicket size={22} aria-hidden />Raffle</Link>
-                                <Link to="/donate"><LuHeart size={22} aria-hidden />Donate</Link>
-                                <Link to="/results"><LuTrophy size={22} aria-hidden />Results</Link>
+                                <Link to="/register"><LuPlus size={24} aria-hidden />Register</Link>
+                                <Link to="/raffle/step/1"><LuTicket size={24} aria-hidden />Raffle</Link>
+                                <Link to="/donate"><LuHeart size={24} aria-hidden />Donate</Link>
+                                <Link to="/results"><LuTrophy size={24} aria-hidden />Results</Link>
                             </div>
                         </section>
                         <InstallCard />

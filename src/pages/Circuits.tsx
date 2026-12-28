@@ -23,7 +23,7 @@ const MORE: Record<CircuitId, { starts: string; text: string; groups: string[]; 
     },
     corporate: {
         starts: '8:30 am', text: 'No race, no pressure. Bring your colleagues and your company colours.',
-        groups: ['Individuals', 'Teams of up to 5'], team: 'Teams need at least one woman.',
+        groups: ['Individuals', 'Teams of 3 to 5'],
     },
     family: {
         starts: '10:00 am', text: 'A safe ride inside the sports complex for children and parents.',

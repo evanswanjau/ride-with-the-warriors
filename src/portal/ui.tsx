@@ -1,25 +1,30 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LuChevronLeft, LuX, LuTriangleAlert, LuInfo, LuCircleCheck } from 'react-icons/lu';
+import { LuChevronLeft, LuTriangleAlert, LuInfo, LuCircleCheck } from 'react-icons/lu';
+import { TagButton, WaitDot } from '../kit';
+import { usePortalData } from './PortalData';
 import { statusKind, statusLabel } from './format';
 
+/** A payment status in words. The dot only repeats what the words say. */
 export function StatusChip({ status }: { status: string }) {
-    return <span className={`rp-chip rp-chip--${statusKind(status)}`}>{statusLabel(status)}</span>;
+    return <span className={`k-chip rp-chip rp-chip--${statusKind(status)}`}>{statusLabel(status)}</span>;
 }
 
-/** Screen title row. With `back`, shows a back button to that path. */
-export function ScreenHeader({ title, back, actions }: { title: ReactNode; back?: string; actions?: ReactNode }) {
+/** The dark top of a screen: the title (it stays in view on phones), then `children` under it. With `back`, a back button to that path. */
+export function ScreenHeader({ title, back, children }: { title: ReactNode; back?: string; children?: ReactNode }) {
     const navigate = useNavigate();
     return (
-        <header className="rp-topbar">
-            {back && (
-                <button type="button" className="rp-iconbtn" aria-label="Back" onClick={() => navigate(back)}>
-                    <LuChevronLeft size={24} aria-hidden />
-                </button>
-            )}
-            <h1 className="rp-topbar-title">{title}</h1>
-            {actions}
-        </header>
+        <>
+            <header className={`k-dark rp-top${children ? ' rp-top--more' : ''}`}>
+                {back && (
+                    <button type="button" className="rp-back" aria-label="Back" onClick={() => navigate(back)}>
+                        <LuChevronLeft size={24} aria-hidden />
+                    </button>
+                )}
+                <h1>{title}</h1>
+            </header>
+            {children && <div className="k-dark rp-under">{children}</div>}
+        </>
     );
 }
 
@@ -27,60 +32,42 @@ export function Callout({ kind, children }: { kind: 'warn' | 'info' | 'ok' | 'er
     const Icon = kind === 'warn' || kind === 'error' ? LuTriangleAlert : kind === 'ok' ? LuCircleCheck : LuInfo;
     return (
         <div className={`rp-callout rp-callout--${kind}`} role={kind === 'error' ? 'alert' : undefined}>
-            <Icon size={18} aria-hidden />
+            <Icon size={22} aria-hidden />
             <div>{children}</div>
         </div>
     );
 }
 
-/**
- * Bottom sheet on phones, centred dialog on desktop. Escape and the backdrop close it;
- * focus moves into the sheet when it opens and back to where it was when it closes.
- */
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-    const ref = useRef<HTMLDivElement>(null);
-    const closeRef = useRef(onClose);
-    const titleId = useId();
-
-    useEffect(() => { closeRef.current = onClose; }, [onClose]);
-
-    useEffect(() => {
-        const previous = document.activeElement as HTMLElement | null;
-        const first = ref.current?.querySelector<HTMLElement>('input, select, textarea, button:not([data-sheet-close])');
-        (first ?? ref.current)?.focus();
-        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeRef.current(); };
-        document.addEventListener('keydown', onKey);
-        const overflow = document.body.style.overflow;
-        document.body.style.overflow = 'hidden';
-        return () => {
-            document.removeEventListener('keydown', onKey);
-            document.body.style.overflow = overflow;
-            previous?.focus?.();
-        };
-    }, []);
-
-    return (
-        <div className="rp-scrim" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
-            <div className="rp-sheet" role="dialog" aria-modal="true" aria-labelledby={titleId} ref={ref} tabIndex={-1}>
-                <div className="rp-sheet-grab" aria-hidden />
-                <div className="rp-sheet-head">
-                    <h2 id={titleId} className="rp-sheet-title">{title}</h2>
-                    <button type="button" className="rp-iconbtn" aria-label="Close" data-sheet-close onClick={onClose}>
-                        <LuX size={22} aria-hidden />
-                    </button>
-                </div>
-                {children}
+/** What a screen shows in place of its entries: still loading, or could not load, with a way to try again. */
+export function LoadState({ text = 'Loading…' }: { text?: string }) {
+    const { history, loading, error, reload } = usePortalData();
+    if (error) {
+        return (
+            <div className="rp-stack">
+                <Callout kind="error">{error}</Callout>
+                <TagButton variant="outline" className="rp-start" onClick={() => void reload()}>Try again</TagButton>
             </div>
+        );
+    }
+    if (history || !loading) return null;
+    return (
+        <div className="rp-stack" role="status">
+            <p><WaitDot /> {text}</p>
+            <div className="rp-skel" aria-hidden />
+            <div className="rp-skel" aria-hidden />
         </div>
     );
 }
+
+/** Nothing here yet: a dashed card with what to do about it. */
+export const Empty = ({ children }: { children: ReactNode }) => <div className="rp-empty">{children}</div>;
 
 /** One field for the whole 6-digit code, so paste and SMS autofill work. */
 export function CodeInput({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
     return (
         <input
             id={id}
-            className="rp-input rp-input--code"
+            className="k-input rp-code"
             inputMode="numeric"
             autoComplete="one-time-code"
             pattern="\d{6}"

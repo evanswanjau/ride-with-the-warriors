@@ -103,7 +103,17 @@ export const PAGES27 = {
     peloton: photo2026Album('circuit-races/8c3a9301', 'A group of riders rounding a bend together'),
     valley: photo2026Album('circuit-races/8c3a9244', 'Riders on a long road through the valley'),
     smiles: photo2026Album('circuit-races/dsc-9104', 'Riders smiling on their bikes at the start'),
+    give: photo2026Album('podium-medals/8c3a0185', 'A soldier and two smiling riders, one showing her medal'),
     medal: photo2026Album('podium-medals/8c3a0293', 'A laughing rider with a medal beside a soldier'),
+};
+
+/** The past-ride pages and the legal pages. */
+export const PAST27 = {
+    gallery: photo2026Album('circuit-races/dsc-9144', 'A rider raising her arm in joy at the start'),
+    results: photo2026Album('prize-giving/img-9364', 'A cycling team on stage with its trophy'),
+    raffle: photo2026Album('prize-giving/8c3a0872', 'A man with a medal speaking on stage'),
+    feedback: photo2026Album('podium-medals/8c3a0276', 'A smiling rider holding up her medal'),
+    terms: photo2026Album('circuit-races/dsc08764', 'A rider punching the air on the open road'),
 };
 
 /** Photos for the kit page (src/kit/KitPage.tsx). */

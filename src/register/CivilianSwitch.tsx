@@ -6,7 +6,7 @@
 import { entriesApi } from '../publicApi';
 import { useDraft } from './DraftContext';
 import { CIVILIAN, hasMilitaryDetails, headerChange, isMilitaryDraft } from './fields';
-import { Card } from './ui';
+import { Card, LinkButton } from './ui';
 
 export default function CivilianSwitch() {
     const { draft, military, save, busy } = useDraft();
@@ -19,11 +19,11 @@ export default function CivilianSwitch() {
 
     return (
         <Card label="Military entry">
-            <p className="rg-text">
-                This is a military entry, which is free.
-                Not serving? Register as a civilian instead: the rank and service details are removed and the normal price applies.
+            <p className="r27-text">
+                This is a military entry, which is free. Not serving? Switch to a civilian entry:
+                rank and service are removed and the normal price applies.
             </p>
-            <button type="button" className="rg-link" onClick={() => void toCivilian()} disabled={busy}>Register as a civilian instead</button>
+            <LinkButton onClick={() => void toCivilian()} disabled={busy}>Register as a civilian instead</LinkButton>
         </Card>
     );
 }
