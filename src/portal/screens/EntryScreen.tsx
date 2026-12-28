@@ -11,6 +11,8 @@ import { useAuth } from '../../context/AuthContext';
 import { usePortalData } from '../PortalData';
 import type { Entry, Rider } from '../types';
 import { checkInPayload, circuitName, entryStatus, entrySubtitle, entryTitle, fmtDate, fmtKes, fullName, isPaid, liveRiders, riderStatus } from '../format';
+import { LeaveTeam } from '../LeaveTeam';
+import { leaveKind } from '../leaveKind';
 import { SplitPayments } from '../SplitPayments';
 import { downloadConfirmation } from '../confirmation';
 import { hasNextYear, registerAgainPath, reviewAction } from '../EntryCard';
@@ -161,6 +163,7 @@ const EntryScreen = () => {
     const riders = liveRiders(entry);
     const owner = entry.role === 'owner';
     const review = reviewAction(entry, draft);
+    const leaving = leaveKind(entry, draft);
 
     const bibs = (
         <section className="rp-stack" aria-labelledby="rp-bibs">
@@ -223,6 +226,7 @@ const EntryScreen = () => {
             {isPaid(status) && (
                 <TagButton variant="outline" full onClick={() => downloadConfirmation(entry)}>Download confirmation (PDF)</TagButton>
             )}
+            {leaving && <LeaveTeam entry={entry} kind={leaving} onLeft={() => void reload()} />}
             {past && !hasNextYear(history.years) && (
                 <TagLink to={registerAgainPath(entry)} full>Register for {NEXT_EVENT.year}</TagLink>
             )}

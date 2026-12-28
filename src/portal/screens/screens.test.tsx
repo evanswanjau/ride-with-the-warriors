@@ -88,3 +88,32 @@ describe('removing unpaid raffle tickets', () => {
     });
 });
 
+describe('leaving a team', () => {
+    const SPLIT = '2026-12-10T05:00:00Z';
+    const member = (over: Partial<Entry> = {}) => testEntry({ role: 'participant', type: 'team', teamName: 'Rift Riders', status: 'UNPAID', registrationGroupId: 'grp-1', riders: [testRider({ status: 'UNPAID', bibNumber: null })], ...over });
+    const captain = (over: Partial<Entry> = {}) => member({ role: 'owner', splitStartedAt: SPLIT, riders: [testRider({ status: 'UNPAID' }), testRider({ id: 'r2', status: 'UNPAID' })], ...over });
+    const page = (e: Entry, more = {}) => show('/account/entries/g-1', [e], more);
+
+    it('is offered to a member who has not paid', () => {
+        expect(page(member())).toContain('Leave team');
+        expect(page(member({ splitStartedAt: SPLIT }))).toContain('Leave team');
+    });
+
+    it('is not offered once paid or cancelled, for a past year, or outside a team', () => {
+        expect(page(member({ status: 'PAID' }))).not.toContain('Leave team');
+        expect(page(member({ riders: [testRider({ status: 'CANCELLED' })] }))).not.toContain('Leave team');
+        expect(page(member({ eventYear: NEXT_EVENT.year - 1 }))).not.toContain('Leave team');
+        expect(page(member({ type: 'family' }))).not.toContain('Leave team');
+    });
+
+    it('a captain may give up a team paying rider by rider while nobody has paid', () => {
+        expect(page(captain())).toContain('Give up this team');
+        expect(page(captain({ riders: [testRider({ status: 'PAID' }), testRider({ id: 'r2', status: 'UNPAID' })] }))).not.toContain('Give up this team');
+        expect(page(captain({ splitStartedAt: null }))).not.toContain('Give up this team');
+    });
+
+    it('is not offered for an open draft of their own', () => {
+        const draft = { id: 'grp-1', ready: true, isMilitary: false, pricing: null, riders: [] };
+        expect(page(captain(), { draft })).not.toContain('Give up this team');
+    });
+});
