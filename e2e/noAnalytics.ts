@@ -6,7 +6,8 @@
  * - `test` fails a test when an analytics address answered all the same, in any window it opened.
  *   Specs take `test` from here or from fixtures.ts; eslint.config.js refuses Playwright's own.
  *
- * The site itself is unchanged: real visitors are counted as before (index.html, src/analytics.ts).
+ * The site itself asks for Google only on the live address (src/analytics.ts); this also covers tests
+ * that pretend to be there (analytics.spec.ts).
  */
 import { test as base, type BrowserContext } from '@playwright/test';
 

@@ -8,12 +8,14 @@ import './styles/pages.css'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App.tsx'
 import { AuthProvider } from './context/AuthContext'
+import { startAnalytics } from './analytics'
 import { captureInstallPrompt, registerServiceWorker } from './portal/install'
 
 captureInstallPrompt()
 registerServiceWorker()
 
 startSentry()
+startAnalytics()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { test } from '../e2e/noAnalytics';
+import { isAnalytics, test } from '../e2e/noAnalytics';
 
 const HEAVY = /AdminPage|recharts|xlsx|jspdf|html2canvas|html-to-image/i;
 const PIXEL = Buffer.from('R0lGODlhAQABAAAAACw=', 'base64');
@@ -60,16 +60,14 @@ test('homepage logos are small, resized images', async ({ page }) => {
     expect(sizes.filter((s) => /kdf/i.test(s.url)).every((s) => /\.webp$/.test(s.url))).toBe(true);
 });
 
-test('fonts are self-hosted and preloaded; analytics waits for the first interaction', async ({ page }) => {
-    const gtag: string[] = [];
-    await page.route('https://www.googletagmanager.com/**', (r) => { gtag.push(r.request().url()); return r.abort(); });
+test('fonts are self-hosted and preloaded; no analytics away from the live site', async ({ page }) => {
     const urls = await collect(page, '/');
     expect(urls.filter((u) => /fonts\.(googleapis|gstatic)\.com/.test(u))).toEqual([]);
     expect(urls.some((u) => /\/assets\/bebasneue-normal-400-[\w-]+\.woff2$/.test(u))).toBe(true);
     expect(await page.locator('link[rel="preload"][as="font"]').count()).toBeGreaterThan(0);
-    expect(gtag).toEqual([]);
     await page.mouse.wheel(0, 400);
-    await expect.poll(() => gtag.length).toBeGreaterThan(0);
+    await page.waitForTimeout(500);
+    expect(urls.filter(isAnalytics)).toEqual([]);
 });
 
 test('gallery thumbnails are responsive Cloudinary images', async ({ page }) => {
