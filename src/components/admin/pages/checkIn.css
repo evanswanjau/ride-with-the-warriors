@@ -32,7 +32,8 @@ button.ci-item:hover:not(:disabled, .done) { background: var(--ad-raised); }
 .ci-unpaid { display: flex; align-items: center; gap: 14px; min-height: 72px; margin-top: 10px; padding: 10px 20px; border: 1px solid var(--ad-todo-line); border-radius: 10px; background: var(--ad-todo-soft); color: var(--ad-accent); text-decoration: none; }
 .ci-unpaid svg { flex: none; font-size: 28px; }
 .ci-unpaid b { display: block; font-size: 20px; font-weight: 600; }
-.ci-unpaid small { font-size: 16px; text-decoration: underline; }
+.ci-unpaid small { font-size: 16px; }
+a.ci-unpaid small { text-decoration: underline; }
 
 /* Every item given: one wide answer, readable at arm's length. */
 .ci-all { padding: 26px 16px; border-radius: 10px; background: var(--ui-main); color: #ffffff; text-align: center; }
@@ -64,3 +65,5 @@ button.ci-item:hover:not(:disabled, .done) { background: var(--ad-raised); }
 @media (max-width: 760px) {
     .ci-list > li, .ci-none { padding: 14px; }
 }
+.ci-id { margin-top: 6px; font-size: 16px; color: var(--ad-t2); }
+.ci-id b { color: var(--ad-t1); font-size: 19px; font-variant-numeric: tabular-nums; }

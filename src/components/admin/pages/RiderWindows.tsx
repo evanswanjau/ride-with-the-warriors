@@ -121,7 +121,7 @@ export function MoveRiderWindow({ reg, entry, onClose, onDone }: Props & { entry
 }
 
 /** Notes money given back. It sends nothing: the refund itself is made outside this site. */
-export function RefundNoteWindow({ reg, onClose, onDone }: Props) {
+export function RefundNoteWindow({ reg, onClose, onDone }: Omit<Props, 'reg'> & { reg: { id: string } }) {
     const [amount, setAmount] = useState('');
     const [note, setNote] = useState('');
     const [tried, setTried] = useState(false);

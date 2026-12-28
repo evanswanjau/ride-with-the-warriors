@@ -1,6 +1,6 @@
 /**
  * Admins page: a super admin invites a new admin by email; the invitee sets a password from
- * the link (read from Mailpit) and is signed in with their role; disabling signs them out.
+ * the link (read from Mailpit) and is signed in with their areas; disabling signs them out.
  */
 import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
@@ -25,7 +25,10 @@ test('a super admin invites an admin, who sets a password; disabling signs them 
     await page.getByRole('button', { name: 'Invite an admin' }).click();
     await page.getByLabel('Name', { exact: true }).fill('Wanjiku Admin');
     await page.getByLabel('Email', { exact: true }).fill(email);
-    await page.getByRole('radio', { name: /^Admin/ }).check();
+    await page.getByRole('button', { name: 'Send invite' }).click();
+    await expect(page.getByText('Tick at least one.')).toBeVisible();
+    await page.getByRole('button', { name: 'Kit desk' }).click();
+    await expect(page.getByRole('checkbox', { name: /^Kit check-in/ })).toBeChecked();
     await page.getByRole('button', { name: 'Send invite' }).click();
     await expect(page.getByText(`Invite sent to ${email}.`, { exact: false })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Waiting invites' })).toContainText(email);
@@ -37,7 +40,7 @@ test('a super admin invites an admin, who sets a password; disabling signs them 
     const invitee = await (await browser.newContext()).newPage();
     await invitee.addInitScript(() => { try { localStorage.setItem('rwtw-feedback-prompt-dismissed', '1'); } catch { /* ignore */ } });
     await invitee.goto(new URL(link!).pathname);
-    await expect(invitee.getByText(/You are joining as Admin with/)).toBeVisible();
+    await expect(invitee.getByText('You get Kit check-in.')).toBeVisible();
     await invitee.getByLabel('New password').fill('short');
     await invitee.getByLabel('Type it again').fill('short');
     await invitee.getByRole('button', { name: /Set password and sign in/ }).click();
@@ -46,8 +49,21 @@ test('a super admin invites an admin, who sets a password; disabling signs them 
     await invitee.getByLabel('Type it again').fill('a-Good-password-27');
     await invitee.getByRole('button', { name: /Set password and sign in/ }).click();
     await expect(invitee.locator('.ad-side-foot').getByText('Wanjiku Admin')).toBeVisible();
-    // An admin does not see the Admins page.
-    await expect(nav(invitee).getByRole('link', { name: 'Admins', exact: true })).toHaveCount(0);
+    // The kit desk starts on Check-in, has only that page, and an old link to another one says so.
+    await expect(invitee.locator('.ad-page-title')).toHaveText('Check-in');
+    await expect(nav(invitee).getByRole('link')).toHaveText(['Check-in']);
+    await invitee.goto('/admin/payments?year=2026');
+    await expect(invitee.getByText('You do not have access to this page. Ask the super admin.')).toBeVisible();
+
+    // The super admin adds Bikes: it is there on the next page, without signing in again.
+    await page.reload();
+    await page.getByRole('button', { name: 'Change what Wanjiku Admin can use' }).click();
+    await page.getByRole('button', { name: 'Bike desk' }).click();
+    await page.getByRole('button', { name: 'Save access' }).click();
+    await expect(page.getByText('Access of Wanjiku Admin saved.')).toBeVisible();
+    await expect(page.locator('.ad-tr').filter({ hasText: email })).toContainText('Kit check-in, Bikes');
+    await nav(invitee).getByRole('link', { name: 'Check-in' }).click();
+    await expect(nav(invitee).getByRole('link')).toHaveText(['Check-in', 'Bike Hires']);
 
     // The link works once only.
     await invitee.goto(new URL(link!).pathname);

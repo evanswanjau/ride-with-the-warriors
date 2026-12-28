@@ -1,10 +1,10 @@
 import { useCallback, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { LuArrowRightLeft, LuCircleCheck, LuCircleX, LuPencil, LuReceiptText, LuUserMinus, LuWallet } from 'react-icons/lu';
+import { can, canChange as mayChange } from '../access';
 import { adminApi } from '../api/adminApi';
 import { useLoad } from '../hooks/useLoad';
 import { searchLink } from '../links';
-import { hasRole } from '../roles';
 import Avatar from '../ui/Avatar';
 import BackLink, { type Back } from '../ui/BackLink';
 import { Button } from '../ui/Button';
@@ -20,6 +20,7 @@ import { RecordEntryPayment } from './RecordItemPayment';
 import { amountOf, fullName, riderFacts, roleInEntry } from './registrationFields';
 import { changeLines } from './riderChanges';
 import { MoveRiderWindow, RefundNoteWindow, StatusWindow } from './RiderWindows';
+import Link from '../ui/Link';
 
 type Open = 'pay' | 'edit' | 'status' | 'move' | 'refund' | 'cancel' | 'cancelRider' | null;
 /** Where the page was opened from: the Registrations list's filters, or another page with its name. */
@@ -58,7 +59,9 @@ export default function RiderPage() {
     const cancelled = reg.status === 'CANCELLED';
     const others = entry.riders.length > 1;
     const going = entry.riders.filter(r => r.status !== 'CANCELLED').length;
-    const canChange = hasRole(admin, 'admin');
+    const canChange = mayChange(admin, 'registrations');
+    const seesMoney = can(admin, 'money');
+    const payments = data.payments ?? [];
     const lines = history.data ? changeLines(history.data.audit) : [];
     const nameOf = (riderId: string | null) => { const r = entry.riders.find(x => x.id === riderId); return r && r.id !== reg.id ? fullName(r) : null; };
     // The page a link opens can come back to this rider.
@@ -82,17 +85,17 @@ export default function RiderPage() {
                     <Avatar name={fullName(reg)} />
                     <div>
                         <h1 className="ad-page-title">{fullName(reg)}</h1>
-                        <p><StatusPill status={reg.status} /> <span>{amountOf(reg)}</span> <span>Registered {dayTime(reg.createdAt)}</span></p>
+                        <p><StatusPill status={reg.status} /> {seesMoney && <span>{amountOf(reg)}</span>} <span>Registered {dayTime(reg.createdAt)}</span></p>
                     </div>
                 </div>
             </div>
             {canChange && (
                 <div className="rd-actions">
                     <Button kind="main" onClick={() => setOpen('edit')}><LuPencil aria-hidden /> Edit rider</Button>
-                    {reg.status === 'UNPAID' && <Button onClick={() => setOpen('pay')}><LuWallet aria-hidden /> Record payment</Button>}
-                    <Button onClick={() => setOpen('status')}><LuCircleCheck aria-hidden /> Change status</Button>
+                    {seesMoney && reg.status === 'UNPAID' && <Button onClick={() => setOpen('pay')}><LuWallet aria-hidden /> Record payment</Button>}
+                    {seesMoney && <Button onClick={() => setOpen('status')}><LuCircleCheck aria-hidden /> Change status</Button>}
                     {!cancelled && others && <Button onClick={() => setOpen('move')}><LuArrowRightLeft aria-hidden /> Move to another {entry.type}</Button>}
-                    <Button onClick={() => setOpen('refund')}><LuReceiptText aria-hidden /> Refund note</Button>
+                    {seesMoney && <Button onClick={() => setOpen('refund')}><LuReceiptText aria-hidden /> Refund note</Button>}
                     {!cancelled && going > 1 && <Button kind="danger-line" onClick={() => setOpen('cancelRider')}><LuUserMinus aria-hidden /> Cancel this rider</Button>}
                     {!cancelled && <Button kind="danger-line" onClick={() => setOpen('cancel')}><LuCircleX aria-hidden /> {going > 1 ? `Cancel all ${going} riders` : 'Cancel entry'}</Button>}
                 </div>
@@ -122,18 +125,18 @@ export default function RiderPage() {
             </div>
 
             <div className="rd-facts rd-past">
-                <section className="ov-panel">
+                {seesMoney && <section className="ov-panel">
                     <h2>{others ? `Payments of the ${entry.type === 'individual' ? 'entry' : entry.type}` : 'Payments'}</h2>
-                    {data.payments.length === 0 && <p className="ov-none">None yet.</p>}
+                    {payments.length === 0 && <p className="ov-none">None yet.</p>}
                     <ul>
-                        {data.payments.map(p => (
+                        {payments.map(p => (
                             <li key={p.id}>
                                 <p className="rd-pay"><Link className="ad-link" to={searchLink('payments', p.mpesaReceiptNumber || p.id, year)} state={here}>{kes(p.amountKes)}</Link><StatusPill status={p.state ?? 'PENDING'} /></p>
                                 <small>{[p.paidFor === 'bike' && 'Hire bike', nameOf(p.riderId) && `For ${nameOf(p.riderId)}`, p.mpesaReceiptNumber, dayTime(p.createdAt)].filter(Boolean).join(', ')}</small>
                             </li>
                         ))}
                     </ul>
-                </section>
+                </section>}
                 <section className="ov-panel">
                     <h2>Changes</h2>
                     {history.error ? <ErrorBanner message={history.error} onAction={history.reload} /> : lines.length === 0 && <p className="ov-none">{history.data ? 'None yet.' : 'Loading…'}</p>}
@@ -147,13 +150,13 @@ export default function RiderPage() {
                         ))}
                     </ul>
                 </section>
-                <section className="ov-panel">
+                {seesMoney && <section className="ov-panel">
                     <h2>Refund notes</h2>
                     {!history.data?.notes.length && <p className="ov-none">{history.data || history.error ? 'None yet.' : 'Loading…'}</p>}
                     <ul>
                         {history.data?.notes.map(n => <li key={n.id}><b>{n.amountKes != null && `${kes(n.amountKes)}. `}{n.note}</b><small>{n.adminEmail}, {dayTime(n.createdAt)}</small></li>)}
                     </ul>
-                </section>
+                </section>}
             </div>
 
             {open === 'edit' && <EditRiderWindow reg={reg} onClose={close} onDone={done} />}

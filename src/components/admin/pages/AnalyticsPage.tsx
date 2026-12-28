@@ -1,6 +1,7 @@
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { DashboardData, DayStats } from '../../../adminTypes';
+import { can } from '../access';
 import { useDashboard } from '../hooks/useDashboard';
 import { useUrlFilters } from '../hooks/useUrlFilters';
 import { linksIn, type LinkTo } from '../links';
@@ -16,6 +17,7 @@ import { axisTick, dayLabel, sliceRange, tooltipStyle, type ChartRange } from '.
 import { ErrorBanner, TableHead } from '../ui/Feedback';
 import { cap, kes } from '../ui/format';
 import { RAFFLE_TARGET } from './moneyFilters';
+import Link from '../ui/Link';
 
 const SIZES = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
 const sizeOrder = (size: string) => { const i = SIZES.indexOf(size.toUpperCase()); return i < 0 ? SIZES.length : i; };
@@ -53,11 +55,14 @@ function Num({ n, text, to, state }: { n: number; text?: string; to: string } & 
     return n > 0 ? <Link className="an-num" to={to} state={state}>{shown}</Link> : <>{shown}</>;
 }
 
-function DayCharts({ days, range, to, state }: { days: DayStats[]; range: ChartRange } & Links) {
+/** What this person may see here. */
+interface Sees { riders: boolean; money: boolean }
+
+function DayCharts({ days, range, riders, money, to, state }: { days: DayStats[]; range: ChartRange } & Sees & Links) {
     const during = { from: days[0].day, to: days.at(-1)!.day };
     return (
         <>
-            <section className="ov-panel" aria-labelledby="an-reg">
+            {riders && <section className="ov-panel" aria-labelledby="an-reg">
                 <div className="ov-head">
                     <h2 id="an-reg">Registrations by day</h2>
                     <span><Num n={sum(days, 'registrations')} to={to('registrations', during)} state={state} /> {RANGE_WORDS[range]}</span>
@@ -74,33 +79,33 @@ function DayCharts({ days, range, to, state }: { days: DayStats[]; range: ChartR
                         {STATUSES.map(s => <Bar key={s.key} isAnimationActive={false} dataKey={s.key} name={s.label} stackId="day" fill={s.fill} stroke="var(--ad-surface)" strokeWidth={1} maxBarSize={24} />)}
                     </BarChart>
                 </ResponsiveContainer>
-            </section>
-            <section className="ov-panel ov-moneybox" aria-labelledby="an-money">
+            </section>}
+            {money && <section className="ov-panel ov-moneybox" aria-labelledby="an-money">
                 <div className="ov-head">
                     <h2 id="an-money">Money by day</h2>
                     <span><Num n={sum(days, 'revenue')} text={kes(sum(days, 'revenue'))} to={to('payments', { status: 'PAID', ...during })} state={state} /> {RANGE_WORDS[range]}</span>
                 </div>
                 <div className="ov-chart"><MoneyChart days={days} height="100%" /></div>
-            </section>
+            </section>}
         </>
     );
 }
 
 /** The same days as the charts, as numbers, newest first. */
-function DayTable({ days, to, state }: { days: DayStats[] } & Links) {
+function DayTable({ days, riders, money, to, state }: { days: DayStats[] } & Sees & Links) {
     return (
         <div className="ov-panel an-days">
             <table className="ad-table ad-table--fit">
-                <TableHead columns={['Day', 'Registered', 'Paid', 'Not paid', 'Cancelled', 'Money']} />
+                <TableHead columns={['Day', ...(riders ? ['Registered', 'Paid', 'Not paid', 'Cancelled'] : []), ...(money ? ['Money'] : [])]} />
                 <tbody>
                     {[...days].reverse().map(d => {
                         const on = { from: d.day, to: d.day };
                         return (
                             <tr key={d.day} className="ad-tr">
                                 <td className="ad-td ad-strong">{dayLabel(d.day)}</td>
-                                <td className="ad-td"><Num n={d.registrations} to={to('registrations', on)} state={state} /></td>
-                                {STATUSES.map(s => <td key={s.key} className="ad-td"><Num n={d[s.key]} to={to('registrations', { status: s.status, ...on })} state={state} /></td>)}
-                                <td className="ad-td"><Num n={d.revenue} text={kes(d.revenue)} to={to('payments', { status: 'PAID', ...on })} state={state} /></td>
+                                {riders && <td className="ad-td"><Num n={d.registrations} to={to('registrations', on)} state={state} /></td>}
+                                {riders && STATUSES.map(s => <td key={s.key} className="ad-td"><Num n={d[s.key]} to={to('registrations', { status: s.status, ...on })} state={state} /></td>)}
+                                {money && <td className="ad-td"><Num n={d.revenue} text={kes(d.revenue)} to={to('payments', { status: 'PAID', ...on })} state={state} /></td>}
                             </tr>
                         );
                     })}
@@ -110,10 +115,10 @@ function DayTable({ days, to, state }: { days: DayStats[] } & Links) {
     );
 }
 
-function Circuits({ d, to, state }: { d: DashboardData } & Links) {
+function Circuits({ d, money, to, state }: { d: DashboardData; money: boolean } & Links) {
     return (
         <section className="ov-panel" aria-labelledby="an-circuits">
-            <div className="ov-head"><h2 id="an-circuits">Circuits</h2><span>Paid riders and entry money</span></div>
+            <div className="ov-head"><h2 id="an-circuits">Circuits</h2><span>{money ? 'Paid riders and entry money' : 'Paid riders'}</span></div>
             <CircuitRing circuits={d.circuits} to={to} state={state} />
         </section>
     );
@@ -201,7 +206,8 @@ function Hours({ d }: { d: DashboardData }) {
 }
 
 export default function AnalyticsPage() {
-    const { year } = useAdminShell();
+    const { admin, year } = useAdminShell();
+    const sees: Sees = { riders: can(admin, 'registrations'), money: can(admin, 'money') };
     const { data: d, error, reload } = useDashboard(year);
     // In the address, so coming back from a list shows the same days.
     const url = useUrlFilters();
@@ -225,14 +231,14 @@ export default function AnalyticsPage() {
                 <div className="an">
                     <div className="an-col">
                         {days.length === 0 ? <p className="ov-none">No registrations or payments yet.</p>
-                            : numbers ? <DayTable days={days} {...links} /> : <DayCharts days={days} range={range} {...links} />}
+                            : numbers ? <DayTable days={days} {...sees} {...links} /> : <DayCharts days={days} {...sees} range={range} {...links} />}
                     </div>
                     <div className="an-col">
-                        <Circuits d={d} {...links} />
-                        <Sources d={d} {...links} />
+                        {sees.riders && <Circuits d={d} money={sees.money} {...links} />}
+                        {sees.money && <Sources d={d} {...links} />}
                     </div>
-                    <Riders d={d} {...links} />
-                    <Hours d={d} />
+                    {sees.riders && <Riders d={d} {...links} />}
+                    {sees.riders && <Hours d={d} />}
                 </div>
             )}
         </>

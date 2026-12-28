@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import type { AdminUser } from '../../types';
+import { areaWords } from './access';
 import AdminAuthShell from './AdminAuthShell';
 import { adminApi } from './api/adminApi';
 import { errorMessage } from './api/http';
 import { useLoad } from './hooks/useLoad';
-import { ROLE_LABELS, ROLE_NOTES, type AdminRole } from './roles';
 import { passwordMistakes } from './passwordRules';
 import { Button } from './ui/Button';
 import { ErrorBanner } from './ui/Feedback';
@@ -43,11 +43,10 @@ export default function AcceptInvite({ token, onAccepted, onBack }: AcceptInvite
     };
 
     const details = invite.data?.invite;
-    const role = details?.role as AdminRole;
 
     return (
         <AdminAuthShell onBack={onBack} title={details?.reset ? 'Set a new password' : 'Set your password'} sub={details
-            ? details.reset ? <>For {details.name}, {details.email}. Your other devices are signed out.</> : <>Welcome, {details.name}. You are joining as <strong>{ROLE_LABELS[role] ?? details.role}</strong> with {details.email}. {ROLE_NOTES[role]}</>
+            ? details.reset ? <>For {details.name}, {details.email}. Your other devices are signed out.</> : <>Welcome, {details.name}. You get <strong>{areaWords(details.role, details.areas)}</strong>. Sign in with {details.email}.</>
             : invite.loading ? 'Checking your link…' : 'This link cannot be used.'}>
             {details && (
                 <form className="al-form" onSubmit={submit} noValidate>

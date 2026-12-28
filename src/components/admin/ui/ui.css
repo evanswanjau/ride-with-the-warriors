@@ -181,3 +181,6 @@ textarea.ui-in { height: auto; padding: 10px 13px; line-height: 1.45; resize: ve
     .ui-win-end { flex-wrap: wrap; }
     .ui-win-end .ui-btn { flex: 1 1 auto; }
 }
+
+/* A link to a page this person may not open. */
+.ad-root .is-plain, .ad-root .is-plain:hover { color: inherit; text-decoration: none; cursor: inherit; }

@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { LuBike, LuCheck, LuSearch, LuX } from 'react-icons/lu';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import type { CheckInItem, CheckInRider } from '../../../adminTypes';
+import { can, canChange } from '../access';
 import { adminApi } from '../api/adminApi';
 import { AdminApiError, errorMessage } from '../api/http';
 import { useLoad } from '../hooks/useLoad';
+import { useMayOpen } from '../hooks/useMayOpen';
 import { useUrlFilters } from '../hooks/useUrlFilters';
 import { inYear, searchLink } from '../links';
-import { hasRole } from '../roles';
 import { useAdminShell } from '../useAdminShell';
 import BackLink from '../ui/BackLink';
 import { Button, ButtonLink } from '../ui/Button';
@@ -19,6 +20,7 @@ import { cap, timeOrDay } from '../ui/format';
 import { givenAlready, moreFound, stillToGet, teamsIn, type DeskTeam } from './checkInWords';
 import { fullName } from './registrationFields';
 import './checkIn.css';
+import Link from '../ui/Link';
 
 type Marks = CheckInRider['checkIn'];
 interface Item {
@@ -36,7 +38,10 @@ const ITEMS: Item[] = [
 /** Race-day desk, made for a phone: find a rider by name, phone or bib; tick what they were given. */
 export default function CheckInPage() {
     const { admin, year } = useAdminShell();
-    const canMark = hasRole(admin, 'admin');
+    const kits = can(admin, 'checkin');
+    const bikes = can(admin, 'bikes');
+    const canMark = canChange(admin);
+    const mayOpen = useMayOpen();
     const url = useUrlFilters();
     const here = useLocation();
     const q = url.get('search').trim();
@@ -93,9 +98,7 @@ export default function CheckInPage() {
         setBusy(team.entryId);
         setError(null);
         try {
-            const found = riders.find(r => r.entryId === team.entryId)!;
-            const { entry } = await adminApi.registrations.one(found.id);
-            const all = await Promise.all(entry.riders.filter(r => r.status !== 'CANCELLED').map(r => adminApi.registrations.one(r.id)));
+            const { riders: all } = await adminApi.checkIn.entry(team.entryId);
             setTeam({ team, item, names: stillToGet(all, item) });
         } catch (e) {
             setError(errorMessage(e, 'Could not load the team. Try again.'));
@@ -110,7 +113,7 @@ export default function CheckInPage() {
     };
 
     const riders = (q.length < 2 ? [] : search.data?.riders ?? []).map(r => (r.id in overrides ? { ...r, checkIn: overrides[r.id] } : r));
-    const teams = canMark ? teamsIn(riders).filter(t => t.bib + t.tshirt > 0) : [];
+    const teams = canMark && kits ? teamsIn(riders).filter(t => t.bib + t.tshirt > 0) : [];
     const more = moreFound(riders.length, search.data?.total);
     // A bib number is typed very large; a name or phone needs the smaller size to fit.
     const looksLikeBib = /^\d{1,5}$/.test(q);
@@ -142,8 +145,8 @@ export default function CheckInPage() {
     const card = (r: CheckInRider) => {
         const marks = r.checkIn;
         const hire = r.bikeHire?.status;
-        const items = ITEMS.filter(i => i.item !== 'bike' || hire === 'PAID' || hire === 'COLLECTED');
-        const allGiven = hire !== 'PENDING' && items.every(i => marks?.[i.at]);
+        const items = ITEMS.filter(i => (i.item === 'bike' ? hire === 'PAID' || hire === 'COLLECTED' : kits));
+        const allGiven = hire !== 'PENDING' && items.length > 0 && items.every(i => marks?.[i.at]);
         const name = fullName(r);
         const rider = <Link to={inYear(`/admin/registrations/${r.id}`, year)} state={state}>{name}</Link>;
         return (
@@ -165,11 +168,15 @@ export default function CheckInPage() {
                 ) : (
                     <>
                         <div className="ci-head"><span className="ci-name">{rider}</span><span className="ci-bib">{r.bibNumber ?? 'No bib'}</span></div>
-                        <div className="ci-meta">{[cap(r.circuitId), r.category ?? 'Rider', r.teamName, `T-shirt ${r.tshirtSize ?? 'not set'}`].filter(Boolean).join(', ')}</div>
+                        <div className="ci-meta">{[cap(r.circuitId), r.category ?? 'Rider', r.teamName, kits && `T-shirt ${r.tshirtSize ?? 'not set'}`].filter(Boolean).join(', ')}</div>
+                        {kits && <div className="ci-id">ID or passport <b>{r.idNumber || 'not given'}</b></div>}
                         <div className="ci-items">{items.map(i => itemRow(r, i, marks, false))}</div>
                     </>
                 )}
-                {hire === 'PENDING' && <Link className="ci-unpaid" to={searchLink('bike-hires', r.id, year)} state={state}><LuBike aria-hidden /><span><b>Hire bike not paid</b><small>Open it in Bike hires</small></span></Link>}
+                {hire === 'PENDING' && (can(admin, 'money')
+                    ? <Link className="ci-unpaid" to={searchLink('bike-hires', r.id, year)} state={state}><LuBike aria-hidden /><span><b>Hire bike not paid</b><small>Open it in Bike hires</small></span></Link>
+                    : <div className="ci-unpaid"><LuBike aria-hidden /><span><b>Hire bike not paid</b><small>Send them to someone with Money</small></span></div>)}
+                {bikes && !kits && !hire && <p className="ci-meta">No hire bike</p>}
                 {hire === 'RETURNED' && <p className="ci-meta">Hire bike returned</p>}
                 {allGiven && riders.length === 1 && <button type="button" className="ci-next" onClick={next}>Next rider</button>}
             </li>
@@ -200,11 +207,11 @@ export default function CheckInPage() {
                     : search.loading ? <EmptyState>Searching…</EmptyState>
                         : !search.error && (
                             <div className="ci-none">
-                                <p><b>No paid rider matches “{q}”.</b> They may not have paid yet.</p>
+                                <p><b>No paid rider matches “{q}”.</b> They may not have paid yet.{!mayOpen('/admin/registrations') && ' Ask someone with Registrations.'}</p>
                                 <ButtonLink to={searchLink('registrations', q, year)} state={state}><LuSearch aria-hidden /> Look in Registrations</ButtonLink>
                             </div>
                         )}
-            {!canMark && <p className="ci-note">You can search and see what was given. Ticking items needs the Admin role.</p>}
+            {!canMark && <p className="ci-note">You can search and see what was given, but not tick it.</p>}
 
             {team && (
                 <ConfirmWindow

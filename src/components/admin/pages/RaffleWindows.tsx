@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import { LuUndo2, LuWallet } from 'react-icons/lu';
 import type { AdminRaffleTicket } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
@@ -12,6 +11,7 @@ import { StatusPill } from '../ui/StatusPill';
 import Window from '../ui/Window';
 import { fullName } from './registrationFields';
 import { ticketName } from './ticketName';
+import Link from '../ui/Link';
 
 /** The ticket's payment, or its tries, on Payments. */
 const ticketPayment = (t: AdminRaffleTicket, year: number | undefined): string => searchLink('payments', t.mpesaCode || t.id, year);

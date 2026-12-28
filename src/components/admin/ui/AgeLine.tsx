@@ -1,7 +1,7 @@
-import { Link } from 'react-router-dom';
 import { CartesianGrid, LabelList, Line, LineChart, ResponsiveContainer, XAxis, YAxis } from 'recharts';
 import { axisTick } from './chartRange';
 import type { ColumnRow } from './Columns';
+import Link from './Link';
 
 /** The riders by age as a curve, youngest first, with the count at each point. An age opens its riders. */
 export default function AgeLine({ rows, state }: { rows: ColumnRow[]; state: unknown }) {

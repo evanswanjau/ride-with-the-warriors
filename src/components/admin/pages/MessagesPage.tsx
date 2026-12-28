@@ -7,7 +7,7 @@ import { AdminApiError, errorMessage } from '../api/http';
 import { useDebounced } from '../hooks/useDebounced';
 import { useLoad } from '../hooks/useLoad';
 import { useUrlFilters } from '../hooks/useUrlFilters';
-import { hasRole } from '../roles';
+import { canChange } from '../access';
 import BackLink from '../ui/BackLink';
 import { Button, IconButton } from '../ui/Button';
 import ConfirmWindow from '../ui/ConfirmWindow';
@@ -37,7 +37,7 @@ export default function MessagesPage() {
                     <Button onClick={() => setToppingUp(true)}>Top up</Button>
                 </div>
             )} />
-            {hasRole(admin, 'super_admin') ? <Composer onSent={balance.reload} /> : <div className="ov-panel"><p className="ov-none">Only a super admin can send messages. Ask one of them to write to your riders.</p></div>}
+            {canChange(admin, 'messages') ? <Composer onSent={balance.reload} /> : <div className="ov-panel"><p className="ov-none">You can only look, so you cannot send messages.</p></div>}
             {toppingUp && <TopUpWindow onRefresh={balance.reload} onClose={() => setToppingUp(false)} />}
         </>
     );

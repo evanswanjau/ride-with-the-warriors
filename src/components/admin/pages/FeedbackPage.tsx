@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { LuDownload, LuStar } from 'react-icons/lu';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import type { AdminFeedbackEntry } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
 import { useExport } from '../hooks/useExport';
@@ -19,6 +19,7 @@ import Pagination from '../ui/Pagination';
 import { useAdminShell } from '../useAdminShell';
 import { moneyQuery, pageNumber } from './moneyFilters';
 import MoneyTools from './MoneyTools';
+import Link from '../ui/Link';
 
 const LIMIT = 20;
 const ROLES: Record<string, string> = { CYCLIST: 'Rider', ATTENDEE: 'Attendee', SPONSOR: 'Sponsor', ORGANISER: 'Organiser' };

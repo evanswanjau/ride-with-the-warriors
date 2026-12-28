@@ -1,12 +1,12 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import type { AdminUser } from '../../types';
 import { LuKeyRound, LuMoon, LuLogOut, LuSun } from 'react-icons/lu';
 import logo from '../../assets/logos/web/logo_white.webp';
 import { useAdminYear } from './hooks/useAdminYear';
-import { NAV_GROUPS } from './nav';
+import { firstPage, mayOpen, menuFor, pageOf } from './nav';
+import NoAccess from './NoAccess';
 import PasswordWindow from './PasswordWindow';
-import { hasRole } from './roles';
 import Avatar from './ui/Avatar';
 import { LoadingOverlay } from './ui/Feedback';
 import Notice from './ui/Notice';
@@ -38,6 +38,12 @@ export default function AdminLayout({ admin, onLogout }: AdminLayoutProps) {
 
     const shell: AdminShell = { admin, dark, year, event, reloadEvents };
 
+    const { pathname, search } = useLocation();
+    const start = firstPage(admin);
+    // The Overview is where signing in leads; someone without one starts at their desk.
+    const page = mayOpen(admin, pathname) ? <Outlet key={`${year}|${admin?.role}|${admin?.areas}`} context={shell} />
+        : !pageOf(pathname).path && mayOpen(admin, start) ? <Navigate to={`${start}${search}`} replace /> : <NoAccess />;
+
     return (
         <div className={`ad-root ${dark ? 'ad-dark' : 'ad-light'}`}>
             <aside className="ad-side">
@@ -52,10 +58,10 @@ export default function AdminLayout({ admin, onLogout }: AdminLayoutProps) {
                 </div>
                 <div id="admin-menu" className={`ad-menu${menuOpen ? ' open' : ''}`}>
                     <nav className="ad-sidebar" aria-label="Admin">
-                        {NAV_GROUPS.map(({ title, items }) => (
+                        {menuFor(admin).map(({ title, items }) => (
                             <div key={title ?? 'top'} className="ad-nav-group">
                                 {title && <div className="ad-nav-title">{title}</div>}
-                                {items.filter(item => !item.minRole || hasRole(admin, item.minRole)).map(({ path, label, icon: Icon }) => (
+                                {items.map(({ path, label, icon: Icon }) => (
                                     <NavLink
                                         key={label}
                                         to={`/admin${path ? `/${path}` : ''}${yearSearch}`}
@@ -82,7 +88,7 @@ export default function AdminLayout({ admin, onLogout }: AdminLayoutProps) {
             <div style={{ minWidth: 0 }}>
                 <main className="ad-main">
                     <Suspense fallback={<PageLoading />}>
-                        {ready ? <Outlet key={year} context={shell} /> : <PageLoading />}
+                        {ready ? page : <PageLoading />}
                     </Suspense>
                 </main>
             </div>

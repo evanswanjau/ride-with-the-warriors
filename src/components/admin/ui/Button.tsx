@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
-import { Link, type LinkProps } from 'react-router-dom';
+import type { LinkProps } from 'react-router-dom';
+import Link from './Link';
 
 type Kind = 'main' | 'plain' | 'danger' | 'danger-line' | 'quiet';
 
@@ -8,9 +9,9 @@ export function Button({ kind = 'plain', ...props }: ButtonHTMLAttributes<HTMLBu
     return <button type="button" {...props} className={`ui-btn ui-btn-${kind}`} />;
 }
 
-/** A link to another page that looks like a button. */
+/** A link to another page that looks like a button; not there for someone who may not open the page. */
 export function ButtonLink({ kind = 'plain', ...props }: LinkProps & { kind?: Kind }) {
-    return <Link {...props} className={`ui-btn ui-btn-${kind}`} />;
+    return <Link action {...props} className={`ui-btn ui-btn-${kind}`} />;
 }
 
 interface IconProps {
@@ -28,5 +29,5 @@ export function IconButton({ label, tip, danger, children, onClick }: IconProps 
 }
 
 export function IconLink({ label, tip, children, ...link }: Omit<IconProps, 'danger'> & LinkProps) {
-    return <Link {...link} className="ui-icon" aria-label={label} data-tip={tip}>{children}</Link>;
+    return <Link action {...link} className="ui-icon" aria-label={label} data-tip={tip}>{children}</Link>;
 }

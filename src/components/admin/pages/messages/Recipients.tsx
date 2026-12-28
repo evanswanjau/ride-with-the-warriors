@@ -1,6 +1,5 @@
 import { useRef } from 'react';
 import { LuDownload, LuUpload } from 'react-icons/lu';
-import { Link } from 'react-router-dom';
 import type { ReachNumbers } from '../../../../adminTypes';
 import { adminApi } from '../../api/adminApi';
 import { saveFile } from '../../api/download';
@@ -17,6 +16,7 @@ import RiderTabs from '../RiderTabs';
 import { GROUPS, groupOf, listLink, personLink, type PeopleFile } from './audience';
 import { CONTACT, people } from './messageText';
 import type { Draft } from './useDraft';
+import Link from '../../ui/Link';
 
 type Url = ReturnType<typeof useUrlFilters>;
 
@@ -68,7 +68,7 @@ export default function Recipients({ url, search, state, year, draft, change, fi
                 <p aria-live="polite">
                     {reach ? <><b>{people(reach.recipientsCount)}</b> {reach.recipientsCount === 1 ? 'gets' : 'get'} this message{year && group !== 'typed' && group !== 'file' ? ` (${year})` : ''}</> : counting ? 'Counting…' : reachError ? '' : 'Nobody chosen yet'}
                 </p>
-                {link && <Link className="ad-link" to={link.to} state={state}>{link.label}</Link>}
+                {link && <Link action className="ad-link" to={link.to} state={state}>{link.label}</Link>}
                 {reach && !!reach.repeatedCount && <small>{reach.repeatedCount.toLocaleString()} more {reach.repeatedCount === 1 ? 'shares' : 'share'} a {CONTACT[draft.mode]} with someone in the list. The same message goes there once.</small>}
                 {reach && !!reach.unreachableCount && (
                     <small>
@@ -89,7 +89,7 @@ export default function Recipients({ url, search, state, year, draft, change, fi
 function RiderChoice({ url, year }: { url: Url; year: number | undefined }) {
     const filters = listQuery(url, year);
     const key = JSON.stringify(filters);
-    const list = useLoad(() => adminApi.registrations.list({ ...filters, page: 1, limit: 1 }), key, 'Failed to count the riders');
+    const list = useLoad(() => adminApi.registrations.counts(filters), key, 'Failed to count the riders');
     const options = useLoad(() => adminApi.registrations.options(filters), key, 'Failed to count the filters');
     const cancelled = !url.get('status') && !url.get('late') && !!list.data?.counts?.CANCELLED;
     return (

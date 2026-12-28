@@ -1,11 +1,11 @@
 import { LuCircleCheck, LuEye, LuSend } from 'react-icons/lu';
-import { Link } from 'react-router-dom';
 import type { MessagePreview, SendResult } from '../../../../adminTypes';
 import { Button } from '../../ui/Button';
 import Facts from '../../ui/Facts';
 import { ErrorBanner } from '../../ui/Feedback';
 import { personLink, type Group } from './audience';
 import { people } from './messageText';
+import Link from '../../ui/Link';
 
 interface Props {
     group: Group;

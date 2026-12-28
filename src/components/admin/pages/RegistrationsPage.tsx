@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { LuCircleX, LuDownload, LuEye, LuPencil, LuSend } from 'react-icons/lu';
 import type { AdminRegistration } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
@@ -7,7 +7,7 @@ import { errorMessage } from '../api/http';
 import { saveFile } from '../api/download';
 import { useLoad } from '../hooks/useLoad';
 import { useUrlFilters } from '../hooks/useUrlFilters';
-import { hasRole } from '../roles';
+import { can, canChange as mayChange } from '../access';
 import Avatar from '../ui/Avatar';
 import BackLink from '../ui/BackLink';
 import { Button, ButtonLink, IconButton, IconLink } from '../ui/Button';
@@ -26,9 +26,9 @@ import { amountOf, fullName } from './registrationFields';
 import { listQuery, messageLink } from './registrationFilters';
 import RegistrationTools from './RegistrationTools';
 import RiderTabs from './RiderTabs';
+import Link from '../ui/Link';
 
 const LIMIT = 25;
-const COLUMNS = 8;
 const NEWEST: Sort = { by: 'registered', dir: 'desc' };
 /** The table's head sorts on a wide screen; a phone has this list. */
 const SORTS = [['registered desc', 'Newest first'], ['registered asc', 'Oldest first'], ['name asc', 'Name'], ['amount desc', 'Highest amount']] as const;
@@ -44,10 +44,13 @@ export default function RegistrationsPage() {
     const [notice, setNotice] = useState<string | null>(null);
     const [exportError, setExportError] = useState<string | null>(null);
     const [exporting, setExporting] = useState(false);
-    const canChange = hasRole(admin, 'admin');
+    const canChange = mayChange(admin, 'registrations');
 
     const page = Math.max(1, Number(url.get('page')) || 1);
-    const sort: Sort = url.get('sort') ? { by: url.get('sort'), dir: url.get('dir') === 'desc' ? 'desc' : 'asc' } : NEWEST;
+    const seesMoney = can(admin, 'money');
+    const columns = seesMoney ? 8 : 7;
+    const sorts = SORTS.filter(([v]) => seesMoney || !v.startsWith('amount'));
+    const sort: Sort = url.get('sort') && (seesMoney || url.get('sort') !== 'amount') ? { by: url.get('sort'), dir: url.get('dir') === 'desc' ? 'desc' : 'asc' } : NEWEST;
     const filters = listQuery(url, year);
     const query = { ...filters, page, limit: LIMIT, sort: sort.by, dir: sort.dir };
     const list = useLoad(() => adminApi.registrations.list(query), JSON.stringify(query), 'Failed to load registrations');
@@ -81,14 +84,14 @@ export default function RegistrationsPage() {
             <BackLink />
             <PageHeader title="Registrations" actions={(
                 <div className="rg-head-acts">
-                    {hasRole(admin, 'super_admin') && !!totals?.riders && <ButtonLink to={messageLink(state.from)} state={state}><LuSend aria-hidden /> Message these riders</ButtonLink>}
+                    {mayChange(admin, 'messages') && !!totals?.riders && <ButtonLink to={messageLink(state.from)} state={state}><LuSend aria-hidden /> Message these riders</ButtonLink>}
                     {canChange && <Button onClick={handleExport} disabled={exporting} title="Downloads the riders in the list below"><LuDownload aria-hidden /> Export</Button>}
                 </div>
             )} />
 
             <div className="ov-panel">
                 <RiderTabs url={url} list={list.data}>
-                    {hasRole(admin, 'super_admin') && !!list.data?.lateCount && <Link className="ad-link rg-write" to={messageLink(here.search, { late: '1', status: '' })} state={state}><LuSend aria-hidden />Message them</Link>}
+                    {mayChange(admin, 'messages') && !!list.data?.lateCount && <Link action className="ad-link rg-write" to={messageLink(here.search, { late: '1', status: '' })} state={state}><LuSend aria-hidden />Message them</Link>}
                 </RiderTabs>
                 <RegistrationTools url={url} counts={options.data?.options ?? null} />
                 <div className="rg-sum">
@@ -98,7 +101,7 @@ export default function RegistrationsPage() {
                         {!!totals?.unpaidKes && <span><b>{kes(totals.unpaidKes)}</b> not paid yet</span>}
                     </p>
                     <select className="ui-in rg-sort" aria-label="Sort by" value={`${sort.by} ${sort.dir}`} onChange={e => { const [by, dir] = e.target.value.split(' '); onSort({ by, dir: dir as Sort['dir'] }); }}>
-                        {SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                        {sorts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                         {!SORTS.some(([v]) => v === `${sort.by} ${sort.dir}`) && <option value={`${sort.by} ${sort.dir}`}>{sort.by === 'name' ? 'Name, Z to A' : 'Lowest amount'}</option>}
                     </select>
                 </div>
@@ -110,7 +113,7 @@ export default function RegistrationsPage() {
                                 <th className="ad-th">Team</th>
                                 <th className="ad-th">Circuit</th>
                                 <th className="ad-th">Phone</th>
-                                <SortHead label="Amount" by="amount" first="desc" sort={sort} onSort={onSort} />
+                                {seesMoney && <SortHead label="Amount" by="amount" first="desc" sort={sort} onSort={onSort} />}
                                 <th className="ad-th">Status</th>
                                 <SortHead label="Registered" by="registered" first="desc" sort={sort} onSort={onSort} />
                                 <th className="ad-th" aria-label="Actions" />
@@ -118,15 +121,15 @@ export default function RegistrationsPage() {
                         </thead>
                         <tbody>
                             {rows.length === 0 && (list.loading || !list.data
-                                ? <TableMessage colSpan={COLUMNS}>{list.error ? 'The list could not be loaded.' : 'Loading…'}</TableMessage>
-                                : <TableMessage colSpan={COLUMNS}>No riders match. Try fewer filters or another spelling.</TableMessage>)}
+                                ? <TableMessage colSpan={columns}>{list.error ? 'The list could not be loaded.' : 'Loading…'}</TableMessage>
+                                : <TableMessage colSpan={columns}>No riders match. Try fewer filters or another spelling.</TableMessage>)}
                             {rows.map(reg => (
                                 <tr key={reg.id} className="ad-tr" onClick={() => navigate(riderPage(reg), { state })}>
                                     <td className="ad-td rg-name"><Avatar name={fullName(reg)} /><Link to={riderPage(reg)} state={state} onClick={e => e.stopPropagation()}>{fullName(reg)}</Link>{reg.isMilitary && <small>Military</small>}</td>
                                     <td className="ad-td rg-team" title={reg.teamName ?? undefined}>{reg.teamName}</td>
                                     <td className="ad-td rg-circuit"><CircuitName circuit={reg.circuitId} /> <small>{reg.category}</small></td>
                                     <td className="ad-td rg-phone">{reg.phoneNumber}</td>
-                                    <td className={`ad-td rg-amount${reg.totalAmount ? '' : ' is-none'}`}>{amountOf(reg)}</td>
+                                    {seesMoney && <td className={`ad-td rg-amount${reg.totalAmount ? '' : ' is-none'}`}>{amountOf(reg)}</td>}
                                     <td className="ad-td rg-status"><StatusPill status={reg.status} /></td>
                                     <td className="ad-td rg-date">{dayTime(reg.createdAt)}</td>
                                     <td className="ad-td rg-acts" onClick={e => e.stopPropagation()}>

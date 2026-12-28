@@ -1,13 +1,13 @@
 import { useCallback, useState } from 'react';
 import { LuBike, LuEye, LuPencil, LuRefreshCw, LuUndo2, LuWallet } from 'react-icons/lu';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import type { AdminBikeHire, BikeHireStatus } from '../../../adminTypes';
+import { can, canChange as mayChange } from '../access';
 import { adminApi } from '../api/adminApi';
 import { errorMessage } from '../api/http';
 import { useLoad } from '../hooks/useLoad';
 import { useUrlFilters } from '../hooks/useUrlFilters';
 import { inYear, searchLink } from '../links';
-import { hasRole } from '../roles';
 import BackLink from '../ui/BackLink';
 import { Button, IconButton, IconLink } from '../ui/Button';
 import { ErrorBanner, TableMessage } from '../ui/Feedback';
@@ -25,9 +25,9 @@ import { pageNumber } from './moneyFilters';
 import RecordPaymentWindow from './RecordPaymentWindow';
 import { fullName } from './registrationFields';
 import { HAS_PLACE } from './registrationFilters';
+import Link from '../ui/Link';
 
 const LIMIT = 25;
-const COLUMNS = 7;
 const TABS: { value: BikeHireStatus | ''; label: string }[] = [
     { value: '', label: 'All' },
     { value: 'PENDING', label: 'Not paid' },
@@ -40,7 +40,10 @@ type Acting = { kind: 'paid' | 'unpaidRider' | 'change'; hire: AdminBikeHire };
 
 export default function BikeHiresPage() {
     const { admin, year } = useAdminShell();
-    const canChange = hasRole(admin, 'admin');
+    const canChange = mayChange(admin, 'bikes');
+    const seesMoney = can(admin, 'money');
+    const seesRider = can(admin, 'registrations');
+    const columns = 5 + Number(seesMoney) + Number(seesRider);
     const url = useUrlFilters();
     const here = useLocation();
     const state = { back: { to: `/admin/bike-hires${here.search}`, label: 'bike hires', state: here.state } };
@@ -81,6 +84,7 @@ export default function BikeHiresPage() {
         // While the list reloads its rows may move, so a second click must not land on another rider.
         const disabled = saving !== null || list.loading;
         // With an unpaid entry the bike is paid together with it, on the rider's page.
+        if (h.status === 'PENDING' && !seesMoney) return <small className="mn-sub bh-unpaid">Not paid. Send them to someone with Money.</small>;
         if (h.status === 'PENDING') return HAS_PLACE.includes(h.registration.status) ? <Button disabled={disabled} aria-label={`Record the hire payment of ${name}`} onClick={() => setActing({ kind: 'paid', hire: h })}><LuWallet aria-hidden /> Record payment</Button> : null;
         if (h.status === 'PAID') {
             const handOver = () => (HAS_PLACE.includes(h.registration.status) ? move(h, 'COLLECTED', `Bike handed over to ${name}.`) : setActing({ kind: 'unpaidRider', hire: h }));
@@ -114,8 +118,8 @@ export default function BikeHiresPage() {
                             <tr>
                                 <th className="ad-th">Rider</th>
                                 <th className="ad-th">Bib</th>
-                                <th className="ad-th mn-mail">Email</th>
-                                <th className="ad-th mn-amount">Amount</th>
+                                {seesRider && <th className="ad-th mn-mail">Email</th>}
+                                {seesMoney && <th className="ad-th mn-amount">Amount</th>}
                                 <th className="ad-th">Status</th>
                                 <th className="ad-th">Asked for</th>
                                 <th className="ad-th" aria-label="Actions" />
@@ -123,7 +127,7 @@ export default function BikeHiresPage() {
                         </thead>
                         <tbody>
                             {hires.length === 0 && (
-                                <TableMessage colSpan={COLUMNS}>
+                                <TableMessage colSpan={columns}>
                                     {list.error ? 'The list could not be loaded.' : list.loading || !list.data ? 'Loading…' : 'No bike hires match. Try another tab or spelling.'}
                                 </TableMessage>
                             )}
@@ -138,8 +142,8 @@ export default function BikeHiresPage() {
                                             {r.phoneNumber && <a className="mn-sub" href={`tel:${r.phoneNumber}`}>{r.phoneNumber}</a>}
                                         </td>
                                         <td className="ad-td mn-for">{r.bibNumber ? <Link className="mn-link ad-bib-no" to={searchLink('bibs', r.bibNumber, year)} state={state}>{r.bibNumber}</Link> : 'No bib yet'}</td>
-                                        <td className="ad-td mn-mail" title={r.email ?? undefined}>{r.email && <a className="mn-link" href={`mailto:${r.email}`}>{r.email}</a>}</td>
-                                        <td className="ad-td mn-amount">{h.hasPayment ? <Link className="mn-link" title="See the payment" to={`${searchLink('payments', h.registrationId, year)}&purpose=bike`} state={state}>{kes(h.amount)}</Link> : kes(h.amount)}</td>
+                                        {seesRider && <td className="ad-td mn-mail" title={r.email ?? undefined}>{r.email && <a className="mn-link" href={`mailto:${r.email}`}>{r.email}</a>}</td>}
+                                        {seesMoney && <td className="ad-td mn-amount">{h.hasPayment ? <Link className="mn-link" title="See the payment" to={`${searchLink('payments', h.registrationId, year)}&purpose=bike`} state={state}>{kes(h.amount)}</Link> : kes(h.amount)}</td>}
                                         <td className="ad-td mn-status">
                                             <StatusPill status={h.status} word={HIRE_WORDS[h.status]} />
                                             {!HAS_PLACE.includes(r.status) && <span className="mn-sub">{r.status === 'CANCELLED' ? 'Entry cancelled' : 'Entry not paid'}</span>}
@@ -150,7 +154,7 @@ export default function BikeHiresPage() {
                                                 {canChange && nextStep(h)}
                                                 <span className="ui-icons">
                                                     <IconLink label={`View ${name}`} tip="View rider" to={riderPage} state={state}><LuEye aria-hidden /></IconLink>
-                                                    {canChange && <IconButton label={`Change the hire status of ${name}`} tip="Change status" onClick={() => setActing({ kind: 'change', hire: h })}><LuPencil aria-hidden /></IconButton>}
+                                                    {canChange && (seesMoney || h.status !== 'PENDING') && <IconButton label={`Change the hire status of ${name}`} tip="Change status" onClick={() => setActing({ kind: 'change', hire: h })}><LuPencil aria-hidden /></IconButton>}
                                                 </span>
                                             </span>
                                         </td>
@@ -165,7 +169,7 @@ export default function BikeHiresPage() {
 
             {acting?.kind === 'paid' && <RecordPaymentWindow name={fullName(acting.hire.registration)} what="hire bike" item={{ bikeHireId: acting.hire.id }} due={acting.hire.amount} onClose={close} onDone={done} />}
             {acting?.kind === 'unpaidRider' && <HandOverUnpaidWindow hire={acting.hire} onClose={close} onDone={done} />}
-            {acting?.kind === 'change' && <ChangeHireWindow hire={acting.hire} onClose={close} onDone={done} />}
+            {acting?.kind === 'change' && <ChangeHireWindow hire={acting.hire} money={seesMoney} onClose={close} onDone={done} />}
             <Notice message={notice} onClose={closeNotice} />
         </>
     );

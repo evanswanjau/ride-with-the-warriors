@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { LuDownload, LuEye, LuPrinter, LuTrash2, LuUndo2, LuWallet } from 'react-icons/lu';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import type { AdminRaffleTicket } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
 import { useExport } from '../hooks/useExport';
@@ -25,6 +25,7 @@ import { ticketName } from './ticketName';
 import { RecordTicketPayment } from './RecordItemPayment';
 import { fullName } from './registrationFields';
 import { useRaffleTicketPdf } from './useRaffleTicketPdf';
+import Link from '../ui/Link';
 
 const LIMIT = 25;
 const COLUMNS = 7;
@@ -122,7 +123,7 @@ export default function RafflePage() {
                                                 {canChange && (t.status === 'PAID'
                                                     ? <IconButton label={`Mark ${which} not paid`} tip="Mark not paid" onClick={open('mark')}><LuUndo2 aria-hidden /></IconButton>
                                                     : <IconButton label={`Record a payment for ${which}`} tip="Record payment" onClick={open('mark')}><LuWallet aria-hidden /></IconButton>)}
-                                                {canChange && <IconButton label={`Delete ${which}`} tip="Delete" danger onClick={open('delete')}><LuTrash2 aria-hidden /></IconButton>}
+                                                {hasRole(admin, 'super_admin') && <IconButton label={`Delete ${which}`} tip="Delete" danger onClick={open('delete')}><LuTrash2 aria-hidden /></IconButton>}
                                             </span>
                                         </td>
                                     </tr>

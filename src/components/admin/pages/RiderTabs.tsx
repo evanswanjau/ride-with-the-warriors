@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
 import { LuClock } from 'react-icons/lu';
-import type { RegistrationList } from '../../../adminTypes';
+import type { RiderCounts } from '../../../adminTypes';
 import type { useUrlFilters } from '../hooks/useUrlFilters';
 import { STATUS_TABS } from './registrationFilters';
 
 interface Props {
     url: ReturnType<typeof useUrlFilters>;
     /** Null while it loads. */
-    list: RegistrationList | null;
+    list: RiderCounts | null;
     /** "All" does not count cancelled riders. */
     withoutCancelled?: boolean;
     /** After "Not paid for over 7 days". */

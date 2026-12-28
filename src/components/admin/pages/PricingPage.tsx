@@ -1,5 +1,5 @@
 import { LuUsers } from 'react-icons/lu';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import type { PricingCategory } from '../../../types';
 import { circuitTitle, useCircuitOptions } from '../circuits';
 import { usePricingCategories } from '../hooks/usePricingCategories';
@@ -12,6 +12,7 @@ import { ErrorBanner } from '../ui/Feedback';
 import { cap, kes } from '../ui/format';
 import PageHeader from '../ui/PageHeader';
 import { useAdminShell } from '../useAdminShell';
+import Link from '../ui/Link';
 
 /** Ages past this in a category mean "and over". */
 const OLDEST = 100;
@@ -42,7 +43,7 @@ export default function PricingPage() {
 
             {circuits.map(id => (
                 <section key={id} className="ov-panel" aria-labelledby={`pr-${id}`}>
-                    <div className="ov-head"><h2 id={`pr-${id}`}>{cap(circuitTitle(id))}</h2><Link className="ad-link" to={riders(id)} state={state}>All its riders</Link></div>
+                    <div className="ov-head"><h2 id={`pr-${id}`}>{cap(circuitTitle(id))}</h2><Link action className="ad-link" to={riders(id)} state={state}>All its riders</Link></div>
                     <div className="rg-list">
                         <table className="ad-table mn-table pr-table">
                             <thead>
@@ -74,7 +75,7 @@ export default function PricingPage() {
 
             {event && (
                 <section className="ov-panel" aria-labelledby="pr-event">
-                    <div className="ov-head"><h2 id="pr-event">Raffle and hire bikes</h2><Link className="ad-link" to={inYear('/admin/events', year)} state={state}>{hasRole(admin, 'super_admin') ? 'Change on Events' : 'See Events'}</Link></div>
+                    <div className="ov-head"><h2 id="pr-event">Raffle and hire bikes</h2><Link className="ad-link" to={inYear('/admin/events', year)} state={state}>{hasRole(admin, 'admin') ? 'Change on Events' : 'See Events'}</Link></div>
                     <Facts facts={[['Raffle ticket', kes(event.rafflePrice)], ['Hire bike', kes(event.bikeHirePrice)], ['Hire bikes', event.bikeStock?.toLocaleString() ?? 'No limit']]} />
                     <p className="cm-note">Entry prices are copied from the year before when a year is started. They cannot be changed in the admin yet.</p>
                 </section>

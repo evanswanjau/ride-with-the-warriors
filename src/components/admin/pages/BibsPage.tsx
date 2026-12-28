@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { LuPrinter } from 'react-icons/lu';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import type { BibJobProgress } from '../../../adminTypes';
 import AdminBibVisual from '../AdminBibVisual';
 import { adminApi } from '../api/adminApi';
@@ -23,6 +23,7 @@ import { bibsFileName, generateBibsPdf } from './generateBibs';
 import { pageNumber } from './moneyFilters';
 import { HAS_PLACE, listQuery } from './registrationFilters';
 import RegistrationTools from './RegistrationTools';
+import Link from '../ui/Link';
 
 const LIMIT = 24;
 /** A rider keeps their bib number when the entry is cancelled or set back to not paid, so those are kept apart. */
