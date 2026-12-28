@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { LuPrinter } from 'react-icons/lu';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import type { BibJobProgress } from '../../../adminTypes';
 import AdminBibVisual from '../AdminBibVisual';
 import { adminApi } from '../api/adminApi';
@@ -9,6 +9,7 @@ import { errorMessage } from '../api/http';
 import { useLoad } from '../hooks/useLoad';
 import { usePricingCategories } from '../hooks/usePricingCategories';
 import { useUrlFilters } from '../hooks/useUrlFilters';
+import { inYear } from '../links';
 import { hasRole } from '../roles';
 import BackLink from '../ui/BackLink';
 import { Button } from '../ui/Button';
@@ -59,6 +60,27 @@ export default function BibsPage() {
     const total = list.data?.totals?.riders ?? 0;
     const countOf = (statuses: string[]) => counts && statuses.reduce((n, s) => n + (counts[s] ?? 0), 0);
 
+    const canChange = hasRole(admin, 'admin');
+    const missingQuery = { year, bib: 'missing', page: 1, limit: 1 };
+    const missing = useLoad(() => adminApi.registrations.list(missingQuery), JSON.stringify(missingQuery), 'Failed to count the riders without a bib');
+    const without = missing.data?.totals?.riders ?? 0;
+    const [giving, setGiving] = useState(false);
+    const giveBibs = async () => {
+        if (!year) return;
+        setGiving(true);
+        setPrintError(null);
+        try {
+            const { assigned, stillMissing } = await adminApi.bibs.assignMissing(year);
+            setNotice(`${bibsCount(assigned)} given.${stillMissing ? ` ${stillMissing.toLocaleString()} could not be given: check their circuit and category.` : ''}`);
+            list.reload();
+            missing.reload();
+        } catch (e) {
+            setPrintError(errorMessage(e, 'The bibs could not be given.'));
+        } finally {
+            setGiving(false);
+        }
+    };
+
     const print = async () => {
         setPrintError(null);
         setProgress({ pct: 0, processed: 0, total });
@@ -77,13 +99,19 @@ export default function BibsPage() {
             {list.error && <ErrorBanner message={list.error} onAction={list.reload} />}
             {printError && <ErrorBanner message={printError} actionLabel="Close" onAction={() => setPrintError(null)} />}
             <BackLink />
-            <PageHeader title="Bibs" actions={hasRole(admin, 'admin') && (
+            <PageHeader title="Bibs" actions={canChange && (
                 // Until the list has followed the filters, its number is not yet the one that would be printed.
                 <Button kind="main" disabled={!!progress || list.loading || !!list.error || total === 0} title="A PDF of every bib in the list below, two to a page" onClick={print}>
                     <LuPrinter aria-hidden /> {progress ? `Preparing ${progress.pct}%` : total ? `Print ${bibsCount(total)}` : 'Print bibs'}
                 </Button>
             )} />
 
+            {without > 0 && (
+                <div className="cm-warn bb-missing">
+                    <span><b>{without.toLocaleString()} paid {without === 1 ? 'rider has' : 'riders have'} no bib.</b> <Link className="ad-link" to={inYear('/admin/registrations?bib=missing', year)} state={state}>See who</Link></span>
+                    {canChange && !!year && <Button disabled={giving} onClick={giveBibs}>{giving ? 'Giving…' : 'Give them bibs'}</Button>}
+                </div>
+            )}
             <div className="ov-panel">
                 <Tabs label="Status" value={tab.value} onPick={v => url.set({ status: v })}
                     tabs={TABS.filter(t => !t.value || t === tab || countOf(t.statuses)).map(t => ({ value: t.value, label: t.label, count: countOf(t.statuses) }))} />

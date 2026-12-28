@@ -1,7 +1,7 @@
 import type { IconType } from 'react-icons';
 import {
-    LuBike, LuCalendarDays, LuChartColumn, LuHeartHandshake, LuIdCard, LuLayoutDashboard,
-    LuMessageSquareText, LuScanLine, LuSend, LuShare2, LuShieldCheck, LuTag,
+    LuBike, LuCalendarDays, LuChartColumn, LuHeartHandshake, LuHourglass, LuIdCard, LuInbox, LuLayoutDashboard,
+    LuMailCheck, LuMessageSquareText, LuScanLine, LuSend, LuShare2, LuShieldCheck, LuTag,
     LuTicket, LuUsers, LuWallet,
 } from 'react-icons/lu';
 import type { AdminRole } from './roles';
@@ -36,6 +36,7 @@ export const NAV_GROUPS: NavGroup[] = [
             { path: 'checkin', label: 'Check-in', icon: LuScanLine },
             { path: 'bibs', label: 'Bibs', icon: LuIdCard },
             { path: 'bike-hires', label: 'Bike Hires', icon: LuBike },
+            { path: 'waitlist', label: 'Waiting list', icon: LuHourglass },
         ],
     },
     {
@@ -50,6 +51,8 @@ export const NAV_GROUPS: NavGroup[] = [
         title: 'Outreach',
         items: [
             { path: 'communications', label: 'Communications', icon: LuSend },
+            { path: 'sent', label: 'Sent messages', icon: LuMailCheck },
+            { path: 'enquiries', label: 'Contact messages', icon: LuInbox },
             { path: 'referrals', label: 'Referrals', icon: LuShare2 },
             { path: 'feedback', label: 'Feedback', icon: LuMessageSquareText },
         ],

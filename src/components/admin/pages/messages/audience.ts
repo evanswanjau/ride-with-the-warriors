@@ -5,9 +5,9 @@ import { kenyaToday, rangeLabel } from '../../ui/dates';
 import { chosenLabel, listQuery, STATUS_TABS, TICK_FILTERS } from '../registrationFilters';
 import type { Draft } from './useDraft';
 
-export type Group = 'riders' | 'raffle' | 'donors' | 'typed' | 'file';
-export const GROUPS: readonly (readonly [Group, string])[] = [['riders', 'Riders'], ['raffle', 'Raffle buyers'], ['donors', 'Donors'], ['typed', 'Type them in'], ['file', 'From a file']];
-const AT_SERVER = { riders: 'cyclist', raffle: 'raffle', donors: 'donor', typed: 'custom', file: 'csv' } as const;
+export type Group = 'riders' | 'raffle' | 'donors' | 'notify' | 'opening' | 'typed' | 'file';
+export const GROUPS: readonly (readonly [Group, string])[] = [['riders', 'Riders'], ['raffle', 'Raffle buyers'], ['donors', 'Donors'], ['notify', 'Asked to be told'], ['opening', 'Opening day'], ['typed', 'Type them in'], ['file', 'From a file']];
+const AT_SERVER = { riders: 'cyclist', raffle: 'raffle', donors: 'donor', notify: 'notify', opening: 'opening', typed: 'custom', file: 'csv' } as const;
 
 /** An uploaded list. */
 export interface PeopleFile { name: string; people: CsvRecipient[]; errors: string[] }
@@ -34,6 +34,8 @@ export function audienceOf(url: Address, draft: Draft, file: PeopleFile | null, 
 export function audienceWords(url: Address): string {
     const group = groupOf(url);
     const name = GROUPS.find(([g]) => g === group)![1];
+    if (group === 'notify') return 'People who asked to be told';
+    if (group === 'opening') return 'Last year’s riders who have not entered yet, and people who asked to be told';
     if (group === 'typed') return 'The people you typed in';
     if (group === 'file') return 'The people in your file';
     const status = url.get('late') ? 'not paid for over 7 days' : STATUS_TABS.find(t => t.value && t.value === url.get('status'))?.label.toLowerCase();

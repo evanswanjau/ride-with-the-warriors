@@ -1,5 +1,5 @@
 import type { RegistrationHistory } from '../../../adminTypes';
-import { formatDay, statusWord } from '../ui/format';
+import { formatDay, kes, statusWord } from '../ui/format';
 
 export interface ChangeLine {
     id: string;
@@ -15,6 +15,7 @@ export interface ChangeLine {
 const FIELDS: Record<string, string> = {
     firstName: 'First name', lastName: 'Last name', email: 'Email', phoneNumber: 'Phone', dob: 'Date of birth', gender: 'Gender',
     tshirtSize: 'Kit size', emergencyContactName: 'Emergency contact', emergencyPhone: 'Emergency phone',
+    category: 'Category', bibNumber: 'Bib',
 };
 const STATUS_ROUTE = 'PATCH /api/v1/admin/registrations/:id';
 
@@ -42,6 +43,8 @@ function describe(action: string, d: Details): string[] | null {
         case STATUS_ROUTE: return [changed('Status', null, text(d.status) ? statusWord(text(d.status)!) : null)];
         case 'registration:move': return [text(d.toTeam) ? changed('Team', d.fromTeam, d.toTeam) : 'Moved to another entry'];
         case 'registration:cancel': return [Number(d.cancelled) > 1 ? `Entry cancelled, ${d.cancelled} riders` : 'Entry cancelled'];
+        case 'registration:cancel-rider': return [d.removed ? 'Rider taken off the entry' : 'Rider cancelled'];
+        case 'registration:pay-share': return [`Share of ${kes(Number(d.amountKes) || 0)} paid in cash`];
         // Refund notes have their own list; the other rows repeat these.
         default: return null;
     }

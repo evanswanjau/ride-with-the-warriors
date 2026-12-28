@@ -48,7 +48,7 @@ export default function CancelEntryWindow({ reg, onClose, onDone }: Props) {
                         {riders.map(r => <li key={r.id}><Avatar name={fullName(r)} /><b>{fullName(r)}</b><span>{roleInEntry(r)}</span></li>)}
                     </ul>
                 )}
-                {data && <p>{paid > 0 ? `${together ? `The ${group} has` : `${fullName(reg)} has`} paid ${kes(paid)}. Cancelling does not send it back.` : 'Nothing has been paid for this entry.'}</p>}
+                {data && <p>{paid > 0 ? `${together ? `The ${group} has` : `${fullName(reg)} has`} paid ${kes(paid)}. Cancelling does not send it back: it waits in Payments, under To sort out.` : 'Nothing has been paid for this entry.'} {together ? 'They are' : 'The rider is'} told by SMS and email.</p>}
                 <TextField wide label="Reason" value={reason} onChange={e => setReason(e.target.value)} maxLength={500} placeholder="Why is this entry being cancelled?" error={tried ? reasonMistake(reason) : null} />
                 {error && <ErrorBanner message={error} />}
                 <div className="ui-win-end">

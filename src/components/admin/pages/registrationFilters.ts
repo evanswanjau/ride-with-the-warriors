@@ -74,6 +74,8 @@ export function listQuery({ get }: Address, year: number | undefined): Query {
         search: get('search').trim(),
         status: tab.statuses.join(','),
         late: get('late') ? 'true' : '',
+        // Riders with a place whose bib is still missing; opened from Bibs.
+        bib: get('bib') === 'missing' ? 'missing' : '',
         dateFrom: get('from'),
         dateTo: get('to'),
         ...Object.fromEntries(TICK_FILTERS.map(f => [f.param, get(f.key)])),
@@ -81,7 +83,7 @@ export function listQuery({ get }: Address, year: number | undefined): Query {
 }
 
 /** Everything "Clear all" removes. The status tab stays. */
-export const CLEARED = Object.fromEntries(['search', 'from', 'to', ...TICK_FILTERS.map(f => f.key)].map(k => [k, '']));
+export const CLEARED = Object.fromEntries(['search', 'from', 'to', 'bib', ...TICK_FILTERS.map(f => f.key)].map(k => [k, '']));
 
 /** Communications with the list's own filters (and `change` to them), to write to those riders. Nothing is sent by opening it. */
 export function messageLink(listSearch: string, change: Record<string, string> = {}): string {

@@ -13,6 +13,7 @@ export interface AdminRegistration {
     emergencyPhone?: string | null;
     idNumber?: string | null;
     dob?: string | null;
+    gender?: string | null;
     isCaptain?: boolean;
     guardianName?: string | null;
     eventYear?: number;
@@ -438,6 +439,7 @@ export interface RiderDetailsEdit {
     email?: string | null;
     phoneNumber?: string | null;
     dob?: string | null;
+    gender?: string | null;
     tshirtSize?: string | null;
     emergencyContactName?: string | null;
     emergencyPhone?: string | null;

@@ -241,6 +241,12 @@
 .fb-answers p { margin: 0; max-width: 70ch; line-height: 1.55; color: var(--ad-t1); white-space: pre-wrap; overflow-wrap: anywhere; }
 .fb-none { margin: 8px 0 0 44px; color: var(--ad-t3); }
 
+.eq-text { margin: 10px 0 0 44px; }
+.eq-text h3 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+.eq-text p { margin: 0; max-width: 75ch; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.eq-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 12px; }
+.eq-acts small { font-size: 13px; color: var(--ad-t3); }
+
 /* ── One rider: a page of its own ───────────────────────────────────── */
 .rd-head { display: grid; gap: 14px; justify-items: start; }
 .rd-name { display: flex; align-items: center; gap: 16px; }
@@ -323,6 +329,7 @@
 .ad-cols b { font-size: 13px; font-weight: 600; text-align: center; }
 .ad-cols i { flex: 0 1 auto; width: 100%; max-width: 34px; align-self: center; min-height: 1px; border-radius: 4px 4px 0 0; background: var(--ad-slate); }
 
+.bb-missing { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 /* Money the site cannot place: above the payments to sort out. */
 .mn-lost { margin: 14px 0 4px; padding: 14px 16px; border: 1px solid var(--ad-todo-line); border-radius: 12px; background: var(--ad-todo-soft); }
 .mn-lost h2 { margin: 0; font-size: 15px; font-weight: 600; }
@@ -414,7 +421,7 @@
     .fb-top, .fb-answers { grid-template-columns: minmax(0, 1fr); }
     .fb-bars button { min-height: 44px; }
     .fb-who time { margin-left: 0; }
-    .fb-answers, .fb-none { margin-left: 0; }
+    .fb-answers, .fb-none, .eq-text { margin-left: 0; }
     .rf-table .ad-tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .rf-table .mn-who { grid-area: 1 / 1 / 2 / 3; }
     .rf-table .mn-status { grid-area: 1 / 3; }

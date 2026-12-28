@@ -26,6 +26,7 @@ export default function RiderTabs({ url, list, withoutCancelled, children }: Pro
                 <button key={t.value} type="button" aria-pressed={!late && url.get('status') === t.value} onClick={() => url.set({ status: t.value, late: '' })}>{t.label} <span>{list ? countOf(t.statuses).toLocaleString() : ''}</span></button>
             ))}
             <button type="button" className="rg-late" aria-pressed={late} onClick={() => url.set({ late: late ? '' : '1', status: '' })}><LuClock aria-hidden />Not paid for over 7 days <span>{list?.lateCount?.toLocaleString() ?? ''}</span></button>
+            {url.get('bib') === 'missing' && <button type="button" aria-pressed onClick={() => url.set({ bib: '' })}>No bib yet <span>{list?.totals?.riders.toLocaleString() ?? ''}</span></button>}
             {children}
         </div>
     );

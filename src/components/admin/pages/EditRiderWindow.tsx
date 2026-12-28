@@ -4,7 +4,9 @@ import { adminApi } from '../api/adminApi';
 import { useSave } from '../hooks/useSave';
 import { Button } from '../ui/Button';
 import { kenyaToday } from '../ui/dates';
+import ConfirmWindow from '../ui/ConfirmWindow';
 import { ErrorBanner } from '../ui/Feedback';
+import { kes } from '../ui/format';
 import { ChoiceField, TextField } from '../ui/Field';
 import Window from '../ui/Window';
 import { fullName } from './registrationFields';
@@ -18,6 +20,8 @@ interface Props {
     onDone: (message: string) => void;
 }
 
+const GENDERS = [['female', 'Woman'], ['male', 'Man']] as const;
+
 /** Corrects a rider's details, with a reason that is kept. */
 export default function EditRiderWindow({ reg, onClose, onDone }: Props) {
     const [before] = useState(() => riderForm(reg));
@@ -26,6 +30,9 @@ export default function EditRiderWindow({ reg, onClose, onDone }: Props) {
     // Mistakes show after the first try to save, then follow the typing.
     const [tried, setTried] = useState(false);
     const { busy, error, save } = useSave('Could not save the details');
+    /** Saved, and the new birth date belongs to another category. */
+    const [move, setMove] = useState<{ category: string; amountKes: number } | null>(null);
+    const name = fullName(reg);
 
     const edit = changedFields(before, form);
     const changed = Object.keys(edit).length > 0;
@@ -37,8 +44,25 @@ export default function EditRiderWindow({ reg, onClose, onDone }: Props) {
         e.preventDefault();
         setTried(true);
         if (Object.keys(riderMistakes(edit, kenyaToday())).length || reasonMistake(reason)) return;
-        save(() => adminApi.registrations.editDetails(reg.id, { ...edit, reason: reason.trim() }), () => onDone(`${fullName(reg)} saved.`));
+        let other: typeof move = null;
+        save(async () => { other = (await adminApi.registrations.editDetails(reg.id, { ...edit, reason: reason.trim() })).categoryNow ?? null; },
+            () => { if (other) setMove(other); else onDone(`${name} saved.`); });
     };
+
+    if (move) {
+        return (
+            <ConfirmWindow
+                title={`Move to ${move.category}?`}
+                body={`The details are saved. At this age ${name} belongs in ${move.category}, not ${reg.category}. ${reg.bibNumber ? 'Moving gives them a new bib number. ' : ''}What they paid stays the same.`}
+                facts={[['Now', reg.category], ['By age', `${move.category}, ${kes(move.amountKes)}`]]}
+                confirmLabel="Move the rider"
+                keepLabel={`Keep ${reg.category}`}
+                onConfirm={() => adminApi.registrations.editDetails(reg.id, { reason: reason.trim(), applyCategory: true })}
+                onDone={() => onDone(`${name} moved to ${move.category}.`)}
+                onClose={() => onDone(`${name} saved, still in ${reg.category}.`)}
+            />
+        );
+    }
 
     return (
         <Window title={`Edit ${fullName(reg)}`} person={fullName(reg)} busy={busy} onClose={onClose}>
@@ -48,7 +72,8 @@ export default function EditRiderWindow({ reg, onClose, onDone }: Props) {
                 <TextField label="Phone" inputMode="tel" {...box('phoneNumber')} />
                 <TextField label="Email" type="email" {...box('email')} />
                 <TextField label="Date of birth" type="date" max={kenyaToday()} {...box('dob')} />
-                <ChoiceField label="Kit size" value={form.tshirtSize} options={sizes} onChange={tshirtSize => setForm(f => ({ ...f, tshirtSize }))} />
+                <ChoiceField label="Gender" value={form.gender.toLowerCase()} options={GENDERS} onChange={gender => setForm(f => ({ ...f, gender }))} />
+                <ChoiceField wide label="Kit size" value={form.tshirtSize} options={sizes} onChange={tshirtSize => setForm(f => ({ ...f, tshirtSize }))} />
                 <TextField label="Emergency contact" {...box('emergencyContactName')} />
                 <TextField label="Emergency phone" inputMode="tel" {...box('emergencyPhone')} />
                 <TextField wide label="Reason for the change" value={reason} onChange={e => setReason(e.target.value)} maxLength={500} placeholder="For example, rider gave a new number" error={tried ? reasonMistake(reason) : null} />

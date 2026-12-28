@@ -3,19 +3,20 @@ import { LuBike, LuCheck, LuSearch, LuX } from 'react-icons/lu';
 import { Link, useLocation } from 'react-router-dom';
 import type { CheckInItem, CheckInRider } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
-import { errorMessage } from '../api/http';
+import { AdminApiError, errorMessage } from '../api/http';
 import { useLoad } from '../hooks/useLoad';
 import { useUrlFilters } from '../hooks/useUrlFilters';
 import { inYear, searchLink } from '../links';
 import { hasRole } from '../roles';
 import { useAdminShell } from '../useAdminShell';
 import BackLink from '../ui/BackLink';
-import { ButtonLink } from '../ui/Button';
+import { Button, ButtonLink } from '../ui/Button';
 import ConfirmWindow from '../ui/ConfirmWindow';
 import { EmptyState, ErrorBanner } from '../ui/Feedback';
 import PageHeader from '../ui/PageHeader';
 import SearchBox from '../ui/SearchBox';
 import { cap, timeOrDay } from '../ui/format';
+import { givenAlready, moreFound, teamsIn, type DeskTeam } from './checkInWords';
 import { fullName } from './registrationFields';
 import './checkIn.css';
 
@@ -41,11 +42,16 @@ export default function CheckInPage() {
     const q = url.get('search').trim();
     // A page opened from here comes back to the same search.
     const state = { back: { to: `/admin/checkin${here.search}`, label: 'check-in', state: here.state } };
-    const search = useLoad(() => (q.length >= 2 ? adminApi.checkIn.search(q, year) : Promise.resolve({ riders: [] as CheckInRider[] })), `${year}|${q}`, 'Search failed');
+    const search = useLoad(() => (q.length >= 2 ? adminApi.checkIn.search(q, year) : Promise.resolve({ riders: [] as CheckInRider[], total: 0 })), `${year}|${q}`, 'Search failed');
     const [overrides, setOverrides] = useState<Record<string, Marks>>({});
     const [busy, setBusy] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [takingBack, setTakingBack] = useState<{ rider: CheckInRider; item: Item } | null>(null);
+
+    /** A whole team or family about to get theirs. */
+    const [team, setTeam] = useState<{ team: DeskTeam; item: 'bib' | 'tshirt' } | null>(null);
+    /** "Already given at 7:04 by Jane", on the rider it is about. */
+    const [refused, setRefused] = useState<Record<string, string>>({});
 
     const next = () => {
         url.set({ search: '' });
@@ -60,16 +66,31 @@ export default function CheckInPage() {
     const give = async (rider: CheckInRider, item: CheckInItem) => {
         setBusy(`${rider.id}:${item}`);
         setError(null);
+        setRefused({});
         try {
             await mark(rider, item, true);
         } catch (e) {
+            // The other desk was first: show it as given, and by whom.
+            const theirs = e instanceof AdminApiError && e.code === 'ALREADY_GIVEN' ? givenAlready(item, e.details) : null;
+            if (theirs) {
+                setOverrides(o => ({ ...o, [rider.id]: { ...(rider.checkIn ?? {}), ...theirs } as Marks }));
+                setRefused({ [rider.id]: errorMessage(e, '') });
+                return;
+            }
             setError(errorMessage(e, 'Could not save. Try again.'));
         } finally {
             setBusy(null);
         }
     };
 
-    const riders = q.length < 2 ? [] : search.data?.riders ?? [];
+    const giveTeam = async ({ team: { entryId }, item }: NonNullable<typeof team>) => {
+        const { checkIns } = await adminApi.checkIn.markEntry(entryId, item);
+        setOverrides(o => ({ ...o, ...Object.fromEntries(checkIns.map(c => [c.registrationId, c])) }));
+    };
+
+    const riders = (q.length < 2 ? [] : search.data?.riders ?? []).map(r => (r.id in overrides ? { ...r, checkIn: overrides[r.id] } : r));
+    const teams = canMark ? teamsIn(riders).filter(t => t.bib + t.tshirt > 0) : [];
+    const more = moreFound(riders.length, search.data?.total);
     // A bib number is typed very large; a name or phone needs the smaller size to fit.
     const looksLikeBib = /^\d{1,5}$/.test(q);
 
@@ -98,7 +119,7 @@ export default function CheckInPage() {
     };
 
     const card = (r: CheckInRider) => {
-        const marks = r.id in overrides ? overrides[r.id] : r.checkIn;
+        const marks = r.checkIn;
         const hire = r.bikeHire?.status;
         const items = ITEMS.filter(i => i.item !== 'bike' || hire === 'PAID' || hire === 'COLLECTED');
         const allGiven = hire !== 'PENDING' && items.every(i => marks?.[i.at]);
@@ -106,6 +127,7 @@ export default function CheckInPage() {
         const rider = <Link to={inYear(`/admin/registrations/${r.id}`, year)} state={state}>{name}</Link>;
         return (
             <li key={r.id} aria-label={name}>
+                {refused[r.id] && <p className="cm-warn ci-refused" role="alert">{refused[r.id]}</p>}
                 {allGiven ? (
                     <>
                         <div className="ci-all" role="status">
@@ -143,7 +165,17 @@ export default function CheckInPage() {
             </div>
             {(error || search.error) && <ErrorBanner message={error ?? search.error ?? ''} actionLabel={error ? 'Close' : 'Retry'} onAction={() => { if (error) setError(null); else search.reload(); }} />}
             {q.length < 2 ? <EmptyState>Type at least 2 letters or digits.</EmptyState>
-                : riders.length > 0 ? <ul className={`ci-list${search.loading ? ' is-loading' : ''}`} aria-busy={search.loading}>{riders.map(card)}</ul>
+                : riders.length > 0 ? <>
+                    {teams.map(t => (
+                        <div key={t.entryId} className="ci-team">
+                            <span><b>{t.name}</b><small>{t.riders} riders here</small></span>
+                            {t.bib > 0 && <Button onClick={() => setTeam({ team: t, item: 'bib' })}>Give all bibs ({t.bib})</Button>}
+                            {t.tshirt > 0 && <Button onClick={() => setTeam({ team: t, item: 'tshirt' })}>Give all T-shirts ({t.tshirt})</Button>}
+                        </div>
+                    ))}
+                    <ul className={`ci-list${search.loading ? ' is-loading' : ''}`} aria-busy={search.loading}>{riders.map(card)}</ul>
+                    {more && <p className="ci-more">{more}</p>}
+                </>
                     : search.loading ? <EmptyState>Searching…</EmptyState>
                         : !search.error && (
                             <div className="ci-none">
@@ -153,6 +185,19 @@ export default function CheckInPage() {
                         )}
             {!canMark && <p className="ci-note">You can search and see what was given. Ticking items needs the Admin role.</p>}
 
+            {team && (
+                <ConfirmWindow
+                    title={`Give ${team.item === 'bib' ? 'bibs' : 'T-shirts'} to all of ${team.team.name}?`}
+                    body={`Every paid rider in ${team.team.name} who does not have ${team.item === 'bib' ? 'a bib' : 'a T-shirt'} yet is marked as given.`}
+                    names={riders.filter(r => r.entryId === team.team.entryId && !r.checkIn?.[team.item === 'bib' ? 'bibGivenAt' : 'tshirtGivenAt'])
+                        .map(r => ({ name: fullName(r), note: (team.item === 'bib' ? r.bibNumber : r.tshirtSize) ?? undefined }))}
+                    confirmLabel={team.item === 'bib' ? 'Give the bibs' : 'Give the T-shirts'}
+                    keepLabel="Not yet"
+                    onConfirm={() => giveTeam(team)}
+                    onDone={() => setTeam(null)}
+                    onClose={() => setTeam(null)}
+                />
+            )}
             {takingBack && (
                 <ConfirmWindow
                     title={`Take back the ${takingBack.item.label.toLowerCase()}?`}

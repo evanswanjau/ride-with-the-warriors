@@ -52,6 +52,8 @@ export default function Recipients({ url, search, state, year, draft, change, fi
             {(group === 'raffle' || group === 'donors') && (
                 <Tabs label="Status" value={url.get('status')} onPick={v => url.set({ status: v })} tabs={[{ value: '', label: 'All' }, { value: 'PAID', label: 'Paid' }, { value: 'UNPAID', label: 'Not paid' }]} />
             )}
+            {group === 'notify' && <p className="cm-note">People who left their email on the website to hear when registration opens. They gave no phone number, so choose email in step 2.</p>}
+            {group === 'opening' && <p className="cm-note">Last year’s riders who have not entered this year, and the people who asked to be told. Each phone and email gets it once. Nothing is sent by itself: you send it here on opening day.</p>}
             {group === 'typed' && (
                 <div className="cm-pair">
                     {draft.mode !== 'email' && <TextAreaField label="Phone numbers" rows={3} inputMode="tel" value={draft.phones} onChange={e => change({ phones: e.target.value })} placeholder="0722 000 000, 0733 000 000" error={mistake} />}

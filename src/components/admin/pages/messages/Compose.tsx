@@ -11,6 +11,8 @@ const NAMES: Record<Group, readonly (readonly [string, string])[]> = {
     riders: [['{firstName}', 'First name'], ['{lastName}', 'Last name'], ['{bibNumber}', 'Bib number']],
     raffle: [['{firstName}', 'First name'], ['{lastName}', 'Last name'], ['{bibNumber}', 'Ticket number']],
     donors: [['{firstName}', 'First name'], ['{lastName}', 'Last name']],
+    notify: [['{firstName}', 'First name']],
+    opening: [['{firstName}', 'First name'], ['{lastName}', 'Last name']],
     file: [['{firstName}', 'First name'], ['{lastName}', 'Last name']],
     typed: [],
 };

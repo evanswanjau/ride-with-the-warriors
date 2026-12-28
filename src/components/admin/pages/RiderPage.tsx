@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { LuArrowRightLeft, LuCircleCheck, LuCircleX, LuPencil, LuReceiptText, LuWallet } from 'react-icons/lu';
+import { LuArrowRightLeft, LuCircleCheck, LuCircleX, LuPencil, LuReceiptText, LuUserMinus, LuWallet } from 'react-icons/lu';
 import { adminApi } from '../api/adminApi';
 import { useLoad } from '../hooks/useLoad';
 import { searchLink } from '../links';
@@ -14,13 +14,14 @@ import Notice from '../ui/Notice';
 import { StatusPill } from '../ui/StatusPill';
 import { useAdminShell } from '../useAdminShell';
 import CancelEntryWindow from './CancelEntryWindow';
+import CancelRiderWindow from './CancelRiderWindow';
 import EditRiderWindow from './EditRiderWindow';
 import { RecordEntryPayment } from './RecordItemPayment';
 import { amountOf, fullName, riderFacts, roleInEntry } from './registrationFields';
 import { changeLines } from './riderChanges';
 import { MoveRiderWindow, RefundNoteWindow, StatusWindow } from './RiderWindows';
 
-type Open = 'pay' | 'edit' | 'status' | 'move' | 'refund' | 'cancel' | null;
+type Open = 'pay' | 'edit' | 'status' | 'move' | 'refund' | 'cancel' | 'cancelRider' | null;
 /** Where the page was opened from: the Registrations list's filters, or another page with its name. */
 type From = { from?: string; back?: Back } | null;
 
@@ -55,6 +56,7 @@ export default function RiderPage() {
     const { entry } = data;
     const cancelled = reg.status === 'CANCELLED';
     const others = entry.riders.length > 1;
+    const going = entry.riders.filter(r => r.status !== 'CANCELLED').length;
     const canChange = hasRole(admin, 'admin');
     const lines = history.data ? changeLines(history.data.audit) : [];
     const nameOf = (riderId: string | null) => { const r = entry.riders.find(x => x.id === riderId); return r && r.id !== reg.id ? fullName(r) : null; };
@@ -82,7 +84,8 @@ export default function RiderPage() {
                     <Button onClick={() => setOpen('status')}><LuCircleCheck aria-hidden /> Change status</Button>
                     {!cancelled && others && <Button onClick={() => setOpen('move')}><LuArrowRightLeft aria-hidden /> Move to another {entry.type}</Button>}
                     <Button onClick={() => setOpen('refund')}><LuReceiptText aria-hidden /> Refund note</Button>
-                    {!cancelled && <Button kind="danger-line" onClick={() => setOpen('cancel')}><LuCircleX aria-hidden /> Cancel entry</Button>}
+                    {!cancelled && going > 1 && <Button kind="danger-line" onClick={() => setOpen('cancelRider')}><LuUserMinus aria-hidden /> Cancel this rider</Button>}
+                    {!cancelled && <Button kind="danger-line" onClick={() => setOpen('cancel')}><LuCircleX aria-hidden /> {going > 1 ? `Cancel all ${going} riders` : 'Cancel entry'}</Button>}
                 </div>
             )}
 
@@ -145,6 +148,7 @@ export default function RiderPage() {
             </div>
 
             {open === 'edit' && <EditRiderWindow reg={reg} onClose={close} onDone={done} />}
+            {open === 'cancelRider' && <CancelRiderWindow reg={reg} others={going - 1} onClose={close} onDone={done} />}
             {open === 'cancel' && <CancelEntryWindow reg={reg} onClose={close} onDone={done} />}
             {open === 'pay' && <RecordEntryPayment {...windows} />}
             {open === 'status' && <StatusWindow {...windows} />}

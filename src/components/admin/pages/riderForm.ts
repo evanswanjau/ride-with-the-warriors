@@ -1,7 +1,7 @@
 import type { AdminRegistration, RiderDetailsEdit } from '../../../adminTypes';
 
 export type RiderForm = Record<keyof RiderDetailsEdit, string>;
-const FIELDS: (keyof RiderDetailsEdit)[] = ['firstName', 'lastName', 'phoneNumber', 'email', 'dob', 'tshirtSize', 'emergencyContactName', 'emergencyPhone'];
+const FIELDS: (keyof RiderDetailsEdit)[] = ['firstName', 'lastName', 'phoneNumber', 'email', 'dob', 'gender', 'tshirtSize', 'emergencyContactName', 'emergencyPhone'];
 
 export const riderForm = (reg: AdminRegistration): RiderForm => Object.fromEntries(FIELDS.map(k => [k, reg[k] ?? ''])) as RiderForm;
 

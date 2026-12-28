@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import type { IconType } from 'react-icons';
-import { LuScale, LuChevronRight, LuWallet, LuHourglass, LuHeartHandshake, LuSearch, LuTicket, LuCircleX } from 'react-icons/lu';
+import { LuScale, LuChevronRight, LuWallet, LuHourglass, LuHeartHandshake, LuSearch, LuTicket, LuCircleX, LuInbox, LuMailX, LuCircleHelp } from 'react-icons/lu';
 import riders from '../../../assets/admin-riders.webp';
 import type { AdminEvent, DashboardData, LatestItem, ProblemKind } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
@@ -17,6 +17,7 @@ import MoneyChart from '../ui/MoneyChart';
 import RangeToggle from '../ui/RangeToggle';
 import { sliceRange, type ChartRange } from '../ui/chartRange';
 import { ErrorBanner } from '../ui/Feedback';
+import { recentFailures } from './sentWords';
 import { cap, kes as plainKes, rideDay, timeOrDay } from '../ui/format';
 
 /** Kept on one line inside a sentence. */
@@ -27,7 +28,7 @@ const LATEST_MORE = 10;
 const ITEMS_PER_ROW = 3;
 const HOUR_MS = 3_600_000;
 const PROBLEMS: Record<ProblemKind, { title: string; what: string; Icon: IconType }> = {
-    FLAGGED: { title: 'Money does not match', what: 'Wrong amount, or a different phone', Icon: LuScale },
+    FLAGGED: { title: 'Money to decide on', what: 'Paid twice, wrong amount, or cancelled', Icon: LuScale },
     FAILED: { title: 'Did not go through', what: 'They tried to pay and no money came in', Icon: LuCircleX },
     EXPIRED: { title: 'No answer from M-Pesa', what: 'The prompt was sent and nothing came back', Icon: LuHourglass },
 };
@@ -135,16 +136,32 @@ function Circuits({ d, to, state }: { d: DashboardData } & Links) {
 /** How many, and where to fix them: each row opens Payments already filtered. */
 function Problems({ d, to, state }: { d: DashboardData } & Links) {
     const groups = (d.paymentProblems ?? []).filter(g => g.count > 0);
-    const total = groups.reduce((sum, g) => sum + g.count, 0);
+    // Other things that wait for someone. When one cannot be read, its row is left out; its own page says why.
+    const extra = useLoad(async () => {
+        const [money, asked, failed] = await Promise.all([
+            adminApi.payments.unmatched().then(r => r.unmatched.length, () => 0),
+            adminApi.enquiries.list({ state: 'waiting', limit: 1 }).then(r => r.waiting, () => 0),
+            adminApi.sent.list({ status: 'FAILED', limit: 200 }).then(r => recentFailures(r.notifications), () => 0),
+        ]);
+        return [
+            { key: 'money', count: money, title: 'Money we cannot place', what: 'It came in for nothing on this site', Icon: LuCircleHelp, link: to('payments', { problem: 'ALL' }) },
+            { key: 'asked', count: asked, title: 'Contact messages', what: 'They wait for an answer', Icon: LuInbox, link: to('enquiries') },
+            { key: 'failed', count: failed, title: 'Messages did not arrive', what: 'SMS and emails of the last week', Icon: LuMailX, link: to('sent', { status: 'FAILED' }) },
+        ].filter(x => x.count > 0);
+    }, '', 'Could not count what waits');
+    const rows = [
+        ...groups.map(g => ({ key: g.kind as string, count: g.count, ...PROBLEMS[g.kind], link: to('payments', { problem: g.kind }) })),
+        ...(extra.data ?? []),
+    ];
+    const total = rows.reduce((sum, r) => sum + r.count, 0);
     return (
         <section className="ov-panel ov-problems" aria-labelledby="ov-problems">
-            <div className="ov-head"><h2 id="ov-problems">Payment problems{total > 0 && <span className="ov-badge">{total}</span>}</h2>{total > 0 && <Link className="ad-link" to={to('payments', { problem: 'ALL' })} state={state}>See all</Link>}</div>
-            {total === 0 && <p className="ov-none">None. Every payment went through.</p>}
+            <div className="ov-head"><h2 id="ov-problems">To sort out{total > 0 && <span className="ov-badge">{total}</span>}</h2></div>
+            {total === 0 && !extra.loading && <p className="ov-none">Nothing. Every payment went through.</p>}
             <ul>
-                {groups.map(g => {
-                    const { title, what, Icon } = PROBLEMS[g.kind];
-                    return <li key={g.kind}><Link to={to('payments', { problem: g.kind })} state={state}><span className="ov-tile" aria-hidden><Icon /></span><span><b>{title}</b><small>{what}</small></span><strong>{g.count}</strong><LuChevronRight aria-hidden /></Link></li>;
-                })}
+                {rows.map(({ key, count, title, what, Icon, link }) => (
+                    <li key={key}><Link to={link} state={state}><span className="ov-tile" aria-hidden><Icon /></span><span><b>{title}</b><small>{what}</small></span><strong>{count}</strong><LuChevronRight aria-hidden /></Link></li>
+                ))}
             </ul>
         </section>
     );
