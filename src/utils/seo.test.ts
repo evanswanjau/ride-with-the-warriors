@@ -46,10 +46,10 @@ describe('page tags', () => {
     it('gives each page its own canonical and title', () => {
         expect(pageMeta('/faqs', 2027)).toMatchObject({
             title: 'Frequently Asked Questions',
-            canonical: 'https://airbornefraternity.com/ride-with-the-warriors/faqs',
+            canonical: 'https://airbornefraternity.org/ride-with-the-warriors/faqs',
             siteName: 'Ride With The Warriors 2027',
         });
-        expect(pageMeta('/', 2027)).toMatchObject({ title: 'Ride With The Warriors 2027', canonical: 'https://airbornefraternity.com/ride-with-the-warriors/' });
+        expect(pageMeta('/', 2027)).toMatchObject({ title: 'Ride With The Warriors 2027', canonical: 'https://airbornefraternity.org/ride-with-the-warriors/' });
         expect(pageMeta('/register/riders', null).title).toBe('Register – Who Is Riding');
     });
 });
