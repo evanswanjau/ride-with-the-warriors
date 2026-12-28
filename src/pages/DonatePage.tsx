@@ -8,6 +8,7 @@ import { Card, Em, ErrorNote, Eyebrow, OptionCard, Section, TagButton, TagLink, 
 import { mpesaPhone, mpesaPhoneProblem } from '../register/fields';
 import { createDonationPayment } from '../register/pay/itemPayments';
 import { isOut } from '../register/pay/promptMachine';
+import { PaymentReport } from '../register/pay/PaymentReport';
 import { PromptNote, PromptWait } from '../register/pay/PromptWait';
 import { usePrompt } from '../register/pay/usePrompt';
 import PageHero from './page27/PageHero';
@@ -184,68 +185,72 @@ const DonatePage = () => {
             <div className="k-root">
                 <Section className="f27" label="Donate">
                     <div ref={card} className="f27-in">
-                        {out ? (
-                            <Card edge className="f27-form">
-                                <PromptWait prompt={prompt} onSend={handleDonate} />
-                                <p className="f27-id">KES {given} · Donation ID: {donationId}</p>
-                            </Card>
-                        ) : (
-                            <Card edge className="f27-form">
-                                <PromptNote prompt={prompt} />
-                                {refused && donationId && <p className="f27-id">Donation ID: {donationId}</p>}
+                        <Card edge className="f27-form">
+                            <PaymentReport prompt={prompt} item={donation.item()} phone={phone}>
+                                {out ? (
+                                    <>
+                                        <PromptWait prompt={prompt} onSend={handleDonate} />
+                                        <p className="f27-id">KES {given} · Donation ID: {donationId}</p>
+                                    </>
+                                ) : (
+                                    <>
+                                        <PromptNote prompt={prompt} />
+                                        {refused && donationId && <p className="f27-id">Donation ID: {donationId}</p>}
 
-                                <fieldset>
-                                    <legend>Amount in KES</legend>
-                                    <div className="f27-amounts">
-                                        {presetAmounts.map((amt) => (
-                                            <OptionCard key={amt} name="amount" value={amt} checked={!isCustom && amount === amt} onChange={handleAmountSelect} title={money(amt)} />
-                                        ))}
-                                        <OptionCard name="amount" value="custom" checked={isCustom} onChange={handleAmountSelect} title="Other amount" />
-                                    </div>
-                                    {isCustom && (
-                                        <div className={`k-field f27-custom ${amountTooLow ? 'k-field--err' : ''}`}>
-                                            <label htmlFor="custom-amount">Your amount</label>
-                                            <span>
-                                                <span aria-hidden="true">KES</span>
-                                                <input
-                                                    ref={amountInput} id="custom-amount" className="k-input" type="number" min={MIN_DONATION} inputMode="numeric"
-                                                    aria-invalid={amountTooLow || undefined} aria-describedby="custom-amount-note"
-                                                    value={customAmount} onChange={(e) => handleCustomChange(e.target.value)} placeholder="Enter amount..."
-                                                />
-                                            </span>
-                                            <small id="custom-amount-note" role={amountTooLow ? 'alert' : undefined}>{amountTooLow ? `Enter KES ${MIN_DONATION} or more.` : `Minimum KES ${MIN_DONATION}.`}</small>
-                                        </div>
-                                    )}
-                                </fieldset>
-
-                                <fieldset>
-                                    <legend>Your details</legend>
-                                    {known ? (
-                                        <div className="f27-known">
-                                            <p><strong>{name}</strong><br />{email}</p>
-                                            <button type="button" className="f27-link" aria-label="Change your details" onClick={() => setEditing(true)}>Change</button>
-                                        </div>
-                                    ) : (
-                                        <>
-                                            {!account && !accountLoading && (
-                                                <p><TextLink to={`/login?next=${encodeURIComponent(`/donate?${searchParams}`)}`}>Log in</TextLink> to fill these in, or type them below.</p>
-                                            )}
-                                            <div className="f27-grid">
-                                                <TextField label="Full name" value={name} onChange={setName} placeholder="John Doe" autoComplete="name" />
-                                                <TextField label="Email address" type="email" value={email} onChange={setEmail} placeholder="john@example.com" autoComplete="email" />
+                                        <fieldset>
+                                            <legend>Amount in KES</legend>
+                                            <div className="f27-amounts">
+                                                {presetAmounts.map((amt) => (
+                                                    <OptionCard key={amt} name="amount" value={amt} checked={!isCustom && amount === amt} onChange={handleAmountSelect} title={money(amt)} />
+                                                ))}
+                                                <OptionCard name="amount" value="custom" checked={isCustom} onChange={handleAmountSelect} title="Other amount" />
                                             </div>
-                                        </>
-                                    )}
-                                    <TextField label="M-Pesa phone number" type="tel" inputMode="tel" value={phone} onChange={v => { setPhone(v); setPhoneError(''); }} error={phoneNote} placeholder="07XX XXX XXX" autoComplete="tel" helper="We'll send the M-Pesa prompt here." />
-                                </fieldset>
+                                            {isCustom && (
+                                                <div className={`k-field f27-custom ${amountTooLow ? 'k-field--err' : ''}`}>
+                                                    <label htmlFor="custom-amount">Your amount</label>
+                                                    <span>
+                                                        <span aria-hidden="true">KES</span>
+                                                        <input
+                                                            ref={amountInput} id="custom-amount" className="k-input" type="number" min={MIN_DONATION} inputMode="numeric"
+                                                            aria-invalid={amountTooLow || undefined} aria-describedby="custom-amount-note"
+                                                            value={customAmount} onChange={(e) => handleCustomChange(e.target.value)} placeholder="Enter amount..."
+                                                        />
+                                                    </span>
+                                                    <small id="custom-amount-note" role={amountTooLow ? 'alert' : undefined}>{amountTooLow ? `Enter KES ${MIN_DONATION} or more.` : `Minimum KES ${MIN_DONATION}.`}</small>
+                                                </div>
+                                            )}
+                                        </fieldset>
 
-                                <ErrorNote message={error ?? ''} />
+                                        <fieldset>
+                                            <legend>Your details</legend>
+                                            {known ? (
+                                                <div className="f27-known">
+                                                    <p><strong>{name}</strong><br />{email}</p>
+                                                    <button type="button" className="f27-link" aria-label="Change your details" onClick={() => setEditing(true)}>Change</button>
+                                                </div>
+                                            ) : (
+                                                <>
+                                                    {!account && !accountLoading && (
+                                                        <p><TextLink to={`/login?next=${encodeURIComponent(`/donate?${searchParams}`)}`}>Log in</TextLink> to fill these in, or type them below.</p>
+                                                    )}
+                                                    <div className="f27-grid">
+                                                        <TextField label="Full name" value={name} onChange={setName} placeholder="John Doe" autoComplete="name" />
+                                                        <TextField label="Email address" type="email" value={email} onChange={setEmail} placeholder="john@example.com" autoComplete="email" />
+                                                    </div>
+                                                </>
+                                            )}
+                                            <TextField label="M-Pesa phone number" type="tel" inputMode="tel" value={phone} onChange={v => { setPhone(v); setPhoneError(''); }} error={phoneNote} placeholder="07XX XXX XXX" autoComplete="tel" helper="We'll send the M-Pesa prompt here." />
+                                        </fieldset>
 
-                                <TagButton full waiting={prompt.status === 'sending'} onClick={handleDonate}>
-                                    {prompt.status === 'sending' ? 'Sending prompt…' : given ? `Donate KES ${given}` : 'Donate'}
-                                </TagButton>
-                            </Card>
-                        )}
+                                        <ErrorNote message={error ?? ''} />
+
+                                        <TagButton full waiting={prompt.status === 'sending'} onClick={handleDonate}>
+                                            {prompt.status === 'sending' ? 'Sending prompt…' : given ? `Donate KES ${given}` : 'Donate'}
+                                        </TagButton>
+                                    </>
+                                )}
+                            </PaymentReport>
+                        </Card>
                     </div>
                 </Section>
             </div>

@@ -3,6 +3,8 @@ import { ErrorNote, TagButton, TagLink } from '../kit';
 import { entriesApi } from '../publicApi';
 import type { Entry, Rider } from './types';
 import { fmtDate, fmtKes, fullName, isPaid } from './format';
+import { ReportPayment } from './ReportPayment';
+import { beingChecked } from './reports';
 import { StatusChip } from './ui';
 
 /** The captain's list of a team paying rider by rider: who has paid, and paying or reminding the rest. */
@@ -11,7 +13,7 @@ export function SplitPayments({ entry, past }: { entry: Entry; past: boolean }) 
     const [note, setNote] = useState<{ riderId: string; text: string; link?: string } | null>(null);
     const [error, setError] = useState('');
     const riders = entry.riders.filter(r => r.status !== 'CANCELLED');
-    const firstUnpaid = riders.find(r => r.status === 'UNPAID');
+    const firstUnpaid = riders.find(r => r.status === 'UNPAID' && !beingChecked(r.paymentReport));
     const paid = riders.filter(r => isPaid(r.status)).length;
 
     const resend = async (r: Rider) => {
@@ -43,11 +45,15 @@ export function SplitPayments({ entry, past }: { entry: Entry; past: boolean }) 
                         </div>
                         <StatusChip status={r.status} />
                         {!past && r.status === 'UNPAID' && (
-                            <div className="rp-row-full rp-inline">
-                                <TagLink small variant={r === firstUnpaid ? 'main' : 'outline'} to={`/payment/${r.id}`} aria-label={`Pay for ${fullName(r)}`}>Pay</TagLink>
-                                <TagButton small variant="outline" disabled={busy !== ''} onClick={() => void resend(r)} aria-label={`Send the link to ${fullName(r)} again`}>
-                                    {busy === r.id ? 'Sending…' : 'Send link again'}
-                                </TagButton>
+                            <div className="rp-row-full rp-stack">
+                                <ReportPayment item={{ registrationId: r.id }} report={r.paymentReport} label={fullName(r)}>
+                                    <div className="rp-inline">
+                                        <TagLink small variant={r === firstUnpaid ? 'main' : 'outline'} to={`/payment/${r.id}`} aria-label={`Pay for ${fullName(r)}`}>Pay</TagLink>
+                                        <TagButton small variant="outline" disabled={busy !== ''} onClick={() => void resend(r)} aria-label={`Send the link to ${fullName(r)} again`}>
+                                            {busy === r.id ? 'Sending…' : 'Send link again'}
+                                        </TagButton>
+                                    </div>
+                                </ReportPayment>
                             </div>
                         )}
                         {note?.riderId === r.id && (

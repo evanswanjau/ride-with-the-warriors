@@ -143,3 +143,7 @@ div:has(> main .r27) { overflow-x: clip; }
     .r27-finish > .s27-brand { left: clamp(40px, 4.7vw, 120px); top: 24px; }
     .r27-finish .p27-hero .k-h-hero { font-size: clamp(64px, 6.6vw, 112px); }
 }
+
+/* "I paid, but got no confirmation" */
+.r27-report { display: grid; gap: 16px; min-width: 0; }
+.r27-report .r27-link { justify-self: start; }

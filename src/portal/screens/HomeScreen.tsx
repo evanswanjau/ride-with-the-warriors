@@ -12,6 +12,7 @@ import { InstallCard } from '../InstallCard';
 import { Callout, Empty, LoadState } from '../ui';
 import { NEXT_EVENT, countdown } from '../event';
 import { entryStatus } from '../format';
+import { beingChecked } from '../reports';
 
 function Countdown() {
     const [now, setNow] = useState(() => Date.now());
@@ -44,7 +45,7 @@ const HomeScreen = () => {
     const { account } = useAuth();
     const { history, draft, registeredNext } = usePortalData();
     const entries = history?.registrations.filter(e => entryStatus(e) !== 'CANCELLED') ?? [];
-    const unpaid = entries.filter(e => e.status === 'UNPAID' && e.role === 'owner').length;
+    const unpaid = entries.filter(e => e.status === 'UNPAID' && e.role === 'owner' && !beingChecked(e.paymentReport)).length;
     const main = mainEntry(entries, registeredNext, draft);
 
     return (

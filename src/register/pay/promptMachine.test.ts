@@ -4,19 +4,19 @@ vi.hoisted(() => { Object.assign(globalThis, { window: { location: { origin: 'ht
 
 import { PublicApiError } from '../../publicApi/http';
 import { FAST_MS, FAST_POLLS, PROMPT_LIFE_MS, SLOW_MS, type PayCheck } from './promptFlow';
-import { createPrompt, type PromptState } from './promptMachine';
+import { createPrompt, NEW_PROMPT, type PromptState } from './promptMachine';
 
 const PENDING: PayCheck = { state: 'pending' };
 const refuse = (code: string, details?: Record<string, unknown>, status = 409) => new PublicApiError('Server says no', status, code, details);
 
 /** A prompt with a server the test controls. `states` is what the screen was told, in order. */
-function setUp() {
+function setUp(report: PromptState['report'] = null) {
     const send = vi.fn<(phone: string) => Promise<unknown>>().mockResolvedValue({});
     const check = vi.fn<() => Promise<PayCheck>>().mockResolvedValue(PENDING);
     const onPaid = vi.fn();
     const onRefused = vi.fn();
-    let state: PromptState = { status: 'idle', wait: 0, error: '' };
-    const prompt = createPrompt({ send, check, onPaid, onRefused }, s => { state = s; });
+    let state: PromptState = { ...NEW_PROMPT, report };
+    const prompt = createPrompt({ send, check, onPaid, onRefused, report }, s => { state = s; });
     prompt.open();
     return { send, check, onPaid, onRefused, prompt, state: () => state };
 }
@@ -179,5 +179,51 @@ describe('what the server says no to', () => {
         t.check.mockResolvedValue({ state: 'paid' });
         await vi.advanceTimersByTimeAsync(1000);
         expect(t.onPaid).toHaveBeenCalledOnce();
+    });
+});
+
+describe('the payer says they paid', () => {
+    const open = { status: 'OPEN' as const, reason: null, createdAt: '2026-12-28T09:00:00Z' };
+    const rejected = { ...open, status: 'REJECTED' as const, reason: 'No such code.' };
+
+    it('the item is still checked, and an old failure is no news', async () => {
+        const t = setUp();
+        await t.prompt.start('254712345678');
+        await vi.advanceTimersByTimeAsync(FAST_PHASE);
+        t.prompt.reported(open);
+        t.check.mockResolvedValue({ state: 'failed', reason: 'Request cancelled by user', report: open });
+        await vi.advanceTimersByTimeAsync(10_000);
+        expect(t.state()).toMatchObject({ status: 'late', error: '', report: open });
+        t.check.mockResolvedValue({ state: 'paid' });
+        await vi.advanceTimersByTimeAsync(FAST_MS);
+        expect(t.onPaid).toHaveBeenCalledOnce();
+    });
+
+    it('a report turned down gives the form back, with the reason', async () => {
+        const t = setUp();
+        await t.prompt.start('254712345678');
+        await vi.advanceTimersByTimeAsync(FAST_PHASE);
+        t.prompt.reported(open);
+        t.check.mockResolvedValue({ state: 'pending', report: rejected });
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(t.state()).toMatchObject({ status: 'idle', report: rejected });
+    });
+
+    it('a page opened on an open report checks it by itself', async () => {
+        const t = setUp(open);
+        expect(t.state().report).toEqual(open);
+        t.check.mockResolvedValue({ state: 'paid' });
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(t.onPaid).toHaveBeenCalledOnce();
+        expect(t.send).not.toHaveBeenCalled();
+    });
+
+    it('one sent from elsewhere shows after the server refuses a prompt for it', async () => {
+        const t = setUp();
+        t.send.mockRejectedValue(refuse('PAYMENT_BEING_CHECKED'));
+        t.check.mockResolvedValue({ state: 'pending', report: open });
+        await t.prompt.start('254712345678');
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(t.state()).toMatchObject({ status: 'checking', report: open });
     });
 });

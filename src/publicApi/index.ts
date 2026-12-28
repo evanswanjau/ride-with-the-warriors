@@ -4,7 +4,7 @@
  */
 import { request } from './http';
 import type { PricingCategory } from '../types';
-import type { Donation, Enquiry, FeedbackForm, HostedPhoto, PublicEvent, RaffleTicketStatus } from './types';
+import type { Donation, Enquiry, FeedbackForm, HostedPhoto, PublicEvent, RaffleTicketStatus, ReportItem, RiderReport } from './types';
 
 export { PublicApiError } from './http';
 export type * from './types';
@@ -44,6 +44,10 @@ export const publicApi = {
         /** Removes all the account's unpaid tickets for the current event. 409 PAYMENT_IN_PROGRESS while one is being paid. */
         removeUnpaid: () => request<{ removed: number }>('/raffle/unpaid', { method: 'DELETE', session: true }),
     },
+
+    /** "I paid, but got no confirmation": an admin checks it. 409 REPORT_OPEN while one is waiting. */
+    reportPayment: (item: ReportItem, details: { mpesaCode: string; amountKes: number; phone: string; note?: string }) =>
+        request<{ report: RiderReport }>('/payment-reports', { method: 'POST', body: { ...item, ...details }, session: true }),
 
     referrals: {
         click: (code: string) => request<{ ok?: boolean }>('/referrals/click', { method: 'POST', body: { code } }),

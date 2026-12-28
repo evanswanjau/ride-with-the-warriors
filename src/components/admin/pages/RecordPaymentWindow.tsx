@@ -6,7 +6,7 @@ import { Button } from '../ui/Button';
 import { ErrorBanner } from '../ui/Feedback';
 import { ChoiceField, TextField } from '../ui/Field';
 import Window from '../ui/Window';
-import { cleanCode, codeMistake, parseKes } from './moneyInput';
+import { cleanCode, codeMistake, parseKes } from '../../../utils/moneyInput';
 import { amountWords, savedWords } from './moneyProblems';
 
 const WAYS = [['MPESA', 'M-Pesa'], ['CASH', 'Cash'], ['BANK', 'Bank']] as const;
