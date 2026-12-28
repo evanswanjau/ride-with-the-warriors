@@ -16,14 +16,17 @@ test('homepage hero is a 2026 photo with the logo cropped out', async ({ page })
     await page.goto('/');
     const hero = page.getByTestId('home-hero-img');
     await expect(hero).toHaveAttribute('data-year', '2026');
-    await expect(hero).toHaveAttribute('src', /res\.cloudinary\.com\/.+\/c_crop,.+rwtw-2026-017$/);
+    await expect(hero).toHaveAttribute('src', /res\.cloudinary\.com\/.+\/c_crop,.+rwtw-2026-028$/);
     await expectLoaded(hero);
 });
 
-test('homepage collage mixes 2025 and 2026', async ({ page }) => {
+test('homepage photo strip mixes 2025 and 2026', async ({ page }) => {
+    // The strip slides all the time; with reduced motion it stands still, so each photo can be checked.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
-    const imgs = page.getByTestId('home-collage-img');
-    await expect(imgs).toHaveCount(4);
+    // The strip writes its photos twice for the loop; the copy is hidden, so roles find one set.
+    const imgs = page.getByRole('region', { name: 'Photos from the ride' }).getByRole('img');
+    await expect(imgs).toHaveCount(5);
     expect(await years(imgs)).toEqual(new Set(['2025', '2026']));
     await expectLoaded(imgs);
 });
@@ -31,7 +34,7 @@ test('homepage collage mixes 2025 and 2026', async ({ page }) => {
 test('About page mixes 2025 and 2026', async ({ page }) => {
     await page.goto('/about');
     const imgs = page.getByTestId('about-highlight-img');
-    await expect(imgs).toHaveCount(6);
+    await expect(imgs).toHaveCount(2);
     expect(await years(imgs)).toEqual(new Set(['2025', '2026']));
     await expectLoaded(imgs);
 });

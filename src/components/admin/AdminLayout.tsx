@@ -37,7 +37,7 @@ export default function AdminLayout({ admin, onLogout }: AdminLayoutProps) {
     // Page links keep only the year; other query values belong to the page they were set on.
     const yearSearch = year ? `?year=${year}` : '';
 
-    const shell: AdminShell = { admin, dark, year, event, reloadEvents };
+    const shell: AdminShell = { admin, dark, year, event, reloadEvents, notify: setNotice };
 
     const { pathname, search } = useLocation();
     const start = firstPage(admin);
