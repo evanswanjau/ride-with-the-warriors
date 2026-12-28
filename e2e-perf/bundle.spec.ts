@@ -53,7 +53,7 @@ test('homepage logos are small, resized images', async ({ page }) => {
         }
     });
     await collect(page, '/');
-    await page.locator('.sp-track').evaluate((el) => el.scrollIntoView());
+    await page.locator('.h27-logos').evaluate((el) => el.scrollIntoView());
     await expect.poll(() => sizes.some((s) => /kdf/i.test(s.url))).toBe(true);
     await page.waitForLoadState('networkidle');
     for (const s of sizes) expect(s.bytes, s.url).toBeLessThan(40 * 1024);
@@ -70,8 +70,13 @@ test('fonts are self-hosted and preloaded; no analytics away from the live site'
     expect(urls.filter(isAnalytics)).toEqual([]);
 });
 
-test('gallery thumbnails are responsive Cloudinary images', async ({ page }) => {
+test('gallery covers and thumbnails are responsive Cloudinary images', async ({ page }) => {
     await collect(page, '/gallery');
+    const cover = page.locator('.gallery-album img').first();
+    const covers = (await cover.getAttribute('srcset')) ?? '';
+    for (const w of [400, 800]) expect(covers).toContain(`w_${w}/`);
+    expect(await cover.getAttribute('sizes')).toContain('50vw');
+    await page.locator('.gallery-album').first().click();
     const thumb = page.getByTestId('gallery-thumb').first();
     await expect(thumb).toBeVisible();
     const srcset = (await thumb.getAttribute('srcset')) ?? '';

@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { test } from '../e2e/noAnalytics';
 
-/** Gallery grouping, filters, grid density and deep links. The API and Cloudinary are stubbed, so this runs offline on the built site. */
+/** Gallery album covers, open albums, grid density and deep links. The API and Cloudinary are stubbed, so this runs offline on the built site. */
 // Real dimensions, so the grid lays out like it does with photos.
 const PHOTO = '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#456"/></svg>';
 
@@ -25,73 +25,90 @@ async function stub(page: Page) {
 
 const thumbs = (page: Page) => page.getByTestId('gallery-thumb');
 
-test('"All" groups photos by album, each with a heading, count and a short preview', async ({ page }) => {
+/** What each year lists, top to bottom. The gallery gives stored albums a public name, year and order. */
+const cards = (page: Page, year: number) => page.getByTestId(`year-${year}`).locator('.gallery-album');
+
+test('the gallery opens on album covers by year, each with its name and photo count', async ({ page }) => {
     await stub(page);
     await page.goto('/gallery');
-    await expect(thumbs(page)).toHaveCount(12 + 12 + 3); // preview of 12 per album
-    await expect(page.getByTestId('year-2026')).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByTestId('album-all')).toContainText('(153)');
-    await expect(page.getByTestId('album-circuit-races')).toContainText('(130)');
-    await expect(page.getByTestId('section-circuit-races').getByRole('heading')).toHaveText('Circuit Races');
-    await expect(page.getByTestId('section-circuit-races')).toContainText('(130)');
-    await expect(page.getByTestId('see-all-podium-medals')).toHaveCount(0); // fully shown, nothing to expand
+    // The registration launch is stored under 2025 but belongs to the 2026 ride.
+    await expect(cards(page, 2026)).toHaveText([
+        'Registration launch2 photos', 'Start line and road130 photos', 'Finish line and medals3 photos', 'Festival and parachute jump20 photos',
+    ]);
+    await expect(cards(page, 2025)).toHaveText(['Ride day3 photos']);
+    await expect(page.getByTestId('year-2026')).toContainText('4 albums · 155 photos');
+    await expect(page.getByTestId('year-2025')).toContainText('1 album · 3 photos');
+    await expect(thumbs(page)).toHaveCount(0); // photos wait until an album is open
 });
 
-test('"See all" opens the album and writes the URL', async ({ page }) => {
+test('a cover opens its album and writes the URL', async ({ page }) => {
     await stub(page);
     await page.goto('/gallery');
-    await page.getByTestId('see-all-race-day').click();
+    await page.getByTestId('album-race-day').click();
     await expect(thumbs(page)).toHaveCount(20);
+    await expect(page.getByTestId('section-race-day').getByRole('heading')).toHaveText('Festival and parachute jump');
+    await expect(page.getByTestId('section-race-day')).toContainText('2026 · 20 photos');
     expect(page.url()).toContain('year=2026');
     expect(page.url()).toContain('album=race-day');
 });
 
-test('album chips filter, and "All" goes back to the grouped view', async ({ page }) => {
+test('an open album leads to the next one, and "All albums" and Back return to the covers', async ({ page }) => {
     await stub(page);
     await page.goto('/gallery');
     await page.getByTestId('album-podium-medals').click();
     await expect(thumbs(page)).toHaveCount(3);
-    expect(page.url()).toContain('album=podium-medals');
-    await page.getByTestId('album-all').click();
-    await expect(thumbs(page)).toHaveCount(27);
+    await page.getByRole('link', { name: 'Next album: Festival and parachute jump' }).click();
+    await expect(thumbs(page)).toHaveCount(20);
+    expect(page.url()).toContain('album=race-day');
+    await page.goBack();
+    await expect(page.getByTestId('section-podium-medals')).toBeVisible();
+    await page.getByRole('link', { name: 'All albums' }).click();
+    await expect(cards(page, 2026)).toHaveCount(4);
+    await expect(thumbs(page)).toHaveCount(0);
     expect(page.url()).not.toContain('album=');
 });
 
 test('a big album is paged with "Load more"', async ({ page }) => {
     await stub(page);
     await page.goto('/gallery?year=2026&album=circuit-races');
+    await expect(thumbs(page)).toHaveCount(60);
+    await expect(page.getByTestId('load-more')).toContainText('70 left');
+    await page.getByTestId('load-more').click();
     await expect(thumbs(page)).toHaveCount(120);
     await page.getByTestId('load-more').click();
     await expect(thumbs(page)).toHaveCount(130);
     await expect(page.getByTestId('load-more')).toHaveCount(0);
 });
 
-test('2025 uses the same layout: its two folders are albums', async ({ page }) => {
+test('a 2025 album opens the same way, and the last album has no next one', async ({ page }) => {
     await stub(page);
     await page.goto('/gallery');
-    await page.getByTestId('year-2025').click();
+    await page.getByTestId('album-ride-with-the-warriors-2025').click();
+    await expect(thumbs(page)).toHaveCount(3);
     expect(page.url()).toContain('year=2025');
-    await expect(thumbs(page)).toHaveCount(5);
-    await expect(page.getByTestId('album-all')).toContainText('(5)');
-    await expect(page.getByTestId('album-registration-drive-launch')).toContainText('(2)');
-    await expect(page.getByTestId('album-ride-with-the-warriors-2025')).toContainText('(3)');
-    await expect(page.getByTestId('section-registration-drive-launch').getByRole('heading')).toHaveText('Registration Drive Launch');
+    await expect(page.getByTestId('section-ride-with-the-warriors-2025')).toContainText('2025 · 3 photos');
+    await expect(page.getByText('Next album:')).toHaveCount(0);
 });
 
 test('deep links work for both years', async ({ page }) => {
     await stub(page);
     await page.goto('/gallery?year=2026&album=podium-medals');
     await expect(thumbs(page)).toHaveCount(3);
-    await expect(page.getByTestId('album-podium-medals')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('section-podium-medals').getByRole('heading')).toHaveText('Finish line and medals');
     await page.goto('/gallery?year=2025&album=ride-with-the-warriors-2025');
     await expect(thumbs(page)).toHaveCount(3);
-    await expect(page.getByTestId('year-2025')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByTestId('section-ride-with-the-warriors-2025').getByRole('heading')).toHaveText('Ride day');
+    // Links shared before the launch album moved from 2025 to 2026.
+    await page.goto('/gallery?year=2025&album=registration-drive-launch');
+    await expect(thumbs(page)).toHaveCount(2);
+    await expect(page.getByTestId('section-registration-drive-launch')).toContainText('2026 · 2 photos');
 });
 
 test('unknown year or album falls back instead of showing nothing', async ({ page }) => {
     await stub(page);
     await page.goto('/gallery?year=1999&album=nope');
-    await expect(thumbs(page)).toHaveCount(27);
+    await expect(cards(page, 2026)).toHaveCount(4);
+    await expect(cards(page, 2025)).toHaveCount(1);
 });
 
 for (const [width, cols, gapMax] of [[375, 3, 6], [768, 4, 6], [1280, 6, 6]] as const) {
