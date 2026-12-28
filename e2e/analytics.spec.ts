@@ -1,15 +1,14 @@
-/** The page still asks for Google Analytics, as for a real visitor, and in a test run it never gets there. */
+/** Away from the live address the site never asks for Google. The live address: e2e-perf/analytics.spec.ts. */
 import { test, expect } from './fixtures';
 import { isAnalytics } from './noAnalytics';
 
 for (const path of ['/', '/admin']) {
-    test(`${path} asks for Google Analytics and the test browser cannot reach it`, async ({ browser }) => {
-        const page = await (await browser.newContext()).newPage();
-        const asked = page.waitForRequest(r => isAnalytics(r.url()));
+    test(`${path} on the local site never asks for Google Analytics`, async ({ page }) => {
+        const asked: string[] = [];
+        page.on('request', r => { if (isAnalytics(r.url())) asked.push(r.url()); });
         await page.goto(path);
-        await page.keyboard.press('Tab'); // the tag loads on the first key, tap or scroll
-        const request = await asked;
-        await expect.poll(() => request.failure()?.errorText).toBe('net::ERR_NAME_NOT_RESOLVED');
-        await page.context().close();
+        await page.keyboard.press('Tab');
+        await page.waitForTimeout(5500); // on the live site the script comes by itself 5 s after load
+        expect(asked).toEqual([]);
     });
 }
