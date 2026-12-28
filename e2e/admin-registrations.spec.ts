@@ -1,5 +1,5 @@
 /**
- * Registration detail drawer: correct a rider's details, record a refund note, cancel the entry.
+ * One rider's page: correct a rider's details, record a refund note, cancel the entry.
  * Uses Moses Ruto (seed-demo.ts, a complimentary military entry no other spec touches).
  */
 import type { Page } from '@playwright/test';
@@ -10,38 +10,34 @@ async function openMoses(page: Page) {
     await page.getByPlaceholder('Enter email address').fill('admin@ridewithwarriors.com');
     await page.getByPlaceholder('••••••••').fill('Password@123');
     await page.locator('button[type="submit"]').click();
-    await page.getByPlaceholder(/Name, team or ID/).fill('Moses');
-    // The main table's row: the military list below it names military riders too, with no View button.
-    const row = page.locator('.ad-tr').filter({ hasText: 'Moses Ruto' }).filter({ has: page.getByTitle('View') });
-    await expect(row).toBeVisible({ timeout: 20_000 });
-    await row.getByTitle('View').click();
-    await expect(page.locator('.ad-drawer-title')).toHaveText('Registration Detail');
-    return page.locator('.ad-drawer');
+    await page.getByPlaceholder(/^Search/).fill('Moses');
+    await expect(page).toHaveURL(/search=Moses/); // the list follows once typing stops
+    await page.getByRole('link', { name: 'Moses Ruto' }).first().click();
+    await expect(page.getByRole('heading', { name: 'Moses Ruto' })).toBeVisible({ timeout: 20_000 });
 }
 
 test('an admin corrects a rider, notes a refund and cancels the entry, with reasons on record', async ({ page }) => {
-    const drawer = await openMoses(page);
+    await openMoses(page);
+    const box = page.getByRole('dialog');
 
-    await drawer.getByRole('button', { name: 'Edit rider' }).click();
-    await drawer.getByLabel('T-shirt size').fill('XL');
-    await drawer.getByLabel('Reason (kept in the audit log)').fill('Asked for a bigger size');
-    await drawer.getByRole('button', { name: 'Save rider' }).click();
-    await expect(drawer.getByText('Rider details saved.')).toBeVisible();
-    await expect(drawer.locator('.ad-drawer-field-val').filter({ hasText: /^XL$/ })).toBeVisible();
-    await expect(drawer.getByText(/edit-details/)).toBeVisible();
+    await page.getByRole('button', { name: 'Edit rider' }).click();
+    await box.getByText('XL', { exact: true }).click();
+    await box.getByLabel('Reason for the change').fill('Asked for a bigger size');
+    await box.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText('Moses Ruto saved.')).toBeVisible();
+    await expect(page.getByText(/^Kit size changed .*to XL$/)).toBeVisible();
 
-    await drawer.getByRole('button', { name: 'Refund note' }).click();
-    await drawer.getByLabel('Amount refunded (KES, optional)').fill('500');
-    await drawer.getByLabel('Note').fill('Refunded the kit difference by M-Pesa');
-    await drawer.getByRole('button', { name: 'Save note' }).click();
-    await expect(drawer.getByText('Refund note saved.')).toBeVisible();
-    await expect(drawer.getByText('Refunded the kit difference by M-Pesa')).toBeVisible();
+    await page.getByRole('button', { name: 'Refund note' }).click();
+    await box.getByLabel('Amount given back in KES (optional)').fill('500');
+    await box.getByLabel('Note').fill('Refunded the kit difference by M-Pesa');
+    await box.getByRole('button', { name: /^Save/ }).click();
+    await expect(page.getByText('Refunded the kit difference by M-Pesa')).toBeVisible();
 
-    await drawer.getByRole('button', { name: 'Cancel entry' }).click();
-    await drawer.getByLabel('Reason (kept in the audit log)').fill('Rider withdrew');
-    await drawer.locator('form').getByRole('button', { name: 'Cancel entry' }).click();
-    await expect(drawer.getByText('Entry cancelled.')).toBeVisible();
-    await expect(drawer.locator('.ad-drawer-field-val').filter({ hasText: /^CANCELLED$/ })).toBeVisible();
-    // A cancelled entry cannot be cancelled or moved again.
-    await expect(drawer.getByRole('button', { name: 'Move to another entry' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Cancel entry' }).click();
+    await box.getByLabel('Reason').fill('Rider withdrew');
+    await box.getByRole('button', { name: /^Cancel/ }).click();
+    await expect(box).toHaveCount(0);
+    await expect(page.locator('.rd-actions')).toBeVisible();
+    // A cancelled entry cannot be cancelled again.
+    await expect(page.getByRole('button', { name: 'Cancel entry' })).toHaveCount(0);
 });
