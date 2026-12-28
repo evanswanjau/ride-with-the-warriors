@@ -7,6 +7,7 @@ import { useExport } from '../hooks/useExport';
 import { useLoad } from '../hooks/useLoad';
 import { useUrlFilters } from '../hooks/useUrlFilters';
 import { inYear, searchLink } from '../links';
+import { hasRole } from '../roles';
 import Avatar from '../ui/Avatar';
 import BackLink from '../ui/BackLink';
 import { Button } from '../ui/Button';
@@ -27,7 +28,7 @@ const stars = (n: string) => `${n} ${n === '1' ? 'star' : 'stars'}`;
 const nameOf = (e: AdminFeedbackEntry) => [e.firstName, e.lastName].filter(Boolean).join(' ').trim();
 
 export default function FeedbackPage() {
-    const { year } = useAdminShell();
+    const { admin, year } = useAdminShell();
     const url = useUrlFilters();
     const here = useLocation();
     const state = { back: { to: `/admin/feedback${here.search}`, label: 'feedback', state: here.state } };
@@ -51,7 +52,7 @@ export default function FeedbackPage() {
             {list.error && <ErrorBanner message={list.error} onAction={list.reload} />}
             {file.error && <ErrorBanner message={file.error} actionLabel="Close" onAction={file.clearError} />}
             <BackLink />
-            <PageHeader title="Feedback" actions={(
+            <PageHeader title="Feedback" actions={hasRole(admin, 'admin') && (
                 <Button disabled={file.busy} title="Downloads the answers in the list below"
                     onClick={() => file.run(() => adminApi.exports.feedback(filters), `feedback-${year ?? 'all'}.csv`, () => setNotice('Feedback exported.'))}><LuDownload aria-hidden /> Export</Button>
             )} />

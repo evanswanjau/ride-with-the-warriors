@@ -72,7 +72,7 @@ export default function PaymentsPage() {
             {list.error && <ErrorBanner message={list.error} onAction={list.reload} />}
             {file.error && <ErrorBanner message={file.error} actionLabel="Close" onAction={file.clearError} />}
             <BackLink />
-            <PageHeader title="Payments" actions={(
+            <PageHeader title="Payments" actions={canChange && (
                 <Button disabled={file.busy} title="Downloads the payments in the list below"
                     onClick={() => file.run(() => adminApi.exports.payments(filters), `payments-${year ?? 'all'}.csv`, () => setNotice('Payments exported.'))}><LuDownload aria-hidden /> Export</Button>
             )} />

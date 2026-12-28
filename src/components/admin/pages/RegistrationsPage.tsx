@@ -82,7 +82,7 @@ export default function RegistrationsPage() {
             <PageHeader title="Registrations" actions={(
                 <div className="rg-head-acts">
                     {hasRole(admin, 'super_admin') && !!totals?.riders && <ButtonLink to={messageLink(state.from)} state={state}><LuSend aria-hidden /> Message these riders</ButtonLink>}
-                    <Button onClick={handleExport} disabled={exporting} title="Downloads the riders in the list below"><LuDownload aria-hidden /> Export</Button>
+                    {canChange && <Button onClick={handleExport} disabled={exporting} title="Downloads the riders in the list below"><LuDownload aria-hidden /> Export</Button>}
                 </div>
             )} />
 

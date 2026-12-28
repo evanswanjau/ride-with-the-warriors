@@ -57,7 +57,7 @@ export default function RafflePage() {
             {file.error && <ErrorBanner message={file.error} actionLabel="Close" onAction={file.clearError} />}
             {pdf.error && <ErrorBanner message={pdf.error} actionLabel="Close" onAction={pdf.clearError} />}
             <BackLink />
-            <PageHeader title="Raffle tickets" actions={(
+            <PageHeader title="Raffle tickets" actions={canChange && (
                 <div className="rg-head-acts">
                     <Button disabled={file.busy} title="Downloads the tickets in the list below"
                         onClick={() => file.run(() => adminApi.exports.raffle(filters), `raffle-${year ?? 'all'}.csv`, () => setNotice('Tickets exported.'))}><LuDownload aria-hidden /> Export</Button>

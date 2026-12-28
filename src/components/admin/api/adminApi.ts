@@ -8,7 +8,7 @@
 import type { AdminUser, PricingCategory } from '../../../types';
 import type {
     AdminAccount, AdminBikeHire, BikeHireList, AdminInviteRow, AdminEvent, FeedbackList, AdminRaffleTicket, AdminReferral, DonationList, PaymentList, RaffleList,
-    AdminRegistration, BulkMessage, CheckInItem, LatestItem, CheckInMarks, CheckInRider, RegistrationHistory, RegistrationList, OptionCounts, RiderDetail, RiderDetailsEdit, EventChanges, EventWindow, MessagePreview, ReachNumbers, SendResult, DashboardData, ReferralList, SmsBalance, SummaryStats,
+    AdminRegistration, BulkMessage, CheckInItem, LatestItem, CheckInMarks, RegistrationHistory, RegistrationList, OptionCounts, RiderDetail, RiderDetailsEdit, EventChanges, EventWindow, MessagePreview, ReachNumbers, SendResult, DashboardData, ReferralList, SmsBalance, SummaryStats, CheckInFound, EnquiryList, AdminEnquiry, EntryGiven, EventReadiness, PaidItem, SentList, SentStatus, UnmatchedMoney, Waitlist,
 } from '../../../adminTypes';
 import { requestBlob, requestJson, send, type Query } from './http';
 import type { AdminRole } from '../roles';
@@ -31,6 +31,9 @@ export const adminApi = {
             requestJson<{ invite: { email: string; name: string; role: string; expiresAt: string } }>(`/admin/auth/invite/${encodeURIComponent(token)}`, { auth: false }),
         acceptInvite: (token: string, password: string) =>
             requestJson<{ token: string; admin: AdminUser }>(`/admin/auth/invite/${encodeURIComponent(token)}`, { method: 'POST', body: { password }, auth: false }),
+        /** Emails a link to set a new password. The answer is the same for an email that is not an admin's. */
+        forgot: (email: string) => requestJson<{ message: string }>('/admin/auth/forgot', { method: 'POST', body: { email }, auth: false }),
+        changePassword: (current: string, password: string) => requestJson<{ ok: boolean }>('/admin/auth/password', { method: 'POST', body: { current, password } }),
     },
 
     events: {
@@ -41,6 +44,8 @@ export const adminApi = {
         update: (year: number, changes: EventChanges) => requestJson<{ event: AdminEvent }>(`/admin/events/${year}`, { method: 'PATCH', body: changes }),
         setWindow: (year: number, what: EventWindow, action: 'open' | 'close') =>
             requestJson<{ event: AdminEvent }>(`/admin/events/${year}/${what}/${action}`, { method: 'POST' }),
+        /** What must be in place before registration opens. */
+        readiness: (year: number) => requestJson<EventReadiness>(`/admin/events/${year}/readiness`),
     },
 
     admins: {
@@ -50,6 +55,8 @@ export const adminApi = {
         revokeInvite: (id: string) => requestJson<{ ok: boolean }>(`/admin/admins/invites/${encodeURIComponent(id)}`, { method: 'DELETE' }),
         update: (id: string, change: { role?: AdminRole; disabled?: boolean }) =>
             requestJson<{ admin: AdminAccount }>(`/admin/admins/${encodeURIComponent(id)}`, { method: 'PATCH', body: change }),
+        /** Emails them a link to set a new password. */
+        sendResetLink: (id: string) => requestJson<{ ok: boolean }>(`/admin/admins/${encodeURIComponent(id)}/reset-link`, { method: 'POST' }),
     },
 
     dashboard: (year: Year) => requestJson<DashboardData>('/admin/dashboard', { query: { year } }),
@@ -71,8 +78,12 @@ export const adminApi = {
         /** Cancels the rider's whole entry; rows, bibs and payments are kept. */
         cancel: (id: string, reason: string) =>
             requestJson<{ ok: boolean; cancelled: number }>(`/admin/registrations/${encodeURIComponent(id)}/cancel`, { method: 'POST', body: { reason } }),
-        editDetails: (id: string, edit: RiderDetailsEdit & { reason: string }) =>
-            requestJson<{ registration: AdminRegistration; changed: string[] }>(`/admin/registrations/${encodeURIComponent(id)}/details`, { method: 'PATCH', body: edit }),
+        /** Cancels one rider, or takes them off an entry that is still being made (`removed`). */
+        cancelRider: (id: string, reason: string) =>
+            requestJson<{ ok: boolean; removed: boolean }>(`/admin/registrations/${encodeURIComponent(id)}/cancel-rider`, { method: 'POST', body: { reason } }),
+        /** `categoryNow`: the category their birth date gives them, when it is not the one they have. `applyCategory` gives it to them. */
+        editDetails: (id: string, edit: RiderDetailsEdit & { reason: string; applyCategory?: boolean }) =>
+            requestJson<{ registration: AdminRegistration; changed: string[]; categoryNow?: { category: string; amountKes: number } | null }>(`/admin/registrations/${encodeURIComponent(id)}/details`, { method: 'PATCH', body: edit }),
         move: (id: string, toRegistrationId: string, reason: string) =>
             requestJson<{ registration: AdminRegistration }>(`/admin/registrations/${encodeURIComponent(id)}/move`, { method: 'POST', body: { toRegistrationId, reason } }),
         addRefundNote: (id: string, note: string, amountKes: number | null) =>
@@ -86,6 +97,16 @@ export const adminApi = {
         resolve: (id: string, action: 'accept' | 'reject', note?: string) =>
             requestJson<{ ok: boolean }>(`/admin/payments/${encodeURIComponent(id)}/resolve`, { method: 'POST', body: { action, note } }),
         stats: (year: Year) => requestJson<SummaryStats>('/admin/payments/stats/summary', { query: { year } }),
+        /** M-Pesa money the site never heard about: pays the item, with the usual confirmation. */
+        match: (item: PaidItem, money: { mpesaCode: string; amountKes: number; note: string }) =>
+            requestJson<unknown>('/admin/payments/match', { method: 'POST', body: { ...item, ...money } }),
+        recordCash: (item: PaidItem, money: { method: 'CASH' | 'BANK'; reference?: string; amountKes: number; note: string }) =>
+            requestJson<unknown>('/admin/payments/record', { method: 'POST', body: { ...item, ...money } }),
+        /** Closes money that could not do its job. */
+        problem: (id: string, decision: { action: 'refunded' | 'ok'; note: string; amountKes?: number }) =>
+            requestJson<unknown>(`/admin/payments/${encodeURIComponent(id)}/problem`, { method: 'POST', body: decision }),
+        unmatched: () => requestJson<{ unmatched: UnmatchedMoney[] }>('/admin/payments/unmatched'),
+        closeUnmatched: (id: string, note: string) => requestJson<{ ok: boolean }>(`/admin/payments/unmatched/${encodeURIComponent(id)}/close`, { method: 'POST', body: { note } }),
     },
 
     raffle: {
@@ -135,12 +156,32 @@ export const adminApi = {
         /** Server-sent events: `data: {"type":"progress"|"done"|"error", ...}` lines. */
         progress: (jobId: string) => send(`/admin/bibs/generate/progress/${encodeURIComponent(jobId)}`),
         download: (jobId: string) => requestBlob(`/admin/bibs/generate/download/${encodeURIComponent(jobId)}`),
+        /** Riders with a place and no bib get theirs. */
+        assignMissing: (year: number) => requestJson<{ assigned: number; stillMissing: number }>('/admin/bibs/assign-missing', { method: 'POST', body: { year } }),
     },
 
     checkIn: {
-        search: (q: string, year: Year) => requestJson<{ year: number; riders: CheckInRider[] }>('/admin/checkin', { query: { q, year } }),
+        search: (q: string, year: Year) => requestJson<CheckInFound>('/admin/checkin', { query: { q, year } }),
         mark: (registrationId: string, item: CheckInItem, given: boolean) =>
             requestJson<{ checkIn: CheckInMarks }>(`/admin/checkin/${encodeURIComponent(registrationId)}`, { method: 'POST', body: { item, given } }),
+        /** Gives everyone in the entry who does not have it yet. */
+        markEntry: (entryId: string, item: 'bib' | 'tshirt') => requestJson<EntryGiven>(`/admin/checkin/entry/${encodeURIComponent(entryId)}`, { method: 'POST', body: { item } }),
+    },
+
+    waitlist: (query: Query) => requestJson<Waitlist>('/admin/waitlist', { query }),
+
+    enquiries: {
+        list: (query: Query) => requestJson<EnquiryList>('/admin/enquiries', { query }),
+        setDone: (id: string, done: boolean) => requestJson<{ enquiry: AdminEnquiry }>(`/admin/enquiries/${encodeURIComponent(id)}`, { method: 'PATCH', body: { done } }),
+    },
+
+    /** Every SMS and email the site sent, or tried to. */
+    sent: {
+        list: (query: Query) => requestJson<SentList>('/admin/notifications', { query }),
+        summary: () => requestJson<{ counts: Partial<Record<SentStatus, number>> }>('/admin/notifications/summary'),
+        retry: (id: string) => requestJson<{ ok: boolean }>(`/admin/notifications/${encodeURIComponent(id)}/retry`, { method: 'POST' }),
+        /** The failed ones of the last week, without those that are too late to be of use. */
+        retryFailed: () => requestJson<{ requeued: number }>('/admin/notifications/retry-failed', { method: 'POST' }),
     },
 
     /** Server-built CSV files, each with the same filters as its list; every year when `year` is undefined. */
@@ -150,5 +191,7 @@ export const adminApi = {
         donations: (query: Query) => requestBlob('/admin/exports/donations.csv', { query }),
         payments: (query: Query) => requestBlob('/admin/exports/payments.csv', { query }),
         feedback: (query: Query) => requestBlob('/admin/exports/feedback.csv', { query }),
+        waitlist: (query: Query) => requestBlob('/admin/exports/waitlist.csv', { query }),
+        enquiries: (query: Query) => requestBlob('/admin/exports/enquiries.csv', { query }),
     },
 };

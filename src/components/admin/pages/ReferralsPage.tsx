@@ -78,8 +78,10 @@ export default function ReferralsPage() {
             <BackLink />
             <PageHeader title="Referrals" actions={(
                 <div className="rg-head-acts">
-                    <Button disabled={file.busy} title="Downloads the codes in the list below and the tickets bought with them"
-                        onClick={() => file.run(() => adminApi.referrals.exportCsv(filters), `referrals-${year ?? 'all'}.csv`, () => setNotice('Referrals exported.'))}><LuDownload aria-hidden /> Export</Button>
+                    {canChange && (
+                        <Button disabled={file.busy} title="Downloads the codes in the list below and the tickets bought with them"
+                            onClick={() => file.run(() => adminApi.referrals.exportCsv(filters), `referrals-${year ?? 'all'}.csv`, () => setNotice('Referrals exported.'))}><LuDownload aria-hidden /> Export</Button>
+                    )}
                     {canChange && <Button kind="main" onClick={() => setActing({ kind: 'new' })}><LuPlus aria-hidden /> New code</Button>}
                 </div>
             )} />

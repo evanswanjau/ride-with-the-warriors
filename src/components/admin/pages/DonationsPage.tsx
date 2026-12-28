@@ -54,7 +54,7 @@ export default function DonationsPage() {
             {list.error && <ErrorBanner message={list.error} onAction={list.reload} />}
             {file.error && <ErrorBanner message={file.error} actionLabel="Close" onAction={file.clearError} />}
             <BackLink />
-            <PageHeader title="Donations" actions={(
+            <PageHeader title="Donations" actions={canChange && (
                 <Button disabled={file.busy} title="Downloads the donations in the list below"
                     onClick={() => file.run(() => adminApi.exports.donations(filters), `donations-${year ?? 'all'}.csv`, () => setNotice('Donations exported.'))}><LuDownload aria-hidden /> Export</Button>
             )} />
