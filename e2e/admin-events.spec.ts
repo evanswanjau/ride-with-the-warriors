@@ -21,6 +21,12 @@ async function logIn(page: Page) {
     await expect(page.locator('.ad-page-title')).toHaveText('Events', { timeout: 20_000 });
 }
 
+/** Presses a button on the page, then the same one in the window that asks. */
+async function press(page: Page, name: string) {
+    await page.getByRole('main').getByRole('button', { name, exact: true }).first().click();
+    await page.getByRole('dialog').getByRole('button', { name, exact: true }).click();
+}
+
 test.describe.configure({ mode: 'serial' });
 
 test.afterAll(async ({ request }) => {
@@ -40,14 +46,12 @@ test('a super admin starts the next year from the Events page', async ({ page, r
         return;
     }
     await expect(start).toHaveText(`Start ${YEAR}`);
-    page.once('dialog', d => {
-        expect(d.message()).toContain(`The website's current year moves to ${YEAR}`);
-        d.accept();
-    });
     await start.click();
+    await expect(page.getByRole('dialog')).toContainText(`to ${YEAR} straight away`);
+    await page.getByRole('dialog').getByRole('button', { name: `Start ${YEAR}` }).click();
     await expect(page.getByText(`${YEAR} started.`)).toBeVisible();
-    await expect(page.locator('.ad-tr').first()).toContainText(`${YEAR} ★`);
-    await expect(page.locator('.ad-tr').first()).toContainText('upcoming');
+    await expect(page.getByRole('region', { name: `${YEAR} on the website` })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Ready to open registration?' })).toBeVisible();
 
     const after = await (await request.get(`${API}/events/current`)).json();
     expect(after.event).toMatchObject({ year: YEAR, registrationState: 'upcoming' });
@@ -60,31 +64,28 @@ test('opening and closing registration in the admin changes the public page, no 
     test.skip(event.registrationOpen, 'this API forces registration open');
     await logIn(page);
 
-    const editor = page.locator('.ad-panel').filter({ hasText: `${YEAR} · current event` });
+    const editor = page.getByRole('region', { name: 'Dates, prices and limits' });
     await expect(editor).toBeVisible();
 
     // Edit and save: the ride day and the rider limit.
-    await editor.getByLabel('riderCap').fill('2000');
+    await editor.getByLabel('Rider limit').fill('2001');
     await editor.getByRole('button', { name: `Save ${YEAR}` }).click();
     await expect(page.getByText(`${YEAR} saved.`)).toBeVisible();
-    await expect(page.locator('.ad-tr').first()).toContainText('2000');
+    await expect(page.getByText('The limit is 2,001 riders.')).toBeVisible();
 
     // A visitor on the public site, in another browser.
     const visitor = await (await browser.newContext()).newPage();
     await visitor.goto('/register');
     await expect(visitor.getByTestId('registration-upcoming')).toBeVisible();
 
-    page.once('dialog', d => d.accept());
-    await editor.getByRole('button', { name: 'Open registration now' }).click();
+    await press(page, 'Open registration');
     await expect(page.getByText('Registration opened.')).toBeVisible();
-    await expect(page.locator('.ad-tr').first()).toContainText('open');
 
     // Open: the form asks the logged-out visitor to log in first.
     await visitor.goto('/register');
     await expect(visitor).toHaveURL(/\/login\?next=/);
 
-    page.once('dialog', d => d.accept());
-    await page.getByRole('button', { name: 'Close registration now' }).click();
+    await press(page, 'Close registration');
     await expect(page.getByText('Registration closed.')).toBeVisible();
 
     await visitor.goto('/register');
@@ -98,13 +99,11 @@ test('feedback switches on and off from the Events page', async ({ page, request
     test.skip(event.registrationOpen, 'this API forces registration open');
     await logIn(page);
 
-    page.once('dialog', d => d.accept());
-    await page.getByRole('button', { name: 'Open feedback now' }).first().click();
+    await press(page, 'Open feedback');
     await expect(page.getByText('Feedback opened.')).toBeVisible();
     expect((await (await request.get(`${API}/events/current`)).json()).event.feedbackOpen).toBe(true);
 
-    page.once('dialog', d => d.accept());
-    await page.getByRole('button', { name: 'Close feedback now' }).first().click();
+    await press(page, 'Close feedback');
     await expect(page.getByText('Feedback closed.')).toBeVisible();
     expect((await (await request.get(`${API}/events/current`)).json()).event.feedbackOpen).toBe(false);
 });

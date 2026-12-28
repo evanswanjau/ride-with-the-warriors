@@ -1,110 +1,53 @@
-import { useState } from 'react';
-import { AiOutlineExclamationCircle, AiOutlineEye, AiOutlineEyeInvisible } from 'react-icons/ai';
-import { adminApi } from './api/adminApi';
-import { errorMessage } from './api/http';
+import { useState, type FormEvent } from 'react';
 import type { AdminUser } from '../../types';
 import AdminAuthShell from './AdminAuthShell';
+import { adminApi } from './api/adminApi';
+import { errorMessage } from './api/http';
+import ForgotPassword from './ForgotPassword';
+import { Button } from './ui/Button';
+import { ErrorBanner } from './ui/Feedback';
+import { TextField } from './ui/Field';
+import PasswordField from './ui/PasswordField';
 
 interface AdminLoginProps {
     onLogin: (token: string, admin: AdminUser) => void;
     onBack: () => void;
 }
 
-const AdminLogin = ({ onLogin, onBack }: AdminLoginProps) => {
+export default function AdminLogin({ onLogin, onBack }: AdminLoginProps) {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-    const [showPassword, setShowPassword] = useState(false);
-    const [loading, setLoading] = useState(false);
+    const [tried, setTried] = useState(false);
+    const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [forgot, setForgot] = useState(false);
 
-    const handleSubmit = async (e: React.FormEvent) => {
+    const submit = async (e: FormEvent) => {
         e.preventDefault();
-        if (!email || !password) { setError('Please enter both email and password'); return; }
-        setLoading(true);
+        setTried(true);
         setError(null);
+        if (!email.trim() || !password) return;
+        setBusy(true);
         try {
-            const { token, admin } = await adminApi.auth.login(email, password);
+            const { token, admin } = await adminApi.auth.login(email.trim(), password);
             onLogin(token, admin);
         } catch (err) {
-            setError(errorMessage(err, 'An error occurred during login'));
+            setError(errorMessage(err, 'You could not be signed in. Please try again.'));
         } finally {
-            setLoading(false);
+            setBusy(false);
         }
     };
 
+    if (forgot) return <ForgotPassword email={email} onBack={onBack} onSignIn={() => { setForgot(false); setError(null); setTried(false); }} />;
     return (
-        <AdminAuthShell onBack={onBack}>
-        {/* Form card */}
-        <div className="al-card">
-            <div className="al-card-eyebrow">Secure Login</div>
-            <div className="al-card-title">Authenticate</div>
-            <p className="al-card-sub">Enter your credentials to access the event management workspace.</p>
-
-            <div className="al-divider" />
-
-            <form onSubmit={handleSubmit}>
-                <div className="al-field">
-                    <label className="al-label">Email Address</label>
-                    <input
-                        className="al-input"
-                        type="email"
-                        value={email}
-                        onChange={e => setEmail(e.target.value)}
-                        placeholder="Enter email address"
-                        autoFocus
-                        autoComplete="email"
-                    />
-                </div>
-
-                <div className="al-field">
-                    <label className="al-label">Password</label>
-                    <div className="al-pass-wrap">
-                        <input
-                            className="al-input"
-                            type={showPassword ? 'text' : 'password'}
-                            value={password}
-                            onChange={e => setPassword(e.target.value)}
-                            placeholder="••••••••"
-                            autoComplete="current-password"
-                            style={{ paddingRight: 48 }}
-                        />
-                        <button
-                            type="button"
-                            className="al-pass-toggle"
-                            onClick={() => setShowPassword(!showPassword)}
-                            title={showPassword ? 'Hide password' : 'Show password'}
-                        >
-                            {showPassword ? <AiOutlineEyeInvisible /> : <AiOutlineEye />}
-                        </button>
-                    </div>
-                </div>
-
-                {error && (
-                    <div className="al-error">
-                        <AiOutlineExclamationCircle className="al-error-icon" />
-                        <span>{error}</span>
-                    </div>
-                )}
-
-                <button type="submit" className="al-submit" disabled={loading}>
-                    {loading ? (
-                        <div className="al-spinner" />
-                    ) : (
-                        <>
-                            <span>Access Workspace</span>
-                            <span className="al-submit-arrow">&rarr;</span>
-                        </>
-                    )}
-                </button>
+        <AdminAuthShell onBack={onBack} title="Admin sign in" sub="For event staff only.">
+            <form className="al-form" onSubmit={submit} noValidate>
+                <TextField label="Email" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="Enter email address" autoComplete="email" autoFocus error={tried && !email.trim() ? 'Write your email.' : null} />
+                <PasswordField label="Password" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" autoComplete="current-password" error={tried && !password ? 'Write your password.' : null} />
+                {error && <div role="alert"><ErrorBanner message={error} /></div>}
+                <Button kind="main" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</Button>
+                <Button kind="quiet" disabled={busy} onClick={() => setForgot(true)}>Forgot your password?</Button>
             </form>
-
-            <div className="al-footnote">
-                Ride With The Warriors 2026 &mdash; KDF Airborne Fraternity<br />
-                Unauthorised access attempts are monitored and logged
-            </div>
-        </div>
         </AdminAuthShell>
     );
-};
-
-export default AdminLogin;
+}

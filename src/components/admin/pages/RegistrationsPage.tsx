@@ -1,156 +1,155 @@
-import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { AiOutlineDelete, AiOutlineEye, AiOutlineTable } from 'react-icons/ai';
+import { useCallback, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { LuCircleX, LuDownload, LuEye, LuPencil, LuSend } from 'react-icons/lu';
 import type { AdminRegistration } from '../../../adminTypes';
-import { useCircuitOptions } from '../circuits';
 import { adminApi } from '../api/adminApi';
 import { errorMessage } from '../api/http';
 import { saveFile } from '../api/download';
-import { useDebounced } from '../hooks/useDebounced';
 import { useLoad } from '../hooks/useLoad';
-import DetailDrawer from '../ui/DetailDrawer';
-import { ErrorBanner, LoadingOverlay, TableHead, TableMessage } from '../ui/Feedback';
-import { FilterBar, SearchFilter, SelectFilter } from '../ui/Filters';
-import KpiGrid from '../ui/KpiGrid';
+import { useUrlFilters } from '../hooks/useUrlFilters';
+import { can, canChange as mayChange } from '../access';
+import Avatar from '../ui/Avatar';
+import BackLink from '../ui/BackLink';
+import { Button, ButtonLink, IconButton, IconLink } from '../ui/Button';
+import { ErrorBanner, TableMessage } from '../ui/Feedback';
+import CircuitName from '../ui/CircuitName';
+import { dayTime, kes } from '../ui/format';
+import Notice from '../ui/Notice';
 import PageHeader from '../ui/PageHeader';
 import Pagination from '../ui/Pagination';
-import { StatusSelect } from '../ui/StatusPill';
-import { cap, formatDate, kes, statusColor } from '../ui/format';
+import SortHead, { type Sort } from '../ui/SortHead';
+import { StatusPill } from '../ui/StatusPill';
 import { useAdminShell } from '../useAdminShell';
-import { registrationFields } from './registrationFields';
-import RegistrationActions from './RegistrationActions';
-import MilitaryEntriesPanel from './MilitaryEntriesPanel';
-import { hasRole } from '../roles';
+import CancelEntryWindow from './CancelEntryWindow';
+import EditRiderWindow from './EditRiderWindow';
+import { amountOf, fullName } from './registrationFields';
+import { listQuery, messageLink } from './registrationFilters';
+import RegistrationTools from './RegistrationTools';
+import RiderTabs from './RiderTabs';
+import Link from '../ui/Link';
 
-const LIMIT = 10;
-const STATUSES = ['UNPAID', 'PAID', 'CONFIRMED', 'COMPLEMENTARY', 'CANCELLED'] as const;
-const COLUMNS = ['Bib', 'Participant', 'Circuit / Category', 'Amount', 'Status', 'Registered', 'Actions'];
-const subLine = { fontFamily: "'Barlow Condensed', sans-serif", letterSpacing: '0.1em', textTransform: 'uppercase', marginTop: 2 } as const;
+const LIMIT = 25;
+const NEWEST: Sort = { by: 'registered', dir: 'desc' };
+/** The table's head sorts on a wide screen; a phone has this list. */
+const SORTS = [['registered desc', 'Newest first'], ['registered asc', 'Oldest first'], ['name asc', 'Name'], ['amount desc', 'Highest amount']] as const;
 
 export default function RegistrationsPage() {
-    const circuitOptions = useCircuitOptions();
-    const [params] = useSearchParams();
     const { admin, year } = useAdminShell();
-    const canChange = hasRole(admin, 'admin');
-    // The Overview's "Review now" opens this page with ?status=UNPAID.
-    const [filter, setFilter] = useState({ search: '', circuitId: '', status: params.get('status') ?? '', isMilitary: '' });
-    const [page, setPage] = useState(1);
-    const [selected, setSelected] = useState<AdminRegistration | null>(null);
-    const [actionError, setActionError] = useState<string | null>(null);
-    const search = useDebounced(filter.search);
+    const navigate = useNavigate();
+    const url = useUrlFilters();
+    // The rider's page takes this along, so going back lands on the same list.
+    const here = useLocation();
+    const state = { from: here.search, back: { to: `/admin/registrations${here.search}`, label: 'registrations', state: here.state } };
+    const [acting, setActing] = useState<{ kind: 'edit' | 'cancel'; reg: AdminRegistration } | null>(null);
+    const [notice, setNotice] = useState<string | null>(null);
+    const [exportError, setExportError] = useState<string | null>(null);
+    const [exporting, setExporting] = useState(false);
+    const canChange = mayChange(admin, 'registrations');
 
-    const query = { year, page, limit: LIMIT, circuitId: filter.circuitId, status: filter.status, isMilitary: filter.isMilitary, search };
+    const page = Math.max(1, Number(url.get('page')) || 1);
+    const seesMoney = can(admin, 'money');
+    const columns = seesMoney ? 8 : 7;
+    const sorts = SORTS.filter(([v]) => seesMoney || !v.startsWith('amount'));
+    const sort: Sort = url.get('sort') && (seesMoney || url.get('sort') !== 'amount') ? { by: url.get('sort'), dir: url.get('dir') === 'desc' ? 'desc' : 'asc' } : NEWEST;
+    const filters = listQuery(url, year);
+    const query = { ...filters, page, limit: LIMIT, sort: sort.by, dir: sort.dir };
     const list = useLoad(() => adminApi.registrations.list(query), JSON.stringify(query), 'Failed to load registrations');
-    const stats = useLoad(() => adminApi.registrations.stats(year), `stats|${year ?? ''}`, 'Failed to load registrations');
+    const options = useLoad(() => adminApi.registrations.options(filters), JSON.stringify(filters), 'Failed to count the filters');
+
     const rows = list.data?.registrations ?? [];
-    const pagination = list.data?.pagination;
+    const totals = list.data?.totals;
 
-    const change = (patch: Partial<typeof filter>) => { setFilter(f => ({ ...f, ...patch })); setPage(1); };
-
-    const act = async (action: () => Promise<unknown>, failure: string) => {
-        try {
-            await action();
-            list.reload();
-            stats.reload();
-        } catch (e) {
-            setActionError(errorMessage(e, failure));
-        }
-    };
-
-    const handleCancel = (id: string) => {
-        const reason = window.prompt('Cancel this whole entry? Bibs and payments are kept. Reason (kept in the audit log):');
-        if (reason?.trim()) act(() => adminApi.registrations.cancel(id, reason.trim()), 'Failed to cancel the entry');
-    };
+    const riderPage = (r: AdminRegistration) => `/admin/registrations/${r.id}${year ? `?year=${year}` : ''}`;
+    const onSort = (s: Sort) => url.set(s.by === NEWEST.by && s.dir === NEWEST.dir ? { sort: '', dir: '' } : { sort: s.by, dir: s.dir });
+    const closeNotice = useCallback(() => setNotice(null), []);
+    const done = (message: string) => { setActing(null); setNotice(message); list.reload(); options.reload(); };
 
     const handleExport = async () => {
+        setExporting(true);
+        setExportError(null);
         try {
-            saveFile(await adminApi.exports.registrations(year), `registrations-${year ?? 'all'}.csv`);
+            saveFile(await adminApi.exports.registrations({ ...filters, ...(url.get('sort') ? { sort: sort.by, dir: sort.dir } : {}) }), `registrations-${year ?? 'all'}.csv`);
+            if (totals) setNotice(`${totals.riders.toLocaleString()} ${totals.riders === 1 ? 'rider' : 'riders'} exported.`);
         } catch (e) {
-            setActionError(errorMessage(e, 'Export failed'));
+            setExportError(errorMessage(e, 'Export failed'));
+        } finally {
+            setExporting(false);
         }
     };
-
-    // The open drawer shows the row as last loaded, so an edit shows at once.
-    const shown = selected ? rows.find(r => r.id === selected.id) ?? selected : null;
-    const error = actionError ?? list.error ?? stats.error;
-    const s = stats.data?.summary;
 
     return (
         <>
-            {error && <ErrorBanner message={error} onAction={() => { setActionError(null); list.reload(); stats.reload(); }} />}
-            <PageHeader
-                eyebrow="Participants"
-                title="Registrations"
-                actions={<button className="ad-btn ad-btn-primary" onClick={handleExport}><AiOutlineTable /> Export CSV</button>}
-            />
-
-            {s && (
-                <KpiGrid items={[
-                    { label: 'Total', val: s.total },
-                    { label: 'Paid', val: s.paid, cls: 'green' },
-                    { label: 'Unpaid', val: s.unpaid, cls: 'amber' },
-                    { label: 'Revenue', val: kes(Number(s.revenue || 0)), cls: 'green' },
-                ]} />
-            )}
-
-            <div className="ad-panel">
-                <FilterBar>
-                    <SearchFilter value={filter.search} onChange={v => change({ search: v })} placeholder="Name, team or ID…" />
-                    <SelectFilter label="Circuit" value={filter.circuitId} onChange={v => change({ circuitId: v })}
-                        options={[['', 'All Circuits'], ...circuitOptions]} />
-                    <SelectFilter label="Status" value={filter.status} onChange={v => change({ status: v })}
-                        options={[['', 'All'], ['UNPAID', 'Unpaid'], ['PAID', 'Paid'], ['CONFIRMED', 'Confirmed'], ['COMPLEMENTARY', 'Complementary'], ['CANCELLED', 'Cancelled']]} />
-                    <SelectFilter label="Military Status" value={filter.isMilitary} onChange={v => change({ isMilitary: v })}
-                        options={[['', 'All'], ['true', 'Military Only'], ['false', 'Civilian Only']]} />
-                </FilterBar>
-                <div className="ad-panel-rel">
-                    {list.loading && <LoadingOverlay />}
-                    <div className="ad-table-wrap">
-                        <table className="ad-table">
-                            <TableHead columns={COLUMNS} />
-                            <tbody>
-                                {list.loading && rows.length === 0 ? <TableMessage colSpan={7}>Loading…</TableMessage>
-                                    : rows.length === 0 ? <TableMessage colSpan={7}>No registrations found.</TableMessage>
-                                        : rows.map(reg => (
-                                            <tr key={reg.id} className="ad-tr">
-                                                <td className="ad-td ad-mono">{reg.bibNumber || <span style={{ color: 'var(--ad-t3)' }}>Unpaid</span>}</td>
-                                                <td className="ad-td">
-                                                    <div style={{ fontWeight: 700, color: 'var(--ad-t1)' }}>{cap(reg.firstName)} {cap(reg.lastName)}</div>
-                                                    {reg.teamName && <div style={{ ...subLine, fontSize: '0.72rem', color: 'var(--ad-t3)' }}>Team: {reg.teamName}</div>}
-                                                    {reg.isMilitary && <div style={{ ...subLine, fontSize: '0.65rem', color: 'var(--ad-pl)' }}>[Military]</div>}
-                                                </td>
-                                                <td className="ad-td">
-                                                    <div style={{ fontWeight: 700, color: 'var(--ad-t1)', fontSize: '0.8rem' }}>{reg.category || 'Rider'}</div>
-                                                    <div style={{ ...subLine, fontSize: '0.65rem', color: 'var(--ad-t3)', letterSpacing: '0.14em' }}>{reg.circuitId?.toUpperCase()}</div>
-                                                </td>
-                                                <td className="ad-td" style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: '1rem', color: 'var(--ad-pl)' }}>{kes(reg.totalAmount)}</td>
-                                                <td className="ad-td">
-                                                    <StatusSelect value={reg.status} options={STATUSES} color={statusColor(reg.status)}
-                                                        onChange={s => act(() => adminApi.registrations.setStatus(reg.id, s), 'Failed to update registration')} />
-                                                </td>
-                                                <td className="ad-td ad-mono" style={{ fontSize: '0.72rem' }}>{formatDate(reg.createdAt)}</td>
-                                                <td className="ad-td" style={{ textAlign: 'right' }}>
-                                                    <div className="ad-row-actions">
-                                                        <button className="ad-row-btn" title="View" onClick={() => setSelected(reg)}><AiOutlineEye /></button>
-                                                        {canChange && reg.status !== 'CANCELLED' && <button className="ad-row-btn red" title="Cancel entry" onClick={() => handleCancel(reg.id)}><AiOutlineDelete /></button>}
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        ))}
-                            </tbody>
-                        </table>
-                    </div>
-                    <Pagination page={page} pages={pagination?.pages ?? 1} total={pagination?.total ?? 0} limit={LIMIT} onPage={setPage} />
+            {list.error && <ErrorBanner message={list.error} onAction={list.reload} />}
+            {exportError && <ErrorBanner message={exportError} actionLabel="Close" onAction={() => setExportError(null)} />}
+            <BackLink />
+            <PageHeader title="Registrations" actions={(
+                <div className="rg-head-acts">
+                    {mayChange(admin, 'messages') && !!totals?.riders && <ButtonLink to={messageLink(state.from)} state={state}><LuSend aria-hidden /> Message these riders</ButtonLink>}
+                    {canChange && <Button onClick={handleExport} disabled={exporting} title="Downloads the riders in the list below"><LuDownload aria-hidden /> Export</Button>}
                 </div>
+            )} />
+
+            <div className="ov-panel">
+                <RiderTabs url={url} list={list.data}>
+                    {mayChange(admin, 'messages') && !!list.data?.lateCount && <Link action className="ad-link rg-write" to={messageLink(here.search, { late: '1', status: '' })} state={state}><LuSend aria-hidden />Message them</Link>}
+                </RiderTabs>
+                <RegistrationTools url={url} counts={options.data?.options ?? null} />
+                <div className="rg-sum">
+                    <p aria-live="polite">
+                        {totals && <span><b>{totals.riders.toLocaleString()}</b> {totals.riders === 1 ? 'rider' : 'riders'}</span>}
+                        {!!totals?.paidKes && <span><b>{kes(totals.paidKes)}</b> paid</span>}
+                        {!!totals?.unpaidKes && <span><b>{kes(totals.unpaidKes)}</b> not paid yet</span>}
+                    </p>
+                    <select className="ui-in rg-sort" aria-label="Sort by" value={`${sort.by} ${sort.dir}`} onChange={e => { const [by, dir] = e.target.value.split(' '); onSort({ by, dir: dir as Sort['dir'] }); }}>
+                        {sorts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                        {!SORTS.some(([v]) => v === `${sort.by} ${sort.dir}`) && <option value={`${sort.by} ${sort.dir}`}>{sort.by === 'name' ? 'Name, Z to A' : 'Lowest amount'}</option>}
+                    </select>
+                </div>
+                <div className={`rg-list${list.loading ? ' is-loading' : ''}`} aria-busy={list.loading}>
+                    <table className="ad-table rg-table">
+                        <thead>
+                            <tr>
+                                <SortHead label="Rider" by="name" sort={sort} onSort={onSort} />
+                                <th className="ad-th">Team</th>
+                                <th className="ad-th">Circuit</th>
+                                <th className="ad-th">Phone</th>
+                                {seesMoney && <SortHead label="Amount" by="amount" first="desc" sort={sort} onSort={onSort} />}
+                                <th className="ad-th">Status</th>
+                                <SortHead label="Registered" by="registered" first="desc" sort={sort} onSort={onSort} />
+                                <th className="ad-th" aria-label="Actions" />
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {rows.length === 0 && (list.loading || !list.data
+                                ? <TableMessage colSpan={columns}>{list.error ? 'The list could not be loaded.' : 'Loading…'}</TableMessage>
+                                : <TableMessage colSpan={columns}>No riders match. Try fewer filters or another spelling.</TableMessage>)}
+                            {rows.map(reg => (
+                                <tr key={reg.id} className="ad-tr" onClick={() => navigate(riderPage(reg), { state })}>
+                                    <td className="ad-td rg-name"><Avatar name={fullName(reg)} /><Link to={riderPage(reg)} state={state} onClick={e => e.stopPropagation()}>{fullName(reg)}</Link>{reg.isMilitary && <small>Military</small>}</td>
+                                    <td className="ad-td rg-team" title={reg.teamName ?? undefined}>{reg.teamName}</td>
+                                    <td className="ad-td rg-circuit"><CircuitName circuit={reg.circuitId} /> <small>{reg.category}</small></td>
+                                    <td className="ad-td rg-phone">{reg.phoneNumber}</td>
+                                    {seesMoney && <td className={`ad-td rg-amount${reg.totalAmount ? '' : ' is-none'}`}>{amountOf(reg)}</td>}
+                                    <td className="ad-td rg-status"><StatusPill status={reg.status} /></td>
+                                    <td className="ad-td rg-date">{dayTime(reg.createdAt)}</td>
+                                    <td className="ad-td rg-acts" onClick={e => e.stopPropagation()}>
+                                        <span className="ui-icons">
+                                            <IconLink label={`View ${fullName(reg)}`} tip="View" to={riderPage(reg)} state={state}><LuEye aria-hidden /></IconLink>
+                                            {canChange && <IconButton label={`Edit ${fullName(reg)}`} tip="Edit" onClick={() => setActing({ kind: 'edit', reg })}><LuPencil aria-hidden /></IconButton>}
+                                            {canChange && (reg.status === 'CANCELLED' ? <span className="ui-icon-gap" /> : <IconButton label={`Cancel entry of ${fullName(reg)}`} tip="Cancel entry" danger onClick={() => setActing({ kind: 'cancel', reg })}><LuCircleX aria-hidden /></IconButton>)}
+                                        </span>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <Pagination page={page} pages={list.data?.pagination?.pages ?? 1} total={list.data?.pagination?.total ?? 0} limit={LIMIT} onPage={p => url.set({ page: p > 1 ? String(p) : '' })} />
             </div>
 
-            <MilitaryEntriesPanel year={year} />
-
-            {shown && (
-                <DetailDrawer title="Registration Detail" fields={registrationFields(shown)} onClose={() => setSelected(null)}>
-                    {canChange && <RegistrationActions key={shown.id} reg={shown} onChanged={() => { list.reload(); stats.reload(); }} />}
-                </DetailDrawer>
-            )}
+            {acting?.kind === 'edit' && <EditRiderWindow reg={acting.reg} onClose={() => setActing(null)} onDone={done} />}
+            {acting?.kind === 'cancel' && <CancelEntryWindow reg={acting.reg} onClose={() => setActing(null)} onDone={done} />}
+            <Notice message={notice} onClose={closeNotice} />
         </>
     );
 }

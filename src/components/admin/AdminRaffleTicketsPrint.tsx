@@ -59,18 +59,18 @@ const AdminRaffleTicketsPrint = ({ tickets }: AdminRaffleTicketsPrintProps) => {
                     flex-direction: column;
                 }
                 .ticket-title-main {
-                    font-family: 'Barlow Condensed', sans-serif;
-                    font-size: 14px;
-                    font-weight: 900;
+                    font-family: var(--font-sans);
+                    font-size: 12px;
+                    font-weight: 600;
                     line-height: 1;
                     color: #000;
                     text-transform: uppercase;
                     letter-spacing: 0.02em;
                 }
                 .ticket-title-sub {
-                    font-family: 'Barlow Condensed', sans-serif;
+                    font-family: var(--font-sans);
                     font-size: 8px;
-                    font-weight: 700;
+                    font-weight: 600;
                     color: #333;
                     text-transform: uppercase;
                     letter-spacing: 0.05em;
@@ -84,25 +84,25 @@ const AdminRaffleTicketsPrint = ({ tickets }: AdminRaffleTicketsPrintProps) => {
                     gap: 1mm;
                 }
                 .ticket-no-label {
-                    font-family: 'Barlow Condensed', sans-serif;
+                    font-family: var(--font-sans);
                     font-size: 10px;
-                    font-weight: 800;
+                    font-weight: 600;
                     color: #666;
                     text-transform: uppercase;
                     letter-spacing: 0.2em;
                 }
                 .ticket-no-val {
-                    font-family: 'Barlow Condensed', sans-serif;
+                    font-family: var(--font-sans);
                     font-size: 48px;
-                    font-weight: 950;
+                    font-weight: 600;
                     color: #000;
                     line-height: 0.8;
                     margin: 1mm 0;
                 }
                 .ticket-name {
-                    font-family: 'Barlow Condensed', sans-serif;
+                    font-family: var(--font-sans);
                     font-size: 18px;
-                    font-weight: 800;
+                    font-weight: 600;
                     color: #000;
                     text-transform: uppercase;
                     text-align: center;
@@ -116,19 +116,21 @@ const AdminRaffleTicketsPrint = ({ tickets }: AdminRaffleTicketsPrintProps) => {
                     display: flex;
                     justify-content: space-between;
                     align-items: flex-end;
-                    font-family: 'Barlow Condensed', sans-serif;
+                    font-family: var(--font-sans);
                 }
                 .ticket-event-tag {
-                    font-size: 9px;
-                    font-weight: 900;
+                    font-size: 7.5px;
+                    white-space: nowrap;
+                    font-weight: 600;
                     color: #fff;
                     background: #000;
                     padding: 1px 4px;
                     text-transform: uppercase;
                 }
                 .ticket-date-tag {
-                    font-size: 9px;
-                    font-weight: 700;
+                    font-size: 7.5px;
+                    white-space: nowrap;
+                    font-weight: 600;
                     color: #000;
                     text-transform: uppercase;
                 }

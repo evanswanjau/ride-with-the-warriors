@@ -185,7 +185,7 @@ export async function paidRiders2027(request: APIRequestContext): Promise<number
 
 /** An admin cancels the entry of rider row `riderId`. */
 export async function cancelEntry(request: APIRequestContext, riderId: string) {
-    const res = await request.patch(`${API}/admin/registrations/${riderId}`, { headers: await adminHeaders(request), data: { status: 'CANCELLED' } });
+    const res = await request.post(`${API}/admin/registrations/${riderId}/cancel`, { headers: await adminHeaders(request), data: { reason: 'Browser test' } });
     expect(res.ok(), await res.text()).toBe(true);
 }
 

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.hoisted(() => { Object.assign(globalThis, { window: { location: { origin: 'http://test' } } }); });
 
 import { AdminApiError, apiUrl, errorMessage, requestJson } from './http';
-import { SIGNED_OUT_EVENT, readSession, saveSession } from './session';
+import { REFUSED_EVENT, SIGNED_OUT_EVENT, readSession, saveSession, updateAdmin } from './session';
 
 function memoryStorage(): Storage {
     const data = new Map<string, string>();
@@ -44,7 +44,7 @@ describe('apiUrl', () => {
 
 describe('requestJson', () => {
     it('sends the saved token and returns the body', async () => {
-        saveSession('tok-1', { name: 'Admin' });
+        saveSession('tok-1', { name: 'Admin', areas: [] });
         fetchMock.mockResolvedValue(json(200, { ok: true }));
 
         await expect(requestJson('/admin/x')).resolves.toEqual({ ok: true });
@@ -53,10 +53,31 @@ describe('requestJson', () => {
     });
 
     it('sends no token to public endpoints', async () => {
-        saveSession('tok-1', { name: 'Admin' });
+        saveSession('tok-1', { name: 'Admin', areas: [] });
         fetchMock.mockResolvedValue(json(200, {}));
         await requestJson('/events/current', { auth: false });
         expect(fetchMock.mock.calls[0][1].headers.Authorization).toBeUndefined();
+    });
+
+    it('a refusal keeps the sign-in and asks what the account may open now', async () => {
+        saveSession('tok-1', { name: 'Jane', areas: ['bikes'] });
+        let refused = 0;
+        window.addEventListener(REFUSED_EVENT, () => { refused++; });
+        fetchMock.mockResolvedValue(json(403, { error: { code: 'FORBIDDEN', message: 'No' } }));
+        await expect(requestJson('/admin/payments')).rejects.toMatchObject({ status: 403 });
+        expect([refused, signedOut]).toEqual([1, 0]);
+
+        const [before, now] = [{ name: 'Jane', areas: ['bikes'] }, { name: 'Jane', areas: ['checkin'] }];
+        expect(updateAdmin(now, before)).toBe(true);
+        // A second tab still shows the old one, though it is saved already.
+        expect(updateAdmin(now, before)).toBe(true);
+        expect(updateAdmin(now, now)).toBe(false);
+        expect(readSession()).toEqual({ token: 'tok-1', admin: { name: 'Jane', areas: ['checkin'] } });
+    });
+
+    it('someone signed in before accounts had areas signs in once more', () => {
+        saveSession('old', { name: 'Admin' });
+        expect(readSession()).toBeNull();
     });
 
     it('turns every error body into one AdminApiError', async () => {
@@ -74,7 +95,7 @@ describe('requestJson', () => {
     });
 
     it('signs the admin out when the server refuses the token', async () => {
-        saveSession('old', { name: 'Admin' });
+        saveSession('old', { name: 'Admin', areas: [] });
         fetchMock.mockResolvedValue(json(401, { error: { code: 'UNAUTHORIZED', message: 'Session expired' } }));
 
         await expect(requestJson('/admin/x')).rejects.toBeInstanceOf(AdminApiError);
@@ -83,7 +104,7 @@ describe('requestJson', () => {
     });
 
     it('keeps the session when a wrong password is refused at login', async () => {
-        saveSession('still-valid', { name: 'Admin' });
+        saveSession('still-valid', { name: 'Admin', areas: [] });
         fetchMock.mockResolvedValue(json(401, { error: { code: 'INVALID', message: 'Wrong password' } }));
 
         await expect(requestJson('/admin/auth/login', { method: 'POST', body: {}, auth: false })).rejects.toThrow('Wrong password');
@@ -95,7 +116,7 @@ describe('requestJson', () => {
 describe('session', () => {
     it('expires after seven days', () => {
         const now = Date.UTC(2027, 0, 1);
-        saveSession('t', { name: 'A' }, now);
+        saveSession('t', { name: 'A', areas: [] }, now);
         expect(readSession(now + 6 * 86_400_000)?.token).toBe('t');
         expect(readSession(now + 7 * 86_400_000)).toBeNull();
         expect(localStorage.getItem('adminToken')).toBeNull();

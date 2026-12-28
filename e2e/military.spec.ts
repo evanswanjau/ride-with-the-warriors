@@ -1,6 +1,6 @@
 /**
  * Military entries are free when declared (no admin approval). The rider registers on a phone at
- * /military/register and confirms with no payment; the admin sees the entry in a read-only list.
+ * /military/register and confirms with no payment; the admin finds the entry in Registrations as a free one.
  * A military draft opened at /register can become a civilian one, and a free entry refused while
  * the last places are held by other riders' prompts counts down before it can be confirmed.
  */
@@ -30,18 +30,18 @@ async function militaryEntry(page: Page, firstName: string, n: number) {
 async function adminPage(browser: Browser) {
     const ctx = await browser.newContext({ ...devices['Desktop Chrome'] });
     const admin = await ctx.newPage();
-    await admin.goto('/admin/registrations?year=2027');
+    await admin.goto('/admin/registrations?year=2027&search=Kiprono');
     await admin.getByPlaceholder('Enter email address').fill('admin@ridewithwarriors.com');
     await admin.getByPlaceholder('••••••••').fill('Password@123');
     await admin.locator('button[type="submit"]').click();
-    return { admin, panel: admin.getByRole('region', { name: 'Military entries' }), close: () => ctx.close() };
+    return { admin, row: admin.locator('.ad-tr').filter({ hasText: 'Kiprono Soldier' }).first(), close: () => ctx.close() };
 }
 
 test.beforeAll(async ({ request }) => {
     await ensure2027Event(request);
 });
 
-test('a military entry is free with no approval; the admin sees it in a read-only list', async ({ page, browser }) => {
+test('a military entry is free with no approval; the admin sees it as a free entry', async ({ page, browser }) => {
     await militaryEntry(page, 'Kiprono', 1);
     await expect(page.getByRole('region', { name: 'Waiting for approval' })).toHaveCount(0);
     await expect(page.getByText('Military entry: no payment.')).toBeVisible();
@@ -58,9 +58,8 @@ test('a military entry is free with no approval; the admin sees it in a read-onl
     await expect(page.getByRole('heading', { name: /You're In!/ })).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('.sx-subtitle')).toContainText('Ride With The Warriors 2027');
 
-    const { panel, close } = await adminPage(browser);
-    await expect(panel.getByText('Kiprono Soldier').first()).toBeVisible({ timeout: 20_000 });
-    await expect(panel.getByRole('button', { name: /Approve|Reject/ })).toHaveCount(0);
+    const { row, close } = await adminPage(browser);
+    await expect(row).toContainText('Free entry', { timeout: 20_000 });
     await close();
 });
 

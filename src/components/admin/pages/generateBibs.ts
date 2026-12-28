@@ -44,7 +44,8 @@ export async function generateBibsPdf(filters: Query, onProgress: (p: BibJobProg
 
 /** e.g. RWTW_Bibs_Under_18_Paid_2027-02-10.pdf */
 export function bibsFileName(status: string, category: string): string {
-    const statusLabel = status === 'PAID' ? 'Paid' : status === 'UNPAID' ? 'Unpaid' : 'All';
+    const names: Record<string, string> = { PAID: 'Paid', UNPAID: 'Unpaid', CANCELLED: 'Cancelled' };
+    const statusLabel = names[status] ?? 'All';
     const catSlug = category ? `_${category.replace(/[^a-zA-Z0-9]+/g, '_')}` : '';
     return `RWTW_Bibs${catSlug}_${statusLabel}_${new Date().toISOString().split('T')[0]}.pdf`;
 }

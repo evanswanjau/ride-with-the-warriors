@@ -1,98 +1,231 @@
-import { useState } from 'react';
-import type { AdminEvent, LifecycleState } from '../../../adminTypes';
+import { useCallback, useState } from 'react';
+import type { IconType } from 'react-icons';
+import { LuCalendarPlus, LuEye, LuLock, LuLockOpen, LuMessageSquareText, LuPencil, LuTicket, LuUsers } from 'react-icons/lu';
+import { useLocation } from 'react-router-dom';
+import type { AdminEvent, EventWindow, LifecycleState } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
-import { errorMessage } from '../api/http';
 import { useLoad } from '../hooks/useLoad';
+import { inYear } from '../links';
 import { hasRole } from '../roles';
-import { useAdminShell } from '../useAdminShell';
-import { EmptyState, ErrorBanner, LoadingOverlay, SuccessBanner, TableHead } from '../ui/Feedback';
+import BackLink from '../ui/BackLink';
+import { Button, IconButton } from '../ui/Button';
+import ConfirmWindow from '../ui/ConfirmWindow';
+import Facts, { type Fact } from '../ui/Facts';
+import { ErrorBanner } from '../ui/Feedback';
+import { dayTime, formatDay, kes } from '../ui/format';
+import Notice from '../ui/Notice';
 import PageHeader from '../ui/PageHeader';
-import { kes } from '../ui/format';
+import Window from '../ui/Window';
+import { useAdminShell } from '../useAdminShell';
 import EventEditor from './EventEditor';
+import { eventFacts, isOpen } from './eventForm';
+import ReadyList from './ReadyList';
+import Link from '../ui/Link';
 
-const COLUMNS = ['Year', 'Name', 'Ride day', 'Registration', 'Raffle', 'Feedback', 'Raffle price', 'Bike hire', 'Rider limit', ''];
-const STATE_CLASS: Record<LifecycleState, string> = { upcoming: 'pending', open: 'paid', closed: 'cancelled', finished: 'unpaid' };
+const WORDS: Record<LifecycleState, string> = { upcoming: 'Not open yet', open: 'Open', closed: 'Closed', finished: 'Finished' };
 
-function StatePill({ state }: { state?: LifecycleState }) {
-    if (!state) return <>—</>;
-    return <span className={`ad-badge ad-badge-${STATE_CLASS[state]}`}>{state}</span>;
+interface Part {
+    what: EventWindow;
+    label: string;
+    /** In a sentence. */
+    name: string;
+    icon: IconType;
+    /** The page with what comes in. */
+    page: string;
+    see: string;
+    /** What happens on the website when it opens and closes. */
+    opens: string;
+    closes: string;
+}
+const PARTS: Part[] = [
+    { what: 'registration', label: 'Registration', name: 'registration', icon: LuUsers, page: 'registrations', see: 'See the riders', opens: 'People can register and pay on the website straight away.', closes: 'The website stops taking entries straight away. Entries already made stay as they are.' },
+    { what: 'raffle', label: 'Raffle', name: 'the raffle', icon: LuTicket, page: 'raffle', see: 'See the tickets', opens: 'Tickets go on sale on the website straight away.', closes: 'Tickets are no longer sold on the website, straight away. Tickets already bought stay as they are.' },
+    { what: 'feedback', label: 'Feedback', name: 'feedback', icon: LuMessageSquareText, page: 'feedback', see: 'See the answers', opens: 'People can fill in the feedback form straight away.', closes: 'The feedback form closes straight away. Answers already given are kept.' },
+];
+
+const timesOf = (e: AdminEvent, what: EventWindow) => ({
+    registration: [e.registrationOpensAt, e.registrationClosesAt],
+    raffle: [e.raffleOpensAt, e.raffleClosesAt],
+    feedback: [e.feedbackOpensAt, e.feedbackClosesAt],
+})[what];
+
+function stateWord(e: AdminEvent, what: EventWindow): string {
+    if (isOpen(e, what)) return 'Open';
+    const state = what === 'registration' ? e.registrationState : what === 'raffle' ? e.raffleState : undefined;
+    return state && state !== 'open' ? WORDS[state] : 'Closed';
 }
 
-/** Event years: dates, prices, rider limit; open and close registration, raffle and feedback; start next year. */
+/** The next thing that happens by itself, or the last that did. */
+function whenLine(e: AdminEvent, what: EventWindow): string {
+    const [opens, closes] = timesOf(e, what);
+    if (isOpen(e, what)) return closes ? `Closes ${dayTime(closes)}` : 'Stays open until you close it';
+    if (closes && new Date(closes) <= new Date()) return `Closed ${dayTime(closes)}`;
+    return opens && new Date(opens) > new Date() ? `Opens ${dayTime(opens)}` : 'No opening time set';
+}
+
+type Acting = { kind: 'start' } | { kind: 'edit'; event: AdminEvent } | { kind: 'switch'; event: AdminEvent; part: Part };
+
+/** What is open on the website now, the ride's dates, prices and limits, and the other years. */
 export default function EventsPage() {
-    const { admin } = useAdminShell();
-    const canEdit = hasRole(admin, 'super_admin');
+    const { admin, reloadEvents } = useAdminShell();
+    const canEdit = hasRole(admin, 'admin');
+    const here = useLocation();
+    const state = { back: { to: `/admin/events${here.search}`, label: 'events', state: here.state } };
     const list = useLoad(() => adminApi.events.list(), 'events', 'Failed to load events');
-    const events = list.data?.events ?? [];
-    const [selectedYear, setSelectedYear] = useState<number | null>(null);
-    const [error, setError] = useState<string | null>(null);
-    const [starting, setStarting] = useState(false);
+    /** Years changed here, as the server sent them back. */
+    const [changed, setChanged] = useState<Record<number, AdminEvent>>({});
+    /** Counts the saves, so the form starts afresh after each. */
+    const [saves, setSaves] = useState(0);
+    const [acting, setActing] = useState<Acting | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
+    const closeNotice = useCallback(() => setNotice(null), []);
 
-    const selected: AdminEvent | undefined = events.find(e => e.year === selectedYear) ?? events.find(e => e.current) ?? events[0];
-    const nextYear = (events[0]?.year ?? new Date().getFullYear()) + 1;
-
-    const startNextYear = async () => {
-        const ok = window.confirm(
-            `Start ${nextYear}?\n\nThe website's current year moves to ${nextYear}. Circuits and prices are copied from ${events[0]?.year ?? 'the year before'}. ` +
-            `Registration and the raffle stay closed until you open them.`,
-        );
-        if (!ok) return;
-        setStarting(true);
-        setError(null);
-        try {
-            await adminApi.events.create(nextYear);
-            setNotice(`${nextYear} started. Set its dates, then open registration when ready.`);
-            setSelectedYear(nextYear);
-            list.reload();
-        } catch (e) {
-            setError(errorMessage(e, `Could not start ${nextYear}`));
-        } finally {
-            setStarting(false);
-        }
-    };
+    const events = (list.data?.events ?? []).map(e => changed[e.year] ?? e);
+    const now = events.find(e => e.current) ?? events[0];
+    const others = events.filter(e => e !== now);
+    // Asked again after each save. Once registration is open there is nothing left to get ready.
+    const waiting = !!now && !isOpen(now, 'registration');
+    const ready = useLoad(() => (waiting ? adminApi.events.readiness(now.year) : Promise.resolve(null)), `${waiting && now.year}|${saves}`, 'Could not check what is still missing');
+    const close = () => setActing(null);
+    const keep = (event: AdminEvent) => { setChanged(old => ({ ...old, [event.year]: event })); reloadEvents(); };
+    const saved = (event: AdminEvent, message: string) => { keep(event); if (event.year === now?.year) setSaves(n => n + 1); setNotice(message); };
+    const started = (year: number) => { close(); setChanged({}); list.reload(); reloadEvents(); setNotice(`${year} started. Set its dates, then open registration when ready.`); };
 
     return (
         <>
-            {notice && <SuccessBanner message={notice} onClose={() => setNotice(null)} />}
-            {(error || list.error) && <ErrorBanner message={error ?? list.error ?? ''} onAction={() => { setError(null); list.reload(); }} />}
-            <PageHeader eyebrow="Configuration" title="Events" actions={canEdit
-                ? <button className="ad-btn ad-btn-primary" onClick={startNextYear} disabled={starting || list.loading}>{starting ? 'Starting…' : `Start ${nextYear}`}</button>
-                : undefined} />
+            {list.error && <ErrorBanner message={list.error} onAction={list.reload} />}
+            <BackLink />
+            <PageHeader title="Events" actions={canEdit && now ? <Button onClick={() => setActing({ kind: 'start' })}><LuCalendarPlus aria-hidden /> Start {now.year + 1}</Button> : undefined} />
+            {!now && !list.error && <p className="ov-none">{list.data ? 'No events yet.' : 'Loading…'}</p>}
 
-            <div className="ad-panel">
-                <div className="ad-panel-rel">
-                    {list.loading && <LoadingOverlay />}
-                    {!list.loading && events.length === 0 ? <EmptyState>No events yet.</EmptyState> : (
-                        <div className="ad-table-wrap">
-                            <table className="ad-table">
-                                <TableHead columns={COLUMNS} />
-                                <tbody>
-                                    {events.map(e => (
-                                        <tr key={e.year} className="ad-tr" style={e.year === selected?.year ? { background: 'var(--ad-raised)' } : undefined}>
-                                            <td className="ad-td ad-mono">{e.year}{e.current ? ' ★' : ''}</td>
-                                            <td className="ad-td">{e.name}</td>
-                                            <td className="ad-td ad-mono">{e.date ?? '—'}</td>
-                                            <td className="ad-td"><StatePill state={e.registrationState} /></td>
-                                            <td className="ad-td"><StatePill state={e.raffleState} /></td>
-                                            <td className="ad-td"><span className={`ad-badge ad-badge-${e.feedbackOpen ? 'paid' : 'pending'}`}>{e.feedbackOpen ? 'on' : 'off'}</span></td>
-                                            <td className="ad-td">{kes(e.rafflePrice)}</td>
-                                            <td className="ad-td">{kes(e.bikeHirePrice)}</td>
-                                            <td className="ad-td ad-mono">{e.riderCap ?? 'No limit'}</td>
-                                            <td className="ad-td" style={{ textAlign: 'right' }}>
-                                                <button className="ad-page-btn" onClick={() => setSelectedYear(e.year)}>{canEdit ? 'Edit' : 'View'}</button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    )}
-                </div>
-            </div>
+            {now && (
+                <section className="ov-panel" aria-labelledby="ev-now">
+                    <div className="ov-head"><h2 id="ev-now">{now.year} on the website</h2><span>{now.date ? `Ride day ${formatDay(now.date)}` : 'No ride day yet'}</span></div>
+                    <ul className="ev-parts">
+                        {PARTS.map(part => {
+                            const open = isOpen(now, part.what);
+                            const Icon = part.icon;
+                            return (
+                                <li key={part.what}>
+                                    <h3><Icon aria-hidden />{part.label}</h3>
+                                    <p><b className={open ? 'is-open' : undefined}>{stateWord(now, part.what)}</b><small>{whenLine(now, part.what)}</small></p>
+                                    <Link action className="ad-link" to={inYear(`/admin/${part.page}`, now.year)} state={state}>{part.see}</Link>
+                                    {canEdit && <Button kind={open ? 'plain' : 'main'} onClick={() => setActing({ kind: 'switch', event: now, part })}>{open ? <LuLock aria-hidden /> : <LuLockOpen aria-hidden />} {open ? 'Close' : 'Open'} {part.name}</Button>}
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </section>
+            )}
 
-            {/* Remounts with fresh values after every change, so a stale form never undoes Open now. */}
-            {selected && <EventEditor key={JSON.stringify(selected)} event={selected} canEdit={canEdit} onSaved={m => { setNotice(m); list.reload(); }} />}
+            {waiting && (ready.data || ready.error) && (
+                <section className="ov-panel" aria-labelledby="ev-ready">
+                    <div className="ov-head"><h2 id="ev-ready">Ready to open registration?</h2>{ready.data && <span>{ready.data.ready ? 'Yes, everything is in place' : `${ready.data.checks.filter(c => !c.ok).length} still to do`}</span>}</div>
+                    {ready.error ? <ErrorBanner message={ready.error} onAction={ready.reload} /> : <ReadyList checks={ready.data!.checks} />}
+                </section>
+            )}
+
+            {now && (
+                <section className="ov-panel" aria-labelledby="ev-set">
+                    <div className="ov-head"><h2 id="ev-set">Dates, prices and limits</h2><Link className="ad-link" to={inYear('/admin/pricing', now.year)} state={state}>Entry prices and categories</Link></div>
+                    {canEdit ? <EventEditor key={`${now.year}|${saves}`} event={now} onSaved={saved} /> : <><Facts facts={eventFacts(now)} /><p className="cm-note">You can only look, so you cannot change events.</p></>}
+                </section>
+            )}
+
+            {others.length > 0 && (
+                <section className="ov-panel" aria-labelledby="ev-others">
+                    <div className="ov-head"><h2 id="ev-others">Other years</h2></div>
+                    <div className="rg-list">
+                        <table className="ad-table mn-table">
+                            <thead>
+                                <tr>
+                                    <th className="ad-th">Year</th>
+                                    <th className="ad-th">Ride day</th>
+                                    <th className="ad-th">Riders</th>
+                                    <th className="ad-th">Feedback</th>
+                                    <th className="ad-th" aria-label="Actions" />
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {others.map(e => (
+                                    <tr key={e.year} className="ad-tr">
+                                        <td className="ad-td mn-who"><button type="button" className="mn-name" onClick={() => setActing({ kind: 'edit', event: e })}>{e.year}</button><small className="mn-sub" title={e.name}>{e.name}</small></td>
+                                        <td className="ad-td mn-for">{e.date ? formatDay(e.date) : 'Not set'}</td>
+                                        <td className="ad-td mn-code"><Link action className="ad-link" to={inYear('/admin/registrations', e.year)} state={state}>See the riders</Link></td>
+                                        <td className="ad-td mn-status"><Link className={isOpen(e, 'feedback') ? 'ad-link' : 'mn-link'} to={inYear('/admin/feedback', e.year)} state={state}><span className="ev-phone">Feedback: </span>{isOpen(e, 'feedback') ? 'Open' : 'Closed'}</Link></td>
+                                        <td className="ad-td mn-acts">
+                                            <span className="ui-icons">
+                                                {canEdit && <FeedbackIcon event={e} onClick={() => setActing({ kind: 'switch', event: e, part: PARTS[2] })} />}
+                                                <IconButton label={`${canEdit ? 'Edit' : 'View'} ${e.year}`} tip={canEdit ? 'Edit' : 'View'} onClick={() => setActing({ kind: 'edit', event: e })}>{canEdit ? <LuPencil aria-hidden /> : <LuEye aria-hidden />}</IconButton>
+                                            </span>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            )}
+
+            {acting?.kind === 'edit' && (
+                <Window title={canEdit ? `Edit ${acting.event.year}` : String(acting.event.year)} sub={acting.event.name} onClose={close}>
+                    {canEdit ? <EventEditor event={acting.event} onSaved={saved} onClose={close} /> : <Facts facts={eventFacts(acting.event)} />}
+                </Window>
+            )}
+            {acting?.kind === 'switch' && <SwitchWindow event={acting.event} part={acting.part} onSaved={keep} onClose={close} onDone={message => { close(); setNotice(message); }} />}
+            {acting?.kind === 'start' && now && <StartWindow now={now} onClose={close} onDone={started} />}
+            <Notice message={notice} onClose={closeNotice} />
         </>
+    );
+}
+
+function FeedbackIcon({ event, onClick }: { event: AdminEvent; onClick: () => void }) {
+    const open = isOpen(event, 'feedback');
+    return <IconButton label={`${open ? 'Close' : 'Open'} feedback for ${event.year}`} tip={open ? 'Close feedback' : 'Open feedback'} onClick={onClick}>{open ? <LuLock aria-hidden /> : <LuLockOpen aria-hidden />}</IconButton>;
+}
+
+/** Opens or closes one part now. Shows what visitors will meet, so a missing date or a wrong price is seen first. */
+function SwitchWindow({ event: e, part, onSaved, onClose, onDone }: { event: AdminEvent; part: Part; onSaved: (event: AdminEvent) => void; onClose: () => void; onDone: (message: string) => void }) {
+    const open = isOpen(e, part.what);
+    const closes = timesOf(e, part.what)[1];
+    const asks = !open && part.what === 'registration';
+    const ready = useLoad(() => (asks ? adminApi.events.readiness(e.year) : Promise.resolve(null)), `${asks && e.year}`, 'Could not check what is still missing');
+    const missing = ready.data?.checks.filter(c => !c.ok) ?? [];
+    const facts: Record<EventWindow, Fact[]> = {
+        registration: [['Ride day', e.date ? formatDay(e.date) : 'Not set'], ['Rider limit', e.riderCap?.toLocaleString() ?? 'No limit'], ['Hire bike', `${kes(e.bikeHirePrice)}, ${e.bikeStock == null ? 'no limit' : `${e.bikeStock.toLocaleString()} bikes`}`]],
+        raffle: [['Ticket price', kes(e.rafflePrice)]],
+        feedback: [['Ride', e.name]],
+    };
+    return (
+        <ConfirmWindow
+            title={`${open ? 'Close' : 'Open'} ${part.name} for ${e.year}?`}
+            body={open ? part.closes : <>{part.opens}{closes && ` The closing time of ${dayTime(closes)} is removed: set a new one afterwards if you need it.`}
+                {ready.error && <span className="cm-warn ev-missing">{ready.error}. Look at the list on the Events page first.</span>}
+                {missing.length > 0 && <span className="cm-warn ev-missing"><b>Not ready yet.</b> {missing.map(c => c.message).join(' ')}</span>}</>}
+            facts={open ? undefined : facts[part.what]}
+            confirmLabel={`${open ? 'Close' : 'Open'} ${part.name}`}
+            keepLabel="Leave it"
+            onConfirm={async () => onSaved((await adminApi.events.setWindow(e.year, part.what, open ? 'close' : 'open')).event)}
+            onDone={() => onDone(`${part.label} ${open ? 'closed' : 'opened'}.`)}
+            onClose={onClose}
+        />
+    );
+}
+
+/** The next year takes over the whole website, and there is no way back from the admin. */
+function StartWindow({ now, onClose, onDone }: { now: AdminEvent; onClose: () => void; onDone: (year: number) => void }) {
+    const next = now.year + 1;
+    const stops = PARTS.filter(p => p.what !== 'feedback' && isOpen(now, p.what)).map(p => p.name);
+    return (
+        <ConfirmWindow
+            title={`Start ${next}?`}
+            body={`The website moves from ${now.year} to ${next} straight away, and this cannot be undone here.${stops.length ? ` It also stops ${stops.join(' and ')} for ${now.year}.` : ''}`}
+            facts={[['Circuits and prices', `Copied from ${now.year}`], ['Registration and raffle', 'Closed until you open them'], [`${now.year} riders`, 'Kept, under Other years']]}
+            confirmLabel={`Start ${next}`}
+            keepLabel="Leave it"
+            onConfirm={() => adminApi.events.create(next)}
+            onDone={() => onDone(next)}
+            onClose={onClose}
+        />
     );
 }
