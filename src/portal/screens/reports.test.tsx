@@ -55,7 +55,7 @@ describe('an unpaid entry', () => {
         const e = unpaid({ paymentReport: OPEN });
         const page = entryPage(e);
         expect(page).toContain(SENT);
-        expect(page).not.toMatch(/Pay KES|\/payment\//);
+        expect(page).not.toMatch(/Pay KES|\/payment\/|Hire a bike/);
         expect(page).not.toContain(LINK);
         expect(nextAction(e)).toMatchObject({ label: 'View entry', primary: false });
         expect(show('/account', { registrations: [e] })).not.toContain('waiting for payment');

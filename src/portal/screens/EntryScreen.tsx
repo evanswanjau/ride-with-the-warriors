@@ -113,7 +113,7 @@ function BikeRow({ entry, rider, onChange }: { entry: Entry; rider: Rider; onCha
     else if (bike && past) status = <StatusChip status={bike.status} />;
     else if (bike && riderStatus(entry, rider) === 'UNPAID') status = <span className="rp-sub">Paid with the entry</span>;
     else if (bike) status = <StatusChip status="PENDING" />;
-    else if (owner && entry.status !== 'CANCELLED' && !(entry.splitStartedAt && rider.status === 'UNPAID')) {
+    else if (owner && entry.status !== 'CANCELLED' && !beingChecked(entry.paymentReport) && !(entry.splitStartedAt && rider.status === 'UNPAID')) {
         status = (
             <TagButton small variant="outline" waiting={busy} onClick={hire}>{busy ? 'Booking…' : 'Hire a bike'}</TagButton>
         );
