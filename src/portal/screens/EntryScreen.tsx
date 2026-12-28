@@ -15,7 +15,7 @@ import { LeaveTeam } from '../LeaveTeam';
 import { leaveKind } from '../leaveKind';
 import { SplitPayments } from '../SplitPayments';
 import { downloadConfirmation } from '../confirmation';
-import { hasNextYear, registerAgainPath, reviewAction } from '../EntryCard';
+import { registerAgainPath, reviewAction } from '../EntryCard';
 import { NEXT_EVENT, isPastYear } from '../event';
 import { Callout, Empty, LoadState, ScreenHeader, StatusChip, errorMessage } from '../ui';
 
@@ -133,9 +133,19 @@ function BikeRow({ entry, rider, onChange }: { entry: Entry; rider: Rider; onCha
     );
 }
 
+/** What a member registered by someone else reads about the payment, when there is nothing for them to pay. */
+function memberNote(entry: Entry): string {
+    const status = entryStatus(entry);
+    const share = !!entry.splitStartedAt;
+    if (status === 'CANCELLED') return entry.status === 'CANCELLED' && !share ? 'This entry is cancelled.' : 'Your place on this entry is cancelled.';
+    if (isPaid(status)) return share ? 'Your share is paid.' : 'Paid by the person who registered you. Ask them for the receipt.';
+    if (isPastYear(entry.eventYear)) return share ? 'Your share was not paid.' : 'This entry was not paid.';
+    return 'The person who registered you has not paid yet. You get your bib after payment.';
+}
+
 const EntryScreen = () => {
     const { groupId } = useParams();
-    const { history, draft, loading, error, reload } = usePortalData();
+    const { history, draft, registeredNext, loading, error, reload } = usePortalData();
     const entry = history?.registrations.find(e => e.groupId === groupId);
 
     if (!history || !entry) {
@@ -214,10 +224,8 @@ const EntryScreen = () => {
                             </div>
                             <StatusChip status={status} />
                         </div>
-                    ) : cancelled ? (
-                        <p className="rp-sub">Your place on this entry is cancelled.</p>
                     ) : (
-                        <p className="rp-sub">{entry.splitStartedAt ? 'Your share is paid.' : 'Paid by the person who registered you. Ask them for the receipt.'}</p>
+                        <p className="rp-sub">{memberNote(entry)}</p>
                     )}
                 </div>
             </section>
@@ -227,7 +235,7 @@ const EntryScreen = () => {
                 <TagButton variant="outline" full onClick={() => downloadConfirmation(entry)}>Download confirmation (PDF)</TagButton>
             )}
             {leaving && <LeaveTeam entry={entry} kind={leaving} onLeft={() => void reload()} />}
-            {past && !hasNextYear(history.years) && (
+            {past && !registeredNext && (
                 <TagLink to={registerAgainPath(entry)} full>Register for {NEXT_EVENT.year}</TagLink>
             )}
         </div>

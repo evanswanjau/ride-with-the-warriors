@@ -7,7 +7,7 @@ import { highlightImgProps, PAGES27 } from '../../data/highlights';
 import { BibTag, TagLink } from '../../kit';
 import { RankStripes } from '../../pages/page27/parts';
 import '../../pages/home27/hero.css';
-import { EntryCard, hasNextYear, mainEntry } from '../EntryCard';
+import { EntryCard, mainEntry } from '../EntryCard';
 import { InstallCard } from '../InstallCard';
 import { Callout, Empty, LoadState } from '../ui';
 import { NEXT_EVENT, countdown } from '../event';
@@ -42,10 +42,9 @@ function Countdown() {
 
 const HomeScreen = () => {
     const { account } = useAuth();
-    const { history, draft } = usePortalData();
+    const { history, draft, registeredNext } = usePortalData();
     const entries = history?.registrations.filter(e => entryStatus(e) !== 'CANCELLED') ?? [];
     const unpaid = entries.filter(e => e.status === 'UNPAID' && e.role === 'owner').length;
-    const registeredNext = hasNextYear(history?.years);
     const main = mainEntry(entries, registeredNext, draft);
 
     return (

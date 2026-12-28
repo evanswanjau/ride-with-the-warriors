@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { BibTag, TagLink } from '../kit';
 import type { Draft } from '../publicApi';
-import type { Entry } from './types';
+import type { Entry, History } from './types';
 import { entryStatus, entrySubtitle, entryTitle, fmtKes, fullName, isPaid, liveRiders, riderStatus } from './format';
 import { NEXT_EVENT, isPastYear } from './event';
 import { StatusChip } from './ui';
@@ -69,9 +69,17 @@ export function nextAction(e: Entry, registeredNext = false, draft?: OpenDraft |
     return { label: 'View entry', to: detail, primary: false };
 }
 
-/** True when the account already has an entry for the next ride. */
+/**
+ * True when the account has an entry for the next ride that is not cancelled. `next` is that
+ * year's history: the list of years is not enough, as the server also counts cancelled entries,
+ * raffle tickets and donations. While it is not known, true: better no button than a second entry.
+ */
 // eslint-disable-next-line react-refresh/only-export-components
-export const hasNextYear = (years: number[] | undefined) => !!years?.includes(NEXT_EVENT.year);
+export function hasNextYear(shown: History | null, next: History | null): boolean {
+    if (!shown?.years.includes(NEXT_EVENT.year)) return false;
+    const history = shown.year === NEXT_EVENT.year ? shown : next;
+    return !history || history.registrations.some(e => entryStatus(e) !== 'CANCELLED');
+}
 
 /**
  * The entry whose button is the screen's one main button: the first with something to do,
