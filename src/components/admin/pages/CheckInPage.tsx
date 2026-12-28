@@ -1,9 +1,8 @@
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import { LuBike, LuCheck, LuSearch, LuX } from 'react-icons/lu';
 import { useLocation } from 'react-router-dom';
 import type { CheckInItem, CheckInRider } from '../../../adminTypes';
 import { can, canChange } from '../access';
-import { bibEms } from '../bibFit';
 import { adminApi } from '../api/adminApi';
 import { AdminApiError, errorMessage } from '../api/http';
 import { useLoad } from '../hooks/useLoad';
@@ -157,7 +156,7 @@ export default function CheckInPage() {
                     <>
                         <div className="ci-all" role="status">
                             <LuCheck aria-hidden />
-                            {r.bibNumber && <div className="ci-all-bib" style={{ '--bib-ems': bibEms(r.bibNumber) } as CSSProperties}>{r.bibNumber}</div>}
+                            {r.bibNumber && <div className="ci-all-bib">{r.bibNumber}</div>}
                             <div className="ci-all-word">All given</div>
                             <div className="ci-all-name">{rider}, {cap(r.circuitId)}</div>
                         </div>

@@ -6,7 +6,7 @@
 .ad-bib-card { display: flex; flex-direction: column; aspect-ratio: 210 / 148.5; overflow: hidden; container-type: inline-size; border: 1px solid var(--ui-line); border-radius: 10px; background: #ffffff; box-shadow: var(--ui-lift); color: #000000; text-decoration: none; }
 .ad-bib-card:hover { border-color: var(--ad-mark); box-shadow: var(--ui-ring); }
 .ad-bib-band { flex: none; height: 19%; }
-.ad-bib-num { flex: 1; display: grid; place-items: center; min-height: 0; font-family: var(--font-bib); font-weight: 900; line-height: 0.85; white-space: nowrap; }
+.ad-bib-num { flex: 1; display: grid; place-items: center; min-height: 0; padding-bottom: 0.09em; font-family: var(--font-bib); font-weight: 900; line-height: 0.85; white-space: nowrap; }
 .ad-bib-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 30%; padding: 0 14px; color: #ffffff; text-transform: uppercase; }
 .ad-bib-foot > span { display: grid; gap: 2px; min-width: 0; line-height: 1.2; }
 .ad-bib-foot :is(b, strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: 0.04em; }
