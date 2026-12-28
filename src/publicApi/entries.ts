@@ -6,6 +6,7 @@ import { request } from './http';
 import type {
     Draft, DraftHeader, InviteInfo, InviteMember, PastEntry, PayLinkEntry, RegistrationView, RiderFields, SavedRider,
 } from './entryTypes';
+import type { RiderReport } from './types';
 
 const id = (v: string) => encodeURIComponent(v);
 const s = { session: true } as const;
@@ -69,7 +70,7 @@ export const meApi = {
     savedRiders: () => request<{ riders: SavedRider[] }>('/me/rider-profiles', s),
     editSavedRider: (riderProfileId: string, changes: Partial<RiderFields>) =>
         request<{ rider: SavedRider }>(`/me/rider-profiles/${id(riderProfileId)}`, { ...s, method: 'PATCH', body: changes }),
-    bikeHire: (bikeHireId: string) => request<{ bikeHire: { id: string; status: string; amount: number } }>(`/me/bike-hire/${id(bikeHireId)}`, s),
+    bikeHire: (bikeHireId: string) => request<{ bikeHire: { id: string; status: string; amount: number; paymentReport?: RiderReport | null } }>(`/me/bike-hire/${id(bikeHireId)}`, s),
     payBikeHire: (bikeHireId: string, phoneNumber: string) =>
         request<PromptReply>(`/me/bike-hire/${id(bikeHireId)}/pay`, { ...s, method: 'POST', body: { phoneNumber } }),
     entries: (year: number) => request<{ registrations: PastEntry[] }>(`/me/history?year=${year}`, s),

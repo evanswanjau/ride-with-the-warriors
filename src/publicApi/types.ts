@@ -67,16 +67,28 @@ export interface HostedPhoto {
     caption: string | null;
 }
 
+/** The rider's last "I paid, but got no confirmation" for something not paid yet: being checked, or turned down with a reason. */
+export interface RiderReport {
+    status: 'OPEN' | 'REJECTED';
+    reason: string | null;
+    createdAt: string;
+}
+
+/** What the rider says they paid for. In a team paying rider by rider, `registrationId` is that rider's share. */
+export type ReportItem = { registrationId: string } | { payToken: string } | { raffleTicketIds: string[] } | { donationId: string; donationToken?: string } | { bikeHireId: string };
+
 /** GET /raffle/:id, the part the payment and success pages use. */
 export interface RaffleTicketStatus {
     ticketNumber?: string | null;
     status?: string;
     paymentFailed?: boolean;
     failureReason?: string | null;
+    paymentReport?: RiderReport | null;
 }
 
 export interface Donation {
     /** PENDING, PAID or FAILED. */
     status: string;
     failureReason?: string | null;
+    paymentReport?: RiderReport | null;
 }

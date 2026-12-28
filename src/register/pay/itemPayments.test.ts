@@ -32,7 +32,7 @@ describe('a donation', () => {
         const t = setUp();
         await t.donation.send(donor, PHONE);
         await t.donation.send({ ...donor, amount: '900' }, PHONE);
-        await expect(t.donation.check()).resolves.toEqual({ state: 'pending' });
+        await expect(t.donation.check()).resolves.toEqual({ state: 'pending', report: null });
         t.paid.add('d1');
         await expect(t.donation.check()).resolves.toEqual({ state: 'paid' });
         expect(t.donation.paidAmount()).toBe(500);
@@ -42,7 +42,7 @@ describe('a donation', () => {
         const t = setUp();
         await t.donation.send(donor, PHONE);
         t.status.mockResolvedValue({ donation: { status: 'FAILED', failureReason: 'Request cancelled by user' } });
-        await expect(t.donation.check()).resolves.toEqual({ state: 'failed', reason: 'Request cancelled by user' });
+        await expect(t.donation.check()).resolves.toEqual({ state: 'failed', reason: 'Request cancelled by user', report: null });
     });
 
     it('that could not be saved sent no prompt, so it is a plain refusal', async () => {
@@ -62,7 +62,7 @@ describe('raffle tickets', () => {
         const raffle = rafflePayment(['a', 'b']);
         await raffle.send(PHONE);
         expect(pay).toHaveBeenCalledWith({ ticketIds: ['a', 'b'], phoneNumber: PHONE });
-        await expect(raffle.check()).resolves.toEqual({ state: 'failed', reason: 'Wrong PIN' });
+        await expect(raffle.check()).resolves.toEqual({ state: 'failed', reason: 'Wrong PIN', report: null });
         ticket.mockResolvedValue({ ticket: { status: 'PAID' } });
         await expect(raffle.check()).resolves.toEqual({ state: 'paid' });
     });
@@ -82,7 +82,31 @@ it('a hire bike is paid once the server says so', async () => {
     const bike = bikePayment('b1');
     await bike.send(PHONE);
     expect(pay).toHaveBeenCalledWith('b1', PHONE);
-    await expect(bike.check()).resolves.toEqual({ state: 'pending' });
+    await expect(bike.check()).resolves.toEqual({ state: 'pending', report: null });
     get.mockResolvedValue({ bikeHire: { id: 'b1', status: 'PAID', amount: 1500 } });
     await expect(bike.check()).resolves.toEqual({ state: 'paid' });
+});
+
+describe('"I paid, but got no confirmation"', () => {
+    const report = { status: 'REJECTED' as const, reason: 'No such code on the statement.', createdAt: '2026-12-28T09:00:00Z' };
+
+    it('is told with every check of an item that is not paid', async () => {
+        vi.spyOn(publicApi.raffle, 'ticket').mockResolvedValue({ ticket: { status: 'UNPAID', paymentReport: report } });
+        vi.spyOn(meApi, 'bikeHire').mockResolvedValue({ bikeHire: { id: 'b1', status: 'PENDING', amount: 1500, paymentReport: report } });
+        await expect(rafflePayment(['a']).check()).resolves.toEqual({ state: 'pending', report });
+        await expect(bikePayment('b1').check()).resolves.toEqual({ state: 'pending', report });
+    });
+
+    it('names the newest donation with its own token, and nothing before one is made', async () => {
+        vi.spyOn(publicApi.donations, 'create').mockResolvedValue({ donationId: 'd1', donationToken: 't1' });
+        vi.spyOn(publicApi.donations, 'pay').mockResolvedValue({});
+        const status = vi.spyOn(publicApi.donations, 'status').mockResolvedValue({ donation: { status: 'PENDING', paymentReport: report } });
+        const donation = createDonationPayment();
+        expect(donation.item()).toBeNull();
+        await donation.send(donor, PHONE);
+        expect(donation.item()).toEqual({ donationId: 'd1', donationToken: 't1' });
+        await expect(donation.check()).resolves.toEqual({ state: 'pending', report });
+        status.mockRejectedValue(new Error('offline'));
+        await expect(donation.check(), 'no answer says nothing about the report').resolves.toEqual({ state: 'pending' });
+    });
 });

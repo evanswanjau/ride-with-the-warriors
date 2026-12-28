@@ -5,17 +5,22 @@
  */
 import { useState, type ReactNode } from 'react';
 import { TagButton } from '../../kit';
+import type { ReportItem, RiderReport } from '../../publicApi';
 import { mpesaPhone, mpesaPhoneProblem } from '../fields';
 import { PayCard, PhoneField } from './parts';
 import { clock, type PayCheck } from './promptFlow';
 import { isOut } from './promptMachine';
+import { PaymentReport } from './PaymentReport';
 import { PromptNote, PromptWait } from './PromptWait';
 import { usePrompt } from './usePrompt';
 
 export type { PayCheck } from './promptFlow';
 
-export function MpesaPrompt({ amount, defaultPhone, send, check, onPaid, onRefused, children }: {
+export function MpesaPrompt({ amount, item, report, defaultPhone, send, check, onPaid, onRefused, children }: {
     amount: number;
+    /** What is paid, for "I paid, but got no confirmation", and the report the page loaded with it. */
+    item: ReportItem;
+    report?: RiderReport | null;
     defaultPhone?: string | null;
     send: (phone: string) => Promise<unknown>;
     check: () => Promise<PayCheck>;
@@ -28,7 +33,7 @@ export function MpesaPrompt({ amount, defaultPhone, send, check, onPaid, onRefus
     const [phone, setPhone] = useState(defaultPhone ? mpesaPhone(defaultPhone) : '');
     // A filled-in number from another network is said at once; it stays in the box to be changed.
     const [phoneError, setPhoneError] = useState(defaultPhone ? mpesaPhoneProblem(defaultPhone) : '');
-    const prompt = usePrompt({ send, check, onPaid, onRefused });
+    const prompt = usePrompt({ send, check, onPaid, onRefused, report });
     const { status, wait } = prompt;
 
     const start = () => {
@@ -38,26 +43,28 @@ export function MpesaPrompt({ amount, defaultPhone, send, check, onPaid, onRefus
         else void prompt.start(mpesaPhone(phone));
     };
 
-    if (isOut(status)) {
-        return (
-            <PayCard amount={amount}>
-                <PromptWait prompt={prompt} onSend={start} />
-                {/* Money being checked: no other way to pay is offered. */}
-                {status !== 'checking' && children}
-            </PayCard>
-        );
-    }
-
     return (
         <PayCard amount={amount}>
-            <PromptNote prompt={prompt} />
-            <PhoneField value={phone} onChange={v => { setPhone(v); setPhoneError(''); }} error={phoneError} />
-            <TagButton full onClick={start} waiting={status === 'sending'} disabled={wait > 0}>
-                {status === 'sending' ? 'Sending Prompt…'
-                    : status === 'held' && wait > 0 ? `Try again in ${clock(wait)}`
-                        : status === 'idle' ? 'Send M-Pesa Prompt' : 'Retry Send Prompt'}
-            </TagButton>
-            {children}
+            <PaymentReport prompt={prompt} item={item} phone={phone}>
+                {isOut(status) ? (
+                    <>
+                        <PromptWait prompt={prompt} onSend={start} />
+                        {/* Money being checked: no other way to pay is offered. */}
+                        {status !== 'checking' && children}
+                    </>
+                ) : (
+                    <>
+                        <PromptNote prompt={prompt} />
+                        <PhoneField value={phone} onChange={v => { setPhone(v); setPhoneError(''); }} error={phoneError} />
+                        <TagButton full onClick={start} waiting={status === 'sending'} disabled={wait > 0}>
+                            {status === 'sending' ? 'Sending Prompt…'
+                                : status === 'held' && wait > 0 ? `Try again in ${clock(wait)}`
+                                    : status === 'idle' ? 'Send M-Pesa Prompt' : 'Retry Send Prompt'}
+                        </TagButton>
+                        {children}
+                    </>
+                )}
+            </PaymentReport>
         </PayCard>
     );
 }

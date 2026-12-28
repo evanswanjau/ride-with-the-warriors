@@ -61,7 +61,7 @@ const Note = ({ title, children }: { title: string; children: ReactNode }) => (
     <div className="r27-held" role="alert"><strong>{title}</strong><p>{children}</p></div>
 );
 
-export function PromptNote({ prompt: { status, error } }: { prompt: PromptState }) {
+export function PromptNote({ prompt: { status, error } }: { prompt: Pick<PromptState, 'status' | 'error'> }) {
     if (status === 'held') return <Note title="Please wait">{error}</Note>;
     if (status === 'unclear') return <Note title="No clear answer yet">If a prompt reaches your phone, complete it: this page updates by itself. If none comes, send it again.</Note>;
     return error ? <PayAlert>{error}</PayAlert> : null;

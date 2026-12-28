@@ -1,4 +1,4 @@
-/** Reading what an admin types about money. */
+/** Reading what people type about money: an admin who records it, a rider who reports it. */
 
 /** Whole shillings, at least 1: "2,000" is 2000. Null when it is anything else. */
 export function parseKes(text: string): number | null {

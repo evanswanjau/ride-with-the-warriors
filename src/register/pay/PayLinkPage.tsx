@@ -27,8 +27,8 @@ const PayLinkPage = () => {
     const check = async (): Promise<PayCheck> => {
         const { entry: e } = await payLinksApi.get(token);
         if (isPaid(e.status)) { setEntry(e); return { state: 'paid' }; }
-        if (e.paymentFailed) return { state: 'failed', reason: e.paymentFailureReason || 'the payment was not completed' };
-        return { state: 'pending' };
+        if (e.paymentFailed) return { state: 'failed', reason: e.paymentFailureReason || 'the payment was not completed', report: e.paymentReport ?? null };
+        return { state: 'pending', report: e.paymentReport ?? null };
     };
 
     /** Paid (here, or elsewhere: ALREADY_PAID): show the entry as the server has it now. */
@@ -66,7 +66,7 @@ const PayLinkPage = () => {
                     </ul>
                 </Card>
             ) : (
-                <MpesaPrompt amount={entry.amount} send={phone => payLinksApi.pay(token, phone)} check={check} onPaid={reload} />
+                <MpesaPrompt amount={entry.amount} item={{ payToken: token }} report={entry.paymentReport} send={phone => payLinksApi.pay(token, phone)} check={check} onPaid={reload} />
             ))}
             <p className="r27-foot"><TextLink to="/login?next=/account">Log in to see your entry</TextLink></p>
         </Frame27>

@@ -42,6 +42,16 @@ describe('publicApi', () => {
         await expect(registrationsApi.pay('r1', '254712345678')).rejects.toMatchObject({ code: 'PLACES_HELD', details: { retryAfterSeconds: 95 } });
     });
 
+    it('sends a report of a payment, for one item', async () => {
+        store.set('rwtwSession', 'tok');
+        fetchMock.mockResolvedValue(json(201, { report: { status: 'OPEN', reason: null, createdAt: 'x' } }));
+        await publicApi.reportPayment({ payToken: 'abc' }, { mpesaCode: 'TLS4ABC123', amountKes: 2000, phone: '0712345678' });
+        const [url, init] = fetchMock.mock.calls[0];
+        expect(url).toMatch(/\/payment-reports$/);
+        expect(init.method).toBe('POST');
+        expect(JSON.parse(init.body)).toEqual({ payToken: 'abc', mpesaCode: 'TLS4ABC123', amountKes: 2000, phone: '0712345678' });
+    });
+
     it('leaves a team, removes unpaid tickets and pays for tickets and bikes with the session', async () => {
         store.set('rwtwSession', 'tok');
         fetchMock.mockImplementation(() => Promise.resolve(json(200, { removed: 3 })));

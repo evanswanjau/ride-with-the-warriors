@@ -5,14 +5,18 @@ import { ErrorNote, TagButton, TagLink } from '../../kit';
 import { mpesaPhone, mpesaPhoneProblem } from '../../register/fields';
 import { bikePayment } from '../../register/pay/itemPayments';
 import { isOut } from '../../register/pay/promptMachine';
+import { PaymentReport } from '../../register/pay/PaymentReport';
 import { PromptNote, PromptWait } from '../../register/pay/PromptWait';
 import { usePrompt } from '../../register/pay/usePrompt';
 import { useAuth } from '../../context/AuthContext';
+import type { RiderReport } from '../../publicApi';
 import { usePortalData } from '../PortalData';
 import type { Entry, Rider } from '../types';
 import { checkInPayload, circuitName, entryStatus, entrySubtitle, entryTitle, fmtDate, fmtKes, fullName, isPaid, liveRiders, riderStatus } from '../format';
 import { LeaveTeam } from '../LeaveTeam';
 import { leaveKind } from '../leaveKind';
+import { ReportPayment } from '../ReportPayment';
+import { beingChecked } from '../reports';
 import { SplitPayments } from '../SplitPayments';
 import { downloadConfirmation } from '../confirmation';
 import { registerAgainPath, reviewAction } from '../EntryCard';
@@ -56,11 +60,11 @@ function BibCard({ entry, rider }: { entry: Entry; rider: Rider }) {
 }
 
 /** M-Pesa payment for a bike booked after the entry was paid. */
-function BikeHirePay({ bikeHireId, amount, onPaid }: { bikeHireId: string; amount: number; onPaid: () => void }) {
+function BikeHirePay({ bikeHireId, amount, report, onPaid }: { bikeHireId: string; amount: number; report?: RiderReport | null; onPaid: () => void }) {
     const { account } = useAuth();
     const [phone, setPhone] = useState(account?.phone ? `0${account.phone.slice(3)}` : '');
     const [problem, setProblem] = useState(phone ? mpesaPhoneProblem(phone) : '');
-    const prompt = usePrompt({ ...bikePayment(bikeHireId), onPaid });
+    const prompt = usePrompt({ ...bikePayment(bikeHireId), onPaid, report });
     const { status } = prompt;
 
     const pay = () => {
@@ -70,10 +74,8 @@ function BikeHirePay({ bikeHireId, amount, onPaid }: { bikeHireId: string; amoun
         else void prompt.start(mpesaPhone(phone));
     };
 
-    if (isOut(status)) return <div className="rp-stack rp-bikepay"><PromptWait prompt={prompt} onSend={pay} compact /></div>;
-
-    return (
-        <form className="k-field rp-bikepay" onSubmit={e => { e.preventDefault(); pay(); }}>
+    const pays = isOut(status) ? <PromptWait prompt={prompt} onSend={pay} compact /> : (
+        <form className="k-field" onSubmit={e => { e.preventDefault(); pay(); }}>
             <label htmlFor={`mpesa-${bikeHireId}`}>M-Pesa number</label>
             <div className="rp-inline">
                 <input id={`mpesa-${bikeHireId}`} className="k-input" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e => { setPhone(e.target.value); setProblem(''); }} required />
@@ -82,6 +84,7 @@ function BikeHirePay({ bikeHireId, amount, onPaid }: { bikeHireId: string; amoun
             {problem ? <p className="k-error" role="status">{problem}</p> : <PromptNote prompt={prompt} />}
         </form>
     );
+    return <div className="rp-stack rp-bikepay"><PaymentReport prompt={prompt} item={{ bikeHireId }} phone={phone} always compact>{pays}</PaymentReport></div>;
 }
 
 function BikeRow({ entry, rider, onChange }: { entry: Entry; rider: Rider; onChange: () => void }) {
@@ -110,7 +113,7 @@ function BikeRow({ entry, rider, onChange }: { entry: Entry; rider: Rider; onCha
     else if (bike && past) status = <StatusChip status={bike.status} />;
     else if (bike && riderStatus(entry, rider) === 'UNPAID') status = <span className="rp-sub">Paid with the entry</span>;
     else if (bike) status = <StatusChip status="PENDING" />;
-    else if (owner && entry.status !== 'CANCELLED' && !(entry.splitStartedAt && rider.status === 'UNPAID')) {
+    else if (owner && entry.status !== 'CANCELLED' && !beingChecked(entry.paymentReport) && !(entry.splitStartedAt && rider.status === 'UNPAID')) {
         status = (
             <TagButton small variant="outline" waiting={busy} onClick={hire}>{busy ? 'Booking…' : 'Hire a bike'}</TagButton>
         );
@@ -126,7 +129,7 @@ function BikeRow({ entry, rider, onChange }: { entry: Entry; rider: Rider; onCha
             </div>
             {status}
             {bike?.status === 'PENDING' && owner && isPaid(riderStatus(entry, rider)) && (
-                <div className="rp-row-full"><BikeHirePay bikeHireId={bike.id} amount={bike.amount} onPaid={onChange} /></div>
+                <div className="rp-row-full"><BikeHirePay bikeHireId={bike.id} amount={bike.amount} report={bike.paymentReport} onPaid={onChange} /></div>
             )}
             {error && <div className="rp-row-full"><ErrorNote message={error} /></div>}
         </li>
@@ -174,6 +177,8 @@ const EntryScreen = () => {
     const owner = entry.role === 'owner';
     const review = reviewAction(entry, draft);
     const leaving = leaveKind(entry, draft);
+    // The server keeps an entry as it is while a payment for it is being checked.
+    const checking = [entry, ...riders].some(x => beingChecked(x.paymentReport));
 
     const bibs = (
         <section className="rp-stack" aria-labelledby="rp-bibs">
@@ -205,17 +210,17 @@ const EntryScreen = () => {
                     ) : owner && entry.splitStartedAt && !cancelled ? (
                         <SplitPayments entry={entry} past={past} />
                     ) : payable && entry.splitStartedAt ? (
-                        <>
+                        <ReportPayment item={{ registrationId: riders[0].id }} report={riders[0].paymentReport}>
                             <Callout kind="warn">Each rider of this team pays their own share. Pay yours to get your bib.</Callout>
-                            <TagLink to={`/payment/${riders[0]?.id}`} full>Pay your share</TagLink>
-                        </>
+                            <TagLink to={`/payment/${riders[0].id}`} full>Pay your share</TagLink>
+                        </ReportPayment>
                     ) : payable && owner && entry.paymentRegistrationId ? (
-                        <>
+                        <ReportPayment item={{ registrationId: entry.paymentRegistrationId }} report={entry.paymentReport}>
                             <Callout kind="warn">
                                 Not paid yet{entry.totalAmount != null ? `: ${fmtKes(entry.totalAmount)}` : ''}. Pay by M-Pesa to keep your places and get your bibs.
                             </Callout>
                             <TagLink to={`/payment/${entry.paymentRegistrationId}`} full>Pay {entry.totalAmount != null ? fmtKes(entry.totalAmount) : 'now'}</TagLink>
-                        </>
+                        </ReportPayment>
                     ) : owner ? (
                         <div className="rp-row rp-row--flat">
                             <div className="rp-row-main">
@@ -234,7 +239,7 @@ const EntryScreen = () => {
             {isPaid(status) && (
                 <TagButton variant="outline" full onClick={() => downloadConfirmation(entry)}>Download confirmation (PDF)</TagButton>
             )}
-            {leaving && <LeaveTeam entry={entry} kind={leaving} onLeft={() => void reload()} />}
+            {leaving && !checking && <LeaveTeam entry={entry} kind={leaving} onLeft={() => void reload()} />}
             {past && !registeredNext && (
                 <TagLink to={registerAgainPath(entry)} full>Register for {NEXT_EVENT.year}</TagLink>
             )}

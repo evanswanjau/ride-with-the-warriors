@@ -14,7 +14,8 @@ export function rafflePayment(ticketIds: string[]) {
     const check = async (): Promise<PayCheck> => {
         const { ticket } = await publicApi.raffle.ticket(ticketIds[0]);
         if (isPaid(ticket?.status ?? '')) return PAID;
-        return ticket?.paymentFailed ? { state: 'failed', reason: ticket.failureReason ?? '' } : PENDING;
+        const report = ticket?.paymentReport ?? null;
+        return ticket?.paymentFailed ? { state: 'failed', reason: ticket.failureReason ?? '', report } : { state: 'pending', report };
     };
     const send = async (phoneNumber: string) => {
         try {
@@ -32,7 +33,10 @@ export function rafflePayment(ticketIds: string[]) {
 /** A bike hired after the entry was paid. The server does not say when M-Pesa refused, only when it is paid. */
 export const bikePayment = (bikeHireId: string) => ({
     send: (phoneNumber: string) => meApi.payBikeHire(bikeHireId, phoneNumber),
-    check: async (): Promise<PayCheck> => ((await meApi.bikeHire(bikeHireId)).bikeHire.status === 'PAID' ? PAID : PENDING),
+    check: async (): Promise<PayCheck> => {
+        const { bikeHire } = await meApi.bikeHire(bikeHireId);
+        return bikeHire.status === 'PAID' ? PAID : { state: 'pending', report: bikeHire.paymentReport ?? null };
+    },
 });
 
 export interface DonationForm { amount: string; name: string; email: string }
@@ -64,7 +68,10 @@ export function createDonationPayment() {
         const done = now.findIndex(d => d?.status === 'PAID');
         if (done >= 0) { paid = made[done].amount; return PAID; }
         const last = now.at(-1);
-        return last?.status === 'FAILED' ? { state: 'failed', reason: last.failureReason ?? '' } : PENDING;
+        // Not reached: it says nothing about the report either.
+        if (!last) return PENDING;
+        const report = last.paymentReport ?? null;
+        return last.status === 'FAILED' ? { state: 'failed', reason: last.failureReason ?? '', report } : { state: 'pending', report };
     };
 
     return {
@@ -73,5 +80,7 @@ export function createDonationPayment() {
         paidAmount: () => paid ?? made.at(-1)?.amount ?? 0,
         /** The newest donation's id, to give to support. */
         id: () => made.at(-1)?.id ?? null,
+        /** The newest donation, to report a payment for. */
+        item: () => { const last = made.at(-1); return last ? { donationId: last.id, donationToken: last.token } : null; },
     };
 }

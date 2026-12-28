@@ -9,7 +9,6 @@ const OFF = 'ga-disable-G-HY5HLFK1QL';
 describe('which pages are counted', () => {
     it.each([
         `${LIVE}/`, LIVE, `${LIVE}/faqs`,
-        'https://airbornefraternity.com/ride-with-the-warriors/faqs',
         'https://www.airbornefraternity.org/ride-with-the-warriors/faqs',
         'https://airbornefraternity.org/faqs', // built without the folder
         `${LIVE}/login`, `${LIVE}/account/entries`, `${LIVE}/payment/12`, `${LIVE}/pay/abc`, `${LIVE}/join/abc`,
@@ -19,6 +18,7 @@ describe('which pages are counted', () => {
     it.each([
         'http://localhost:5173/', 'http://127.0.0.1:4173/ride-with-the-warriors/', 'http://192.168.1.20:5173/faqs',
         'https://rwtw.vercel.app/', 'https://rwtw-git-develop-team.vercel.app/faqs',
+        'https://airbornefraternity.com/ride-with-the-warriors/faqs', // not our address
         'https://api.airbornefraternity.org/', 'https://airbornefraternity.org.example.com/', 'https://notairbornefraternity.org/',
         `${LIVE}/admin`, `${LIVE}/admin/`, `${LIVE}/admin/events?year=2027`, `${LIVE}/admin/invite/abc`, `${LIVE}/Admin/payments`,
         'https://www.airbornefraternity.org/ride-with-the-warriors/admin', 'https://airbornefraternity.org/admin/events',

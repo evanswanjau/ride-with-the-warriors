@@ -4,6 +4,7 @@ import type { Draft } from '../publicApi';
 import type { Entry, History } from './types';
 import { entryStatus, entrySubtitle, entryTitle, fmtKes, fullName, isPaid, liveRiders, riderStatus } from './format';
 import { NEXT_EVENT, isPastYear } from './event';
+import { beingChecked } from './reports';
 import { StatusChip } from './ui';
 
 /** Link to an entry's page; the year makes it open the right year after a reload. */
@@ -52,6 +53,9 @@ export function nextAction(e: Entry, registeredNext = false, draft?: OpenDraft |
     }
     if (entryStatus(e) === 'CANCELLED') return { label: 'View entry', to: detail, primary: false };
     const riders = liveRiders(e);
+    if (e.status === 'UNPAID' && (beingChecked(e.paymentReport) || (e.splitStartedAt && e.role !== 'owner' && beingChecked(riders[0]?.paymentReport)))) {
+        return { label: 'View entry', to: detail, primary: false };
+    }
     if (e.status === 'UNPAID' && e.splitStartedAt) {
         return e.role === 'owner'
             ? { label: 'See who has paid', to: detail, primary: true }
@@ -60,7 +64,7 @@ export function nextAction(e: Entry, registeredNext = false, draft?: OpenDraft |
     if (e.status === 'UNPAID' && e.role === 'owner' && e.paymentRegistrationId) {
         return { label: `Pay ${e.totalAmount != null ? fmtKes(e.totalAmount) : 'now'}`, to: `/payment/${e.paymentRegistrationId}`, primary: true };
     }
-    if (isPaid(e.status) && e.role === 'owner' && riders.some(r => r.bikeHire?.status === 'PENDING')) {
+    if (isPaid(e.status) && e.role === 'owner' && riders.some(r => r.bikeHire?.status === 'PENDING' && !beingChecked(r.bikeHire.paymentReport))) {
         return { label: 'Pay for bike hire', to: detail, primary: true };
     }
     if (isPaid(e.status) && riders.some(r => r.bibNumber)) {
