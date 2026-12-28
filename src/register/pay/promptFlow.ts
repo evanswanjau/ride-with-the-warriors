@@ -1,6 +1,6 @@
 /**
  * The M-Pesa prompt's rules, apart from the screen: when to check the payment again, and what a
- * send turned into. MpesaPrompt shows them.
+ * send turned into. promptMachine.ts runs them.
  */
 import { PublicApiError } from '../../publicApi';
 
@@ -28,6 +28,10 @@ export type SendOutcome =
     | { kind: 'busy'; wait: number }
     /** The places left are held by other riders' prompts (PLACES_HELD): try again after `wait` seconds. */
     | { kind: 'held'; wait: number; message: string }
+    /** Money came in and waits for the organisers (PAYMENT_BEING_CHECKED): nobody should pay again. */
+    | { kind: 'checking' }
+    /** No clear answer (no connection, a server error): the prompt may be on the phone all the same. */
+    | { kind: 'unclear' }
     | { kind: 'refused'; code: string; message: string };
 
 /**
@@ -47,7 +51,10 @@ export async function sendPrompt(send: () => Promise<unknown>, checkFirst?: () =
         const message = e instanceof Error ? e.message : 'The prompt could not be sent. Try again.';
         if (code === 'ALREADY_PAID') return { kind: 'paid' };
         if (code === 'PAYMENT_IN_PROGRESS') return { kind: 'busy', wait: retryAfterOf(e) };
+        if (code === 'PAYMENT_BEING_CHECKED') return { kind: 'checking' };
         if (code === 'PLACES_HELD') return { kind: 'held', wait: retryAfterOf(e), message };
+        // PAYMENT_FAILED is M-Pesa's own clear no, sent as a 500 or 502.
+        if (e instanceof PublicApiError && (e.status === 0 || e.status >= 500) && code !== 'PAYMENT_FAILED') return { kind: 'unclear' };
         return { kind: 'refused', code, message };
     }
 }

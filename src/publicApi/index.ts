@@ -4,7 +4,7 @@
  */
 import { request } from './http';
 import type { PricingCategory } from '../types';
-import type { Donation, Enquiry, FeedbackForm, HostedPhoto, PublicEvent } from './types';
+import type { Donation, Enquiry, FeedbackForm, HostedPhoto, PublicEvent, RaffleTicketStatus } from './types';
 
 export { PublicApiError } from './http';
 export type * from './types';
@@ -38,7 +38,11 @@ export const publicApi = {
     },
 
     raffle: {
-        ticket: (ticketId: string) => request<{ ticket?: { ticketNumber?: string | null } }>(`/raffle/${id(ticketId)}`, { session: true }),
+        ticket: (ticketId: string) => request<{ ticket?: RaffleTicketStatus }>(`/raffle/${id(ticketId)}`, { session: true }),
+        pay: (form: { ticketIds: string[]; phoneNumber: string }) =>
+            request<{ success?: boolean }>('/raffle/pay/stk-push', { method: 'POST', body: form, session: true }),
+        /** Removes all the account's unpaid tickets for the current event. 409 PAYMENT_IN_PROGRESS while one is being paid. */
+        removeUnpaid: () => request<{ removed: number }>('/raffle/unpaid', { method: 'DELETE', session: true }),
     },
 
     referrals: {

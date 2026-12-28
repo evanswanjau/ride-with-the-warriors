@@ -67,6 +67,14 @@ export interface HostedPhoto {
     caption: string | null;
 }
 
+/** GET /raffle/:id, the part the payment and success pages use. */
+export interface RaffleTicketStatus {
+    ticketNumber?: string | null;
+    status?: string;
+    paymentFailed?: boolean;
+    failureReason?: string | null;
+}
+
 export interface Donation {
     /** PENDING, PAID or FAILED. */
     status: string;

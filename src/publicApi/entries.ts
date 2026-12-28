@@ -41,6 +41,8 @@ export const entriesApi = {
     shareLinks: (entryId: string, riderId?: string) =>
         request<{ entryId: string; riders: { riderId: string; firstName: string; amount: number; link: string; sentTo: ('SMS' | 'EMAIL')[] }[] }>(
             `/entries/${id(entryId)}/share-links`, { ...s, method: 'POST', body: riderId ? { riderId } : {} }),
+    /** A member takes themself off an unpaid team; whoever made a team paying rider by rider gives it up while nobody has paid. */
+    leave: (entryId: string) => request<{ ok?: boolean }>(`/entries/${id(entryId)}/leave`, { ...s, method: 'POST' }),
     payLink: (entryId: string) =>
         request<{ link: string; sentTo: ('SMS' | 'EMAIL')[] }>(`/entries/${id(entryId)}/pay-link`, { ...s, method: 'POST', body: { send: true } }),
 };
@@ -67,5 +69,8 @@ export const meApi = {
     savedRiders: () => request<{ riders: SavedRider[] }>('/me/rider-profiles', s),
     editSavedRider: (riderProfileId: string, changes: Partial<RiderFields>) =>
         request<{ rider: SavedRider }>(`/me/rider-profiles/${id(riderProfileId)}`, { ...s, method: 'PATCH', body: changes }),
+    bikeHire: (bikeHireId: string) => request<{ bikeHire: { id: string; status: string; amount: number } }>(`/me/bike-hire/${id(bikeHireId)}`, s),
+    payBikeHire: (bikeHireId: string, phoneNumber: string) =>
+        request<PromptReply>(`/me/bike-hire/${id(bikeHireId)}/pay`, { ...s, method: 'POST', body: { phoneNumber } }),
     entries: (year: number) => request<{ registrations: PastEntry[] }>(`/me/history?year=${year}`, s),
 };

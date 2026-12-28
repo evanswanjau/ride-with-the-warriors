@@ -37,6 +37,18 @@ describe('sendPrompt', () => {
         await expect(sendPrompt(refuse('RIDER_CAP_REACHED'))).resolves.toEqual({ kind: 'refused', code: 'RIDER_CAP_REACHED', message: 'No' });
     });
 
+    it('PAYMENT_BEING_CHECKED is money being checked, not a refusal', async () => {
+        await expect(sendPrompt(refuse('PAYMENT_BEING_CHECKED'))).resolves.toEqual({ kind: 'checking' });
+    });
+
+    it('a lost or broken answer leaves it open whether a prompt went out; a clear no from M-Pesa does not', async () => {
+        const answer = (status: number, code: string) => sendPrompt(() => Promise.reject(new PublicApiError('No', status, code)));
+        await expect(answer(0, 'NETWORK')).resolves.toEqual({ kind: 'unclear' });
+        await expect(answer(500, 'INTERNAL')).resolves.toEqual({ kind: 'unclear' });
+        await expect(answer(504, 'HTTP_504')).resolves.toEqual({ kind: 'unclear' });
+        await expect(answer(502, 'PAYMENT_FAILED')).resolves.toMatchObject({ kind: 'refused' });
+    });
+
     it('PLACES_HELD waits for the time the server gives, or a minute', async () => {
         await expect(sendPrompt(refuse('PLACES_HELD', { retryAfterSeconds: 94.2 }))).resolves.toEqual({ kind: 'held', wait: 95, message: 'No' });
         await expect(sendPrompt(refuse('PLACES_HELD'))).resolves.toEqual({ kind: 'held', wait: PROMPT_WAIT_S, message: 'No' });

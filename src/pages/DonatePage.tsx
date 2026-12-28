@@ -1,13 +1,15 @@
 import { useState, useEffect, useRef } from 'react';
-import { getErrorMessage } from '../utils/registration';
 import { useSearchParams } from 'react-router-dom';
 import Layout from '../components/layout/Layout';
 import { useMyDetails } from '../auth/useMyDetails';
 import { useAuth } from '../context/AuthContext';
 import { PAGES27 } from '../data/highlights';
-import { Card, Em, ErrorNote, Eyebrow, Headline, OptionCard, Section, TagButton, TagLink, TextField, TextLink, WaitDot } from '../kit';
-import { publicApi } from '../publicApi';
+import { Card, Em, ErrorNote, Eyebrow, OptionCard, Section, TagButton, TagLink, TextField, TextLink } from '../kit';
 import { mpesaPhone, mpesaPhoneProblem } from '../register/fields';
+import { createDonationPayment } from '../register/pay/itemPayments';
+import { isOut } from '../register/pay/promptMachine';
+import { PromptNote, PromptWait } from '../register/pay/PromptWait';
+import { usePrompt } from '../register/pay/usePrompt';
 import PageHero from './page27/PageHero';
 import './forms27.css';
 
@@ -45,18 +47,25 @@ const DonatePage = () => {
     const [phoneError, setPhoneError] = useState('');
     const phoneNote = phoneError || (typedPhone === null && phone ? mpesaPhoneProblem(phone) : '');
 
-    // Payment State
-    const [isProcessing, setIsProcessing] = useState(false);
-    const [paymentStatus, setPaymentStatus] = useState<'initial' | 'pending' | 'success' | 'error'>('initial');
+    // Payment
     const [error, setError] = useState<string | null>(null);
-    const [donationId, setDonationId] = useState<string | null>(null);
+    const [paid, setPaid] = useState(false);
+    const [donation] = useState(createDonationPayment);
+    const finalAmount = isCustom ? customAmount : amount;
+    const prompt = usePrompt({
+        send: to => donation.send({ amount: finalAmount, name: name.trim(), email: email.trim() }, to),
+        check: donation.check,
+        onPaid: () => setPaid(true),
+    });
+    const out = isOut(prompt.status);
+    const refused = prompt.status === 'failed' || prompt.status === 'unclear';
 
     // The waiting, failed and paid views are shorter than the form: bring them into view.
     const card = useRef<HTMLDivElement>(null);
     useEffect(() => {
-        if (paymentStatus === 'success') window.scrollTo({ top: 0, behavior: 'instant' });
-        else if (paymentStatus !== 'initial') card.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
-    }, [paymentStatus]);
+        if (paid) window.scrollTo({ top: 0, behavior: 'instant' });
+        else if (out || refused) card.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }, [paid, out, refused]);
 
     useEffect(() => { if (phoneError) card.current?.querySelector<HTMLElement>('input[type="tel"]')?.focus(); }, [phoneError]);
 
@@ -64,6 +73,7 @@ const DonatePage = () => {
         const urlAmount = searchParams.get('amount');
         if (urlAmount) {
             if (presetAmounts.includes(urlAmount) && !isCustom) {
+                // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is outside React: Back and links change the amount
                 setAmount(urlAmount);
                 setIsCustom(false);
                 setCustomAmount('');
@@ -115,90 +125,33 @@ const DonatePage = () => {
         }
     };
 
-    /** donationToken (from POST /donations) proves this browser created the donation. */
-    const startPolling = async (id: string, token: string) => {
-        let attempts = 0;
-        const maxAttempts = 20;
-        const poll = async () => {
-            if (attempts >= maxAttempts) {
-                setPaymentStatus('error');
-                setError('Payment confirmation timed out. If you have paid, please contact support with your Donation ID.');
-                return;
-            }
-            try {
-                const { donation } = await publicApi.donations.status(id, token);
-                if (donation?.status === 'PAID') {
-                    setPaymentStatus('success');
-                    return;
-                }
-                if (donation?.status === 'FAILED') {
-                    setPaymentStatus('error');
-                    setError(donation.failureReason || 'Payment was not completed. Please try again.');
-                    return;
-                }
-            } catch (err) { console.error('Polling error:', err); }
-            attempts++;
-            setTimeout(poll, 3000);
-        };
-        poll();
-    };
-
-    const handleDonate = async () => {
-        setPaymentStatus('initial');
-        const finalAmount = isCustom ? customAmount : amount;
+    const handleDonate = () => {
+        prompt.edit();
+        setError(null);
         if (!(Number(finalAmount) >= MIN_DONATION)) {
             // Only a typed amount can be too low; the message is beside its field.
             setAmountChecked(true);
-            setError(null);
             amountInput.current?.focus();
             return;
         }
-
-
         if (!name.trim()) {
             setError('Please enter your full name.');
             return;
         }
-
         if (!email.trim() || !email.includes('@')) {
             setError('Please enter a valid email address.');
             return;
         }
-
         const phoneProblem = mpesaPhoneProblem(phone);
         setPhoneError(phoneProblem);
-        if (phoneProblem) {
-            setError(null);
-            return;
-        }
-        const formattedPhone = mpesaPhone(phone);
-
-        setIsProcessing(true);
-        setError(null);
-
-        try {
-            // 1. Create Donation Record
-            const data = await publicApi.donations.create({ amount: finalAmount, name, email, phone: formattedPhone });
-            const id = data.donationId;
-            setDonationId(id);
-
-            // 2. Trigger STK Push
-            await publicApi.donations.pay({ donationId: id, donationToken: data.donationToken, phoneNumber: formattedPhone });
-
-            setPaymentStatus('pending');
-            startPolling(id, data.donationToken);
-        } catch (err) {
-            setError(getErrorMessage(err, 'An unexpected error occurred.'));
-            setIsProcessing(false);
-        } finally {
-            setIsProcessing(false);
-        }
+        if (!phoneProblem) void prompt.start(mpesaPhone(phone));
     };
 
-    const given = money(isCustom ? customAmount : amount);
+    const given = money(finalAmount);
+    const donationId = donation.id();
     const amountTooLow = amountChecked && !(Number(customAmount) >= MIN_DONATION);
 
-    if (paymentStatus === 'success') {
+    if (paid) {
         return (
             <Layout isFullWidth>
                 <PageHero
@@ -209,7 +162,7 @@ const DonatePage = () => {
                     aside={(
                         <Card edge>
                             <Eyebrow>We received</Eyebrow>
-                            <p className="f27-given">KES {given}</p>
+                            <p className="f27-given">KES {money(String(donation.paidAmount()))}</p>
                             <TagLink to="/" full>Return home</TagLink>
                         </Card>
                     )}
@@ -231,24 +184,15 @@ const DonatePage = () => {
             <div className="k-root">
                 <Section className="f27" label="Donate">
                     <div ref={card} className="f27-in">
-                        {paymentStatus === 'pending' ? (
-                            <Card edge>
-                                <div className="f27-wait" role="status">
-                                    <Eyebrow><WaitDot /> Waiting for M-Pesa</Eyebrow>
-                                    <Headline size="card">Check your phone</Headline>
-                                    <p>Enter your <span className="k-nowrap">M-Pesa</span> PIN to give <strong className="k-nowrap">KES {given}</strong>. Keep this page open.</p>
-                                    <p className="f27-id">Donation ID: {donationId}</p>
-                                </div>
+                        {out ? (
+                            <Card edge className="f27-form">
+                                <PromptWait prompt={prompt} onSend={handleDonate} />
+                                <p className="f27-id">KES {given} · Donation ID: {donationId}</p>
                             </Card>
                         ) : (
                             <Card edge className="f27-form">
-                                {paymentStatus === 'error' && error && (
-                                    <div className="f27-alert" role="alert">
-                                        <strong>Payment not confirmed</strong>
-                                        <p>{error}</p>
-                                        {donationId && <p className="f27-id">Donation ID: {donationId}</p>}
-                                    </div>
-                                )}
+                                <PromptNote prompt={prompt} />
+                                {refused && donationId && <p className="f27-id">Donation ID: {donationId}</p>}
 
                                 <fieldset>
                                     <legend>Amount in KES</legend>
@@ -295,10 +239,10 @@ const DonatePage = () => {
                                     <TextField label="M-Pesa phone number" type="tel" inputMode="tel" value={phone} onChange={v => { setPhone(v); setPhoneError(''); }} error={phoneNote} placeholder="07XX XXX XXX" autoComplete="tel" helper="We'll send the M-Pesa prompt here." />
                                 </fieldset>
 
-                                {paymentStatus !== 'error' && <ErrorNote message={error ?? ''} />}
+                                <ErrorNote message={error ?? ''} />
 
-                                <TagButton full waiting={isProcessing} onClick={handleDonate}>
-                                    {isProcessing ? 'Sending prompt…' : given ? `Donate KES ${given}` : 'Donate'}
+                                <TagButton full waiting={prompt.status === 'sending'} onClick={handleDonate}>
+                                    {prompt.status === 'sending' ? 'Sending prompt…' : given ? `Donate KES ${given}` : 'Donate'}
                                 </TagButton>
                             </Card>
                         )}

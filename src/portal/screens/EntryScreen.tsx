@@ -3,6 +3,10 @@ import { useParams } from 'react-router-dom';
 import { QRCodeCanvas } from 'qrcode.react';
 import { ErrorNote, TagButton, TagLink } from '../../kit';
 import { mpesaPhone, mpesaPhoneProblem } from '../../register/fields';
+import { bikePayment } from '../../register/pay/itemPayments';
+import { isOut } from '../../register/pay/promptMachine';
+import { PromptNote, PromptWait } from '../../register/pay/PromptWait';
+import { usePrompt } from '../../register/pay/usePrompt';
 import { useAuth } from '../../context/AuthContext';
 import { usePortalData } from '../PortalData';
 import type { Entry, Rider } from '../types';
@@ -51,50 +55,29 @@ function BibCard({ entry, rider }: { entry: Entry; rider: Rider }) {
 
 /** M-Pesa payment for a bike booked after the entry was paid. */
 function BikeHirePay({ bikeHireId, amount, onPaid }: { bikeHireId: string; amount: number; onPaid: () => void }) {
-    const { apiFetch, account } = useAuth();
+    const { account } = useAuth();
     const [phone, setPhone] = useState(account?.phone ? `0${account.phone.slice(3)}` : '');
-    const [msg, setMsg] = useState(phone ? mpesaPhoneProblem(phone) : '');
-    const [state, setState] = useState<'idle' | 'sending' | 'waiting' | 'error'>(msg ? 'error' : 'idle');
+    const [problem, setProblem] = useState(phone ? mpesaPhoneProblem(phone) : '');
+    const prompt = usePrompt({ ...bikePayment(bikeHireId), onPaid });
+    const { status } = prompt;
 
-    const type = (value: string) => {
-        setPhone(value);
-        if (state === 'error') { setState('idle'); setMsg(''); }
+    const pay = () => {
+        const wrong = mpesaPhoneProblem(phone);
+        setProblem(wrong);
+        if (wrong) prompt.edit();
+        else void prompt.start(mpesaPhone(phone));
     };
 
-    const pay = async (e: React.FormEvent) => {
-        e.preventDefault();
-        const problem = mpesaPhoneProblem(phone);
-        if (problem) { setState('error'); setMsg(problem); return; }
-        setState('sending');
-        setMsg('');
-        const res = await apiFetch(`/me/bike-hire/${bikeHireId}/pay`, { method: 'POST', body: JSON.stringify({ phoneNumber: mpesaPhone(phone) }) });
-        if (!res.ok) {
-            setState('error');
-            setMsg(await errorMessage(res, 'Could not start the payment.'));
-            return;
-        }
-        setState('waiting');
-        setMsg('Check your phone and enter your M-Pesa PIN.');
-        for (let i = 0; i < 20; i++) {
-            await new Promise(r => setTimeout(r, 3000));
-            const s = await apiFetch(`/me/bike-hire/${bikeHireId}`);
-            if (s.ok && (await s.json()).bikeHire.status === 'PAID') {
-                onPaid();
-                return;
-            }
-        }
-        setState('error');
-        setMsg("We haven't received the payment yet. Pull down to refresh in a minute.");
-    };
+    if (isOut(status)) return <div className="rp-stack rp-bikepay"><PromptWait prompt={prompt} onSend={pay} compact /></div>;
 
     return (
-        <form className="k-field rp-bikepay" onSubmit={pay}>
+        <form className="k-field rp-bikepay" onSubmit={e => { e.preventDefault(); pay(); }}>
             <label htmlFor={`mpesa-${bikeHireId}`}>M-Pesa number</label>
             <div className="rp-inline">
-                <input id={`mpesa-${bikeHireId}`} className="k-input" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e => type(e.target.value)} required />
-                <TagButton type="submit" waiting={state === 'sending' || state === 'waiting'}>Pay {fmtKes(amount)}</TagButton>
+                <input id={`mpesa-${bikeHireId}`} className="k-input" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e => { setPhone(e.target.value); setProblem(''); }} required />
+                <TagButton type="submit" waiting={status === 'sending'}>Pay {fmtKes(amount)}</TagButton>
             </div>
-            {msg && <p className={state === 'error' ? 'k-error' : 'rp-sub'} role="status">{msg}</p>}
+            {problem ? <p className="k-error" role="status">{problem}</p> : <PromptNote prompt={prompt} />}
         </form>
     );
 }

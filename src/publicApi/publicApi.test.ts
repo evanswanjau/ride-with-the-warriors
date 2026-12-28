@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // config.ts reads window.location when it is imported.
 vi.hoisted(() => { Object.assign(globalThis, { window: { location: { origin: 'http://test' } } }); });
 
-import { entriesApi, payLinksApi, PublicApiError, publicApi, registrationsApi, type PublicEvent } from '.';
+import { entriesApi, meApi, payLinksApi, PublicApiError, publicApi, registrationsApi, type PublicEvent } from '.';
 import { stateOf } from './eventState';
 
 const json = (status: number, body: unknown) =>
@@ -40,6 +40,19 @@ describe('publicApi', () => {
     it("keeps an error's own details (PLACES_HELD retryAfterSeconds)", async () => {
         fetchMock.mockResolvedValue(json(409, { error: { code: 'PLACES_HELD', message: 'Held', details: { retryAfterSeconds: 95 } } }));
         await expect(registrationsApi.pay('r1', '254712345678')).rejects.toMatchObject({ code: 'PLACES_HELD', details: { retryAfterSeconds: 95 } });
+    });
+
+    it('leaves a team, removes unpaid tickets and pays for tickets and bikes with the session', async () => {
+        store.set('rwtwSession', 'tok');
+        fetchMock.mockImplementation(() => Promise.resolve(json(200, { removed: 3 })));
+        await entriesApi.leave('grp/1');
+        await expect(publicApi.raffle.removeUnpaid()).resolves.toEqual({ removed: 3 });
+        await publicApi.raffle.pay({ ticketIds: ['a'], phoneNumber: '254712345678' });
+        await meApi.payBikeHire('b1', '254712345678');
+        await meApi.bikeHire('b1');
+        const calls = fetchMock.mock.calls.map(([url, init]) => `${init.method} ${String(url).split('/api/v1').pop()}`);
+        expect(calls).toEqual(['POST /entries/grp%2F1/leave', 'DELETE /raffle/unpaid', 'POST /raffle/pay/stk-push', 'POST /me/bike-hire/b1/pay', 'GET /me/bike-hire/b1']);
+        for (const [, init] of fetchMock.mock.calls) expect(init.headers.Authorization).toBe('Bearer tok');
     });
 
     it('reads the older { error: "text" } shape', async () => {
