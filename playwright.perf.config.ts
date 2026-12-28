@@ -4,6 +4,7 @@
  * PERF_PORT picks the port (default 4392).
  */
 import { defineConfig, devices } from '@playwright/test';
+import { noAnalytics } from './e2e/noAnalytics';
 
 const port = Number(process.env.PERF_PORT ?? 4392);
 
@@ -12,7 +13,7 @@ export default defineConfig({
     timeout: 60_000,
     workers: 1,
     reporter: [['list']],
-    use: { baseURL: `http://localhost:${port}`, ...devices['Pixel 7'] },
+    use: { ...noAnalytics, baseURL: `http://localhost:${port}`, ...devices['Pixel 7'] },
     webServer: {
         command: `npx vite build --mode development && npx vite preview --mode development --port ${port} --strictPort`,
         url: `http://localhost:${port}`,

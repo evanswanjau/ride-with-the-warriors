@@ -10,6 +10,7 @@
  * E2E_CLIENT_PORT picks another client port when something else on the laptop holds 5174.
  */
 import { defineConfig, devices } from '@playwright/test';
+import { noAnalytics } from './e2e/noAnalytics';
 
 const SERVER_DIR = process.env.SERVER_DIR ?? '../server';
 const CLIENT_PORT = process.env.E2E_CLIENT_PORT ?? '5174';
@@ -25,6 +26,7 @@ export default defineConfig({
     expect: { timeout: 15_000 },
     reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : [['list']],
     use: {
+        ...noAnalytics,
         baseURL: CLIENT_URL,
         trace: 'retain-on-failure',
         screenshot: 'only-on-failure',

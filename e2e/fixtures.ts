@@ -1,4 +1,5 @@
-import { test as base, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test as base } from './noAnalytics';
 
 /** Every test starts with the "How was your experience?" popup already dismissed. */
 export const test = base.extend({

@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from '../e2e/noAnalytics';
 
 const HEAVY = /AdminPage|recharts|xlsx|jspdf|html2canvas|html-to-image/i;
 const PIXEL = Buffer.from('R0lGODlhAQABAAAAACw=', 'base64');
@@ -61,7 +62,7 @@ test('homepage logos are small, resized images', async ({ page }) => {
 
 test('fonts are self-hosted and preloaded; analytics waits for the first interaction', async ({ page }) => {
     const gtag: string[] = [];
-    await page.route('https://www.googletagmanager.com/**', (r) => { gtag.push(r.request().url()); return r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }); });
+    await page.route('https://www.googletagmanager.com/**', (r) => { gtag.push(r.request().url()); return r.abort(); });
     const urls = await collect(page, '/');
     expect(urls.filter((u) => /fonts\.(googleapis|gstatic)\.com/.test(u))).toEqual([]);
     expect(urls.some((u) => /\/assets\/bebasneue-normal-400-[\w-]+\.woff2$/.test(u))).toBe(true);

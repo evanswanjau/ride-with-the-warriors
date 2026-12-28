@@ -2,7 +2,8 @@
  * The Route kit page (/__kit, development builds only) passes the checks every page must pass.
  * Needs only the built site: npm run e2e:perf
  */
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from '../e2e/noAnalytics';
 import { contrastRatio } from '../src/kit/contrast';
 import { expectContrast, expectMinTextSize, expectMotionOff, expectNoSideScroll, expectTapTargets } from '../e2e/checks27';
 
