@@ -94,6 +94,31 @@ export interface UnmatchedMoney {
     createdAt: string;
 }
 
+/** GET /admin/payments/reports: a rider who paid and got no confirmation. The names are as they are now. */
+export interface PaymentReport {
+    id: string;
+    createdAt: string;
+    purpose: 'REGISTRATION' | 'RAFFLE' | 'DONATION' | 'BIKE_HIRE';
+    /** One rider's share of a team, not the whole entry. */
+    riderShare: boolean;
+    registrationId: string | null;
+    mpesaCode: string;
+    amountKes: number;
+    phone: string;
+    note: string | null;
+    eventYear: number;
+    dueKes: number | null;
+    forName: string | null;
+    teamName: string | null;
+    /** Riders of the entry, or tickets. */
+    count: number;
+    sentBy: { name: string | null; phone: string | null; email: string | null };
+    /** False once the item is cancelled or removed. */
+    canApprove: boolean;
+    /** The payment that already has this code. */
+    codeOnPayment: string | null;
+}
+
 export type ProblemKind = 'FLAGGED' | 'FAILED' | 'EXPIRED';
 
 /** A new entry or a received payment, for the Overview. */

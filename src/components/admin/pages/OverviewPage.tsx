@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { IconType } from 'react-icons';
-import { LuScale, LuChevronRight, LuWallet, LuHourglass, LuHeartHandshake, LuSearch, LuTicket, LuCircleX, LuInbox, LuMailX, LuCircleHelp } from 'react-icons/lu';
+import { LuScale, LuChevronRight, LuWallet, LuHourglass, LuMessageCircleQuestion, LuHeartHandshake, LuSearch, LuTicket, LuCircleX, LuInbox, LuMailX, LuCircleHelp } from 'react-icons/lu';
 import riders from '../../../assets/admin-riders.webp';
 import type { AdminEvent, DashboardData, LatestItem, ProblemKind } from '../../../adminTypes';
 import { can } from '../access';
@@ -140,12 +140,14 @@ function Problems({ d, money: seesMoney, messages, to, state }: { d: DashboardDa
     const groups = (d.paymentProblems ?? []).filter(g => g.count > 0);
     // Other things that wait for someone. When one cannot be read, its row is left out; its own page says why.
     const extra = useLoad(async () => {
-        const [money, asked, failed] = await Promise.all([
+        const [said, money, asked, failed] = await Promise.all([
+            !seesMoney ? 0 : adminApi.payments.reports().then(r => r.reports.length, () => 0),
             !seesMoney ? 0 : adminApi.payments.unmatched().then(r => r.unmatched.length, () => 0),
             !messages ? 0 : adminApi.enquiries.list({ state: 'waiting', limit: 1 }).then(r => r.waiting, () => 0),
             !messages ? 0 : adminApi.sent.list({ status: 'FAILED', limit: 200 }).then(r => recentFailures(r.notifications), () => 0),
         ]);
         return [
+            { key: 'said', count: said, title: 'Riders who say they paid', what: 'They got no confirmation', Icon: LuMessageCircleQuestion, link: to('payments', { problem: 'ALL' }) },
             { key: 'money', count: money, title: 'Money we cannot place', what: 'It came in for nothing on this site', Icon: LuCircleHelp, link: to('payments', { problem: 'ALL' }) },
             { key: 'asked', count: asked, title: 'Contact messages', what: 'They wait for an answer', Icon: LuInbox, link: to('enquiries') },
             { key: 'failed', count: failed, title: 'Messages did not arrive', what: 'SMS and emails of the last week', Icon: LuMailX, link: to('sent', { status: 'FAILED' }) },

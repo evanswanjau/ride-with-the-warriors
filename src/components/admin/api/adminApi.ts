@@ -8,7 +8,7 @@
 import type { AdminUser, PricingCategory } from '../../../types';
 import type {
     AdminAccount, DeskEntryRider, RiderCounts, RiderToPay, AdminBikeHire, BikeHireList, AdminInviteRow, AdminEvent, FeedbackList, AdminRaffleTicket, AdminReferral, DonationList, PaymentList, RaffleList,
-    AdminRegistration, BulkMessage, CheckInItem, LatestItem, CheckInMarks, RegistrationHistory, RegistrationList, OptionCounts, RiderDetail, RiderDetailsEdit, EventChanges, EventWindow, MessagePreview, ReachNumbers, SendResult, DashboardData, ReferralList, SmsBalance, SummaryStats, CheckInFound, EnquiryList, AdminEnquiry, EntryGiven, EventReadiness, PaidItem, SentList, SentStatus, UnmatchedMoney, Waitlist,
+    AdminRegistration, BulkMessage, CheckInItem, LatestItem, CheckInMarks, RegistrationHistory, RegistrationList, OptionCounts, RiderDetail, RiderDetailsEdit, EventChanges, EventWindow, MessagePreview, ReachNumbers, SendResult, DashboardData, ReferralList, SmsBalance, SummaryStats, CheckInFound, EnquiryList, AdminEnquiry, EntryGiven, EventReadiness, PaidItem, PaymentReport, SentList, SentStatus, UnmatchedMoney, Waitlist,
 } from '../../../adminTypes';
 import { requestBlob, requestJson, send, type Query } from './http';
 import type { Area } from '../access';
@@ -112,6 +112,11 @@ export const adminApi = {
         /** Closes money that could not do its job. */
         problem: (id: string, decision: { action: 'refunded' | 'ok'; note: string; amountKes?: number }) =>
             requestJson<unknown>(`/admin/payments/${encodeURIComponent(id)}/problem`, { method: 'POST', body: decision }),
+        /** Riders who paid and got no confirmation, of every year. */
+        reports: () => requestJson<{ reports: PaymentReport[] }>('/admin/payments/reports'),
+        approveReport: (id: string, checked: { mpesaCode: string; amountKes: number }) =>
+            requestJson<{ payment: { problem?: string | null } }>(`/admin/payments/reports/${encodeURIComponent(id)}/approve`, { method: 'POST', body: checked }),
+        rejectReport: (id: string, reason: string) => requestJson<{ ok: boolean }>(`/admin/payments/reports/${encodeURIComponent(id)}/reject`, { method: 'POST', body: { reason } }),
         unmatched: () => requestJson<{ unmatched: UnmatchedMoney[] }>('/admin/payments/unmatched'),
         closeUnmatched: (id: string, note: string) => requestJson<{ ok: boolean }>(`/admin/payments/unmatched/${encodeURIComponent(id)}/close`, { method: 'POST', body: { note } }),
     },
