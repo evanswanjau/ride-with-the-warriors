@@ -6,10 +6,13 @@
  * e2e API forces both open, so there these tests skip; point E2E_STATE_API_URL (and the
  * client's VITE_API_URL) at an API without those flags to run them.
  */
-import type { APIRequestContext } from '@playwright/test';
+import { devices, type APIRequestContext, type Page } from '@playwright/test';
 import { test, expect } from './fixtures';
-import type { Page } from '@playwright/test';
 import { codeFrom, ensureTeaser2027Event, waitForMessage } from './helpers';
+
+// Phone-sized screen. The browser type is set per project, so it is left out here.
+const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = devices['Pixel 7'];
+test.use({ viewport, userAgent, deviceScaleFactor, isMobile, hasTouch });
 
 const API = process.env.E2E_STATE_API_URL ?? process.env.E2E_API_URL ?? 'http://localhost:4100/api/v1';
 const YEAR = 2027;
@@ -79,9 +82,9 @@ test.afterAll(async ({ request }) => {
     await ensureTeaser2027Event(request, API);
 });
 
-const menuLink = (page: import('@playwright/test').Page, name: RegExp) => page.locator('.nav-mobile-ctas').getByRole('link', { name });
+const menuLink = (page: Page, name: string | RegExp) => page.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name, exact: true });
 
-test('upcoming: "opens on" pages with Notify me, and no Register or raffle button', async ({ page, request }) => {
+test('upcoming: "opens on" pages with Notify me, and no Register button', async ({ page, request }) => {
     await setState(request, 'upcoming');
     await page.goto('/register');
     await expect(page.getByTestId('registration-upcoming')).toBeVisible();
@@ -94,16 +97,18 @@ test('upcoming: "opens on" pages with Notify me, and no Register or raffle butto
 
     await page.goto('/');
     await page.getByRole('button', { name: 'Open menu' }).click();
-    await expect(menuLink(page, new RegExp(`Pre-register ${YEAR}`))).toBeVisible();
-    await expect(menuLink(page, /Register now|Buy Raffle/)).toHaveCount(0);
+    await expect(menuLink(page, 'Pre-register')).toBeVisible();
+    await expect(menuLink(page, 'Register now')).toHaveCount(0);
+    // Raffle is always in the 2027 menu; before sales open it leads to the "opens on" page.
+    await menuLink(page, 'Raffle').click();
+    await expect(page.getByTestId('raffle-upcoming')).toBeVisible();
 });
 
-test('open: Register and Buy Raffle appear, and the forms load for a logged-in rider', async ({ page, request }) => {
+test('open: Register appears, and the forms load for a logged-in rider', async ({ page, request }) => {
     await setState(request, 'open');
     await page.goto('/');
     await page.getByRole('button', { name: 'Open menu' }).click();
-    await expect(menuLink(page, /Register now/)).toBeVisible();
-    await expect(menuLink(page, /Buy Raffle/)).toBeVisible();
+    await expect(menuLink(page, 'Register now')).toBeVisible();
 
     // Logged out: the form asks for a login first.
     await page.goto('/register');
@@ -128,7 +133,7 @@ test('open: Register and Buy Raffle appear, and the forms load for a logged-in r
     await expect(page.getByTestId('raffle-closed')).toHaveCount(0);
 });
 
-test('closed: "see you on" race day, and no Register or raffle button', async ({ page, request }) => {
+test('closed: "see you on" race day, and no Register button', async ({ page, request }) => {
     await setState(request, 'closed');
     await page.goto('/register/step/3');
     await expect(page.getByTestId('registration-closed')).toBeVisible();
@@ -140,8 +145,10 @@ test('closed: "see you on" race day, and no Register or raffle button', async ({
 
     await page.goto('/');
     await page.getByRole('button', { name: 'Open menu' }).click();
-    await expect(menuLink(page, /Register now|Buy Raffle/)).toHaveCount(0);
-    await expect(menuLink(page, new RegExp(`Pre-register ${YEAR + 1}`))).toBeVisible();
+    await expect(menuLink(page, `Pre-register ${YEAR + 1}`)).toBeVisible();
+    await expect(menuLink(page, 'Register now')).toHaveCount(0);
+    await menuLink(page, 'Raffle').click();
+    await expect(page.getByTestId('raffle-closed')).toBeVisible();
 });
 
 test('finished: feedback and "Notify me for next year"; raffle links to the winners', async ({ page, request }) => {

@@ -24,4 +24,14 @@ export default defineConfig([
       '@typescript-eslint/no-explicit-any': 'error',
     },
   },
+  {
+    // Browser tests must not reach the real Google Analytics (e2e/noAnalytics.ts).
+    files: ['e2e/**/*.ts', 'e2e-perf/**/*.ts'],
+    ignores: ['e2e/noAnalytics.ts'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        paths: [{ name: '@playwright/test', importNames: ['test'], message: 'Take `test` from e2e/fixtures.ts, or e2e/noAnalytics.ts: it checks that Google Analytics stays off.' }],
+      }],
+    },
+  },
 ])

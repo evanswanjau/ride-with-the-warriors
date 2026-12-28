@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import type { IconType } from 'react-icons';
 import { LuCalendarPlus, LuEye, LuLock, LuLockOpen, LuMessageSquareText, LuPencil, LuTicket, LuUsers } from 'react-icons/lu';
 import { useLocation } from 'react-router-dom';
@@ -13,7 +13,6 @@ import ConfirmWindow from '../ui/ConfirmWindow';
 import Facts, { type Fact } from '../ui/Facts';
 import { ErrorBanner } from '../ui/Feedback';
 import { dayTime, formatDay, kes } from '../ui/format';
-import Notice from '../ui/Notice';
 import PageHeader from '../ui/PageHeader';
 import Window from '../ui/Window';
 import { useAdminShell } from '../useAdminShell';
@@ -67,7 +66,7 @@ type Acting = { kind: 'start' } | { kind: 'edit'; event: AdminEvent } | { kind: 
 
 /** What is open on the website now, the ride's dates, prices and limits, and the other years. */
 export default function EventsPage() {
-    const { admin, reloadEvents } = useAdminShell();
+    const { admin, reloadEvents, notify } = useAdminShell();
     const canEdit = hasRole(admin, 'admin');
     const here = useLocation();
     const state = { back: { to: `/admin/events${here.search}`, label: 'events', state: here.state } };
@@ -77,8 +76,6 @@ export default function EventsPage() {
     /** Counts the saves, so the form starts afresh after each. */
     const [saves, setSaves] = useState(0);
     const [acting, setActing] = useState<Acting | null>(null);
-    const [notice, setNotice] = useState<string | null>(null);
-    const closeNotice = useCallback(() => setNotice(null), []);
 
     const events = (list.data?.events ?? []).map(e => changed[e.year] ?? e);
     const now = events.find(e => e.current) ?? events[0];
@@ -88,8 +85,8 @@ export default function EventsPage() {
     const ready = useLoad(() => (waiting ? adminApi.events.readiness(now.year) : Promise.resolve(null)), `${waiting && now.year}|${saves}`, 'Could not check what is still missing');
     const close = () => setActing(null);
     const keep = (event: AdminEvent) => { setChanged(old => ({ ...old, [event.year]: event })); reloadEvents(); };
-    const saved = (event: AdminEvent, message: string) => { keep(event); if (event.year === now?.year) setSaves(n => n + 1); setNotice(message); };
-    const started = (year: number) => { close(); setChanged({}); list.reload(); reloadEvents(); setNotice(`${year} started. Set its dates, then open registration when ready.`); };
+    const saved = (event: AdminEvent, message: string) => { keep(event); if (event.year === now?.year) setSaves(n => n + 1); notify(message); };
+    const started = (year: number) => { close(); setChanged({}); list.reload(); reloadEvents(); notify(`${year} started. Set its dates, then open registration when ready.`); };
 
     return (
         <>
@@ -172,9 +169,8 @@ export default function EventsPage() {
                     {canEdit ? <EventEditor event={acting.event} onSaved={saved} onClose={close} /> : <Facts facts={eventFacts(acting.event)} />}
                 </Window>
             )}
-            {acting?.kind === 'switch' && <SwitchWindow event={acting.event} part={acting.part} onSaved={keep} onClose={close} onDone={message => { close(); setNotice(message); }} />}
+            {acting?.kind === 'switch' && <SwitchWindow event={acting.event} part={acting.part} onSaved={keep} onClose={close} onDone={message => { close(); notify(message); }} />}
             {acting?.kind === 'start' && now && <StartWindow now={now} onClose={close} onDone={started} />}
-            <Notice message={notice} onClose={closeNotice} />
         </>
     );
 }

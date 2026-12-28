@@ -3,12 +3,12 @@
  * was, goes to register for 2027, and afterwards sees both years side by side. Editing a
  * saved rider changes nothing on the 2026 entry. Data: server/prisma/seed-demo.ts.
  *
- * The 2027 registration screens are Phase 4, so the 2027 entry is made through the API
- * (the same call those screens make).
+ * The 2027 entry is made through the draft API, the calls the registration screens make;
+ * registration.spec.ts covers the screens themselves.
  */
 import { devices, type Page } from '@playwright/test';
 import { test, expect } from './fixtures';
-import { editSavedRider, login, register2027, sessionToken } from './helpers';
+import { editSavedRider, login, draft2027, sessionToken } from './helpers';
 
 // Phone-sized screen. The browser type is set per project, so it is left out here.
 const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = devices['Pixel 7'];
@@ -61,7 +61,7 @@ test('a 2026 rider sees their history, registers for 2027, and then sees both ye
     await expect(page).toHaveURL(/\/register(\/step\/1)?\?from=/);
 
     const token = await sessionToken(page);
-    await register2027(request, token, 'recon', AMINA);
+    await draft2027(request, token, 'recon', AMINA);
     await editSavedRider(request, token, AMINA, { lastName: 'Wanjiru-Otieno', tshirtSize: 'XL', emergencyContactName: 'Someone New' });
 
     // ── Both years ──────────────────────────────────────────────────────────

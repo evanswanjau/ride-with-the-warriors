@@ -1,64 +1,56 @@
-/** 2027 teaser: menu, 2026 recap, countdown, with the 2027 event set up as in January (nothing open yet). */
+/** 2027 teaser: menu, countdown and forms, with the 2027 event set up as in January (nothing open yet). */
 import { test, expect } from './fixtures';
 import { ensureTeaser2027Event } from './helpers';
 
 // Year, dates and place on these pages come from the current event.
 test.beforeAll(async ({ request }) => { await ensureTeaser2027Event(request); });
 
-const RECAP = [
-    { name: 'Highlights', path: '/2026' },
-    { name: 'Photos', path: '/gallery?year=2026' },
-    { name: 'Race Results', path: '/results' },
-    { name: 'Raffle Winners', path: '/raffle-winners' },
+/** The 2027 menu (nav27.ts): no year, and results and winners are not in it. */
+const MENU = [
+    { name: 'Circuits', path: '/circuits' },
+    { name: 'About', path: '/about' },
+    { name: 'Gallery', path: '/gallery' },
+    { name: 'FAQs', path: '/faqs' },
+    { name: 'Contact', path: '/contact' },
+    { name: 'Donate', path: '/donate' },
+    { name: 'Raffle', path: '/raffle/step/1' },
 ];
 
-test('home shows 2027 facts, countdown and the 2026 highlights link', async ({ page }) => {
+test('home shows 2027 facts and countdown, and links to nothing from 2026', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByText('9 May 2027').first()).toBeVisible();
     await expect(page.getByText(/Ulinzi/).first()).toBeVisible();
     await expect(page.getByTestId('countdown')).toBeVisible();
     await expect(page.getByTestId('countdown-cell')).toHaveCount(4);
-    await expect(page.getByRole('link', { name: 'See 2026 highlights' })).toBeVisible();
+    await expect(page.getByRole('link', { name: /2026/ })).toHaveCount(0);
 });
 
-test('desktop: 2026 Recap menu has 4 items that navigate', async ({ page, isMobile }) => {
+test('desktop: the menu links to every page, with no results, winners or 2026 in it', async ({ page, isMobile }) => {
     test.skip(isMobile, 'desktop menu');
-    for (const item of RECAP) {
-        await page.goto('/about');
-        await page.locator('header.rwtw-nav').getByRole('button', { name: /2026 Recap/ }).click();
-        const link = page.getByRole('menuitem', { name: new RegExp(item.name) });
-        await expect(page.getByRole('menuitem')).toHaveCount(4);
-        await link.click();
-        await expect(page).toHaveURL((url) => url.pathname + url.search === item.path);
-    }
+    await page.goto('/');
+    const menu = page.locator('header[data-site-header]').getByRole('navigation', { name: 'Main' });
+    for (const item of MENU) await expect(menu.getByRole('link', { name: item.name, exact: true })).toHaveAttribute('href', item.path);
+    await expect(menu.getByRole('link', { name: /2026|Results|Winners/i })).toHaveCount(0);
+    await menu.getByRole('link', { name: 'Gallery', exact: true }).click();
+    await expect(page).toHaveURL(url => url.pathname === '/gallery');
 });
 
-test('mobile: 2026 Recap accordion shows 4 items', async ({ page, isMobile }) => {
+test('mobile: the menu links to every page, with no results, winners or 2026 in it', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'mobile menu');
     await page.goto('/');
     await page.getByRole('button', { name: 'Open menu' }).click();
-    await page.getByRole('button', { name: /2026 Recap/ }).click();
-    const sub = page.locator('#mobile-recap-sub');
-    await expect(sub.getByRole('link')).toHaveCount(4);
-    for (const item of RECAP) await expect(sub.getByRole('link', { name: new RegExp(item.name) })).toBeVisible();
+    const menu = page.getByRole('dialog', { name: 'Menu' });
+    for (const item of MENU) await expect(menu.getByRole('link', { name: item.name, exact: true })).toHaveAttribute('href', item.path);
+    await expect(menu.getByRole('link', { name: /2026|Results|Winners/i })).toHaveCount(0);
+    await menu.getByRole('link', { name: 'Gallery', exact: true }).click();
+    await expect(page).toHaveURL(url => url.pathname === '/gallery');
+    await expect(menu).toBeHidden();
 });
 
-test('/2026 shows the car ticket and links to the recap pages', async ({ page }) => {
+test('/2026, the old highlights address, opens the gallery with the 2026 photos', async ({ page }) => {
     await page.goto('/2026');
-    await expect(page.getByText('AA130').first()).toBeVisible();
-    await expect(page.getByTestId('car-winner')).toHaveText('Nancy ***ambu');
-    await expect(page.getByText('Nissan Sylphy').first()).toBeVisible();
-    for (const href of ['/gallery?year=2026', '/results', '/raffle-winners']) {
-        await expect(page.locator(`a[href="${href}"]`).first()).toBeVisible();
-    }
-});
-
-test('header has no Race Results or Raffle Winners button', async ({ page, isMobile }) => {
-    test.skip(isMobile, 'desktop header');
-    await page.goto('/');
-    const header = page.locator('header.rwtw-nav');
-    await expect(header.locator('a.nav-cta', { hasText: /Race Results|Raffle Winners/ })).toHaveCount(0);
-    await expect(header.getByRole('link', { name: /Race Results|Raffle Winners/ })).toHaveCount(0);
+    await expect(page).toHaveURL(url => url.pathname === '/gallery');
+    await expect(page.getByTestId('year-2026')).toBeVisible();
 });
 
 test('pre-register form submits to the API', async ({ page }) => {
@@ -72,7 +64,7 @@ test('pre-register form submits to the API', async ({ page }) => {
 
 test('feedback form submits to the API', async ({ page }) => {
     await page.goto('/feedback');
-    await page.getByRole('button', { name: /Cyclist/ }).click();
+    await page.getByRole('radio', { name: /Cyclist/ }).check();
     await page.getByRole('button', { name: /5 stars/ }).click();
     await page.getByRole('button', { name: 'Submit Feedback' }).click();
     await expect(page.getByText(/Your feedback has been received/)).toBeVisible();

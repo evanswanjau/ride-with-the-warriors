@@ -1,4 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from '../e2e/noAnalytics';
 
 /** Gallery grouping, filters, grid density and deep links. The API and Cloudinary are stubbed, so this runs offline on the built site. */
 // Real dimensions, so the grid lays out like it does with photos.
