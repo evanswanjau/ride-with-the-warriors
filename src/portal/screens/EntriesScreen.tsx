@@ -1,13 +1,12 @@
 import { BibTag, TagLink } from '../../kit';
 import { usePortalData } from '../PortalData';
-import { EntryCard, YearSwitch, hasNextYear, mainEntry } from '../EntryCard';
+import { EntryCard, YearSwitch, mainEntry } from '../EntryCard';
 import { Empty, LoadState, ScreenHeader } from '../ui';
 import { fmtKes, isPaid, liveRiders } from '../format';
 
 const EntriesScreen = () => {
-    const { history, draft, year, setYear } = usePortalData();
+    const { history, draft, registeredNext, year, setYear } = usePortalData();
     const entries = history?.registrations ?? [];
-    const registeredNext = hasNextYear(history?.years);
     const main = mainEntry(entries, registeredNext, draft);
     const riders = entries.reduce((n, e) => n + liveRiders(e).length, 0);
     const paid = entries.filter(e => isPaid(e.status) && e.totalAmount != null).reduce((n, e) => n + (e.totalAmount ?? 0), 0);
