@@ -4,7 +4,7 @@ import { adminApi } from '../api/adminApi';
 import { useSave } from '../hooks/useSave';
 import { Button } from '../ui/Button';
 import { ErrorBanner } from '../ui/Feedback';
-import { TextField } from '../ui/Field';
+import { ChoiceField, TextField } from '../ui/Field';
 import { changesAtOnce, editsFrom, formMistakes, formValues, type EventFormValues } from './eventForm';
 
 interface Props {
@@ -57,6 +57,8 @@ export default function EventEditor({ event, onSaved, onClose }: Props) {
             {box('rafflePrice', 'Raffle ticket, KES', number)}
             {box('bikeHirePrice', 'Hire bike, KES', number)}
             {box('bikeStock', 'Hire bikes available', { ...number, placeholder: 'No limit' })}
+            <ChoiceField label="Payment reminders" value={values.reminders} options={[['on', 'On'], ['off', 'Off']]} onChange={reminders => setEdits(old => ({ ...old, reminders }))} />
+            {values.reminders !== before.reminders && <div className="cm-warn is-wide">{values.reminders === 'on' ? 'The site will remind unpaid riders and raffle buyers by SMS and email, by itself.' : 'Nobody is reminded to pay any more, until you turn this on again.'}</div>}
             {atOnce.length > 0 && <div className="cm-warn is-wide">Saving these times will {atOnce.join(' and ')} on the website straight away.</div>}
             {error && <ErrorBanner message={error} />}
             <div className="ui-win-end">

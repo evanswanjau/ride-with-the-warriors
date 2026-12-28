@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { LuBan, LuCircleCheck, LuCircleX, LuPencil, LuUserPlus } from 'react-icons/lu';
+import { LuBan, LuCircleCheck, LuCircleX, LuKeyRound, LuPencil, LuUserPlus } from 'react-icons/lu';
 import type { AdminAccount, AdminInviteRow } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
 import { useLoad } from '../hooks/useLoad';
@@ -16,7 +16,7 @@ import { InviteWindow, RoleWindow } from './AdminWindows';
 
 const roleWord = (role: string) => ROLE_LABELS[role as AdminRole] ?? role;
 
-type Acting = { kind: 'invite' } | { kind: 'role' | 'switch'; account: AdminAccount } | { kind: 'withdraw'; invite: AdminInviteRow };
+type Acting = { kind: 'invite' } | { kind: 'role' | 'switch' | 'reset'; account: AdminAccount } | { kind: 'withdraw'; invite: AdminInviteRow };
 
 /** Super admins invite admins, change roles, and disable or re-enable accounts. */
 export default function AdminsPage() {
@@ -68,6 +68,7 @@ function Accounts({ myId }: { myId: string | undefined }) {
                                     <td className="ad-td mn-acts">
                                         <span className="ui-icons">
                                             {!a.disabledAt && <IconButton label={`Change the role of ${a.name}`} tip="Change role" onClick={() => setActing({ kind: 'role', account: a })}><LuPencil aria-hidden /></IconButton>}
+                                            {!a.disabledAt && <IconButton label={`Send ${a.name} a password link`} tip="Send a password link" onClick={() => setActing({ kind: 'reset', account: a })}><LuKeyRound aria-hidden /></IconButton>}
                                             {a.disabledAt
                                                 ? <IconButton label={`Enable ${a.name}`} tip="Enable" onClick={() => setActing({ kind: 'switch', account: a })}><LuCircleCheck aria-hidden /></IconButton>
                                                 : <IconButton label={`Disable ${a.name}`} tip="Disable" danger onClick={() => setActing({ kind: 'switch', account: a })}><LuBan aria-hidden /></IconButton>}
@@ -113,6 +114,17 @@ function Accounts({ myId }: { myId: string | undefined }) {
             {acting?.kind === 'invite' && <InviteWindow onClose={close} onDone={done} />}
             {acting?.kind === 'role' && <RoleWindow account={acting.account} you={acting.account.id === myId} onClose={close} onDone={done} />}
             {acting?.kind === 'switch' && <SwitchWindow account={acting.account} you={acting.account.id === myId} onClose={close} onDone={done} />}
+            {acting?.kind === 'reset' && (
+                <ConfirmWindow
+                    title={`Send ${acting.account.name} a password link?`}
+                    body={`An email goes to ${acting.account.email} with a link to set a new password. It works once, for 2 hours. The old password works until they do.`}
+                    confirmLabel="Send the link"
+                    keepLabel="Not now"
+                    onConfirm={() => adminApi.admins.sendResetLink(acting.account.id)}
+                    onDone={() => done(`Password link sent to ${acting.account.email}.`)}
+                    onClose={close}
+                />
+            )}
             {acting?.kind === 'withdraw' && (
                 <ConfirmWindow
                     danger

@@ -28,7 +28,7 @@ export const adminApi = {
             requestJson<{ token: string; admin: AdminUser }>('/admin/auth/login', { method: 'POST', body: { email, password }, auth: false }),
         logout: () => requestJson<{ ok: boolean }>('/admin/auth/logout', { method: 'POST' }),
         invite: (token: string) =>
-            requestJson<{ invite: { email: string; name: string; role: string; expiresAt: string } }>(`/admin/auth/invite/${encodeURIComponent(token)}`, { auth: false }),
+            requestJson<{ invite: { email: string; name: string; role: string; expiresAt: string; reset?: boolean } }>(`/admin/auth/invite/${encodeURIComponent(token)}`, { auth: false }),
         acceptInvite: (token: string, password: string) =>
             requestJson<{ token: string; admin: AdminUser }>(`/admin/auth/invite/${encodeURIComponent(token)}`, { method: 'POST', body: { password }, auth: false }),
         /** Emails a link to set a new password. The answer is the same for an email that is not an admin's. */

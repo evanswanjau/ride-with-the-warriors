@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changesFrom, formMistakes, formValues, fromLocalInput, toLocalInput } from './eventForm';
+import { changesFrom, editsFrom, eventFacts, formMistakes, formValues, fromLocalInput, toLocalInput } from './eventForm';
 import { hasRole } from '../roles';
 
 const event = {
@@ -14,10 +14,17 @@ describe('event form', () => {
         const v = formValues(event);
         expect(v).toMatchObject({ riderCap: '2000', bikeStock: '', location: '' });
         expect(changesFrom(v)).toEqual({
-            name: event.name, date: '2027-05-09', location: null, rafflePrice: 1000, bikeHirePrice: 1500, bikeStock: null, riderCap: 2000,
+            name: event.name, date: '2027-05-09', location: null, rafflePrice: 1000, bikeHirePrice: 1500, bikeStock: null, riderCap: 2000, remindersOn: true,
             registrationOpensAt: '2027-02-10T06:00:00.000Z', registrationClosesAt: null, raffleOpensAt: null, raffleClosesAt: null,
             feedbackOpensAt: null, feedbackClosesAt: null,
         });
+    });
+
+    it('turns the payment reminders off, and sends nothing else', () => {
+        const v = formValues({ ...event, remindersOn: true });
+        expect(editsFrom(v, { ...v, reminders: 'off' })).toEqual({ remindersOn: false });
+        expect(editsFrom(v, v)).toEqual({});
+        expect(eventFacts({ ...event, remindersOn: false })).toContainEqual(['Payment reminders', 'Off']);
     });
 
     it('keeps local date-times exact', () => {

@@ -17,6 +17,8 @@ export interface EventFormValues {
     bikeHirePrice: string;
     bikeStock: string;
     riderCap: string;
+    /** 'on' or 'off': the site reminds unpaid riders by itself. */
+    reminders: string;
 }
 
 const DATE_TIMES = ['registrationOpensAt', 'registrationClosesAt', 'raffleOpensAt', 'raffleClosesAt', 'feedbackOpensAt', 'feedbackClosesAt'] as const;
@@ -52,6 +54,7 @@ export function formValues(e: AdminEvent): EventFormValues {
         bikeHirePrice: String(e.bikeHirePrice ?? ''),
         bikeStock: e.bikeStock == null ? '' : String(e.bikeStock),
         riderCap: e.riderCap == null ? '' : String(e.riderCap),
+        reminders: e.remindersOn === false ? 'off' : 'on',
     };
 }
 
@@ -67,6 +70,7 @@ export function changesFrom(v: EventFormValues): EventChanges {
         bikeHirePrice: Number(v.bikeHirePrice || 0),
         bikeStock: optionalNumber(v.bikeStock),
         riderCap: optionalNumber(v.riderCap),
+        remindersOn: v.reminders === 'on',
     };
     for (const key of DATE_TIMES) changes[key] = fromLocalInput(v[key]);
     return changes;
@@ -75,7 +79,8 @@ export function changesFrom(v: EventFormValues): EventChanges {
 /** Only what was typed, so saving never undoes what someone else changed meanwhile. */
 export function editsFrom(before: EventFormValues, after: EventFormValues): EventChanges {
     const changes = changesFrom(after);
-    return Object.fromEntries(Object.entries(changes).filter(([key]) => before[key as keyof EventFormValues] !== after[key as keyof EventFormValues]));
+    const box = (key: string) => (key === 'remindersOn' ? 'reminders' : key) as keyof EventFormValues;
+    return Object.fromEntries(Object.entries(changes).filter(([key]) => before[box(key)] !== after[box(key)]));
 }
 
 const NUMBERS = [['rafflePrice', 'Raffle price', 0], ['bikeHirePrice', 'Bike hire price', 0], ['bikeStock', 'Bike stock', 0], ['riderCap', 'Rider limit', 1]] as const;
@@ -133,5 +138,6 @@ export function eventFacts(e: AdminEvent): Fact[] {
         ['Raffle ticket', kes(e.rafflePrice)],
         ['Hire bike', kes(e.bikeHirePrice)],
         ['Hire bikes', limit(e.bikeStock)],
+        ['Payment reminders', e.remindersOn === false ? 'Off' : 'On'],
     ];
 }

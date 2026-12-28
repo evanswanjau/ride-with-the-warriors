@@ -3,6 +3,7 @@ import type { AdminUser } from '../../types';
 import AdminAuthShell from './AdminAuthShell';
 import { adminApi } from './api/adminApi';
 import { errorMessage } from './api/http';
+import ForgotPassword from './ForgotPassword';
 import { Button } from './ui/Button';
 import { ErrorBanner } from './ui/Feedback';
 import { TextField } from './ui/Field';
@@ -19,6 +20,7 @@ export default function AdminLogin({ onLogin, onBack }: AdminLoginProps) {
     const [tried, setTried] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [forgot, setForgot] = useState(false);
 
     const submit = async (e: FormEvent) => {
         e.preventDefault();
@@ -36,6 +38,7 @@ export default function AdminLogin({ onLogin, onBack }: AdminLoginProps) {
         }
     };
 
+    if (forgot) return <ForgotPassword email={email} onBack={onBack} onSignIn={() => { setForgot(false); setError(null); setTried(false); }} />;
     return (
         <AdminAuthShell onBack={onBack} title="Admin sign in" sub="For event staff only.">
             <form className="al-form" onSubmit={submit} noValidate>
@@ -43,6 +46,7 @@ export default function AdminLogin({ onLogin, onBack }: AdminLoginProps) {
                 <PasswordField label="Password" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" autoComplete="current-password" error={tried && !password ? 'Write your password.' : null} />
                 {error && <div role="alert"><ErrorBanner message={error} /></div>}
                 <Button kind="main" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</Button>
+                <Button kind="quiet" disabled={busy} onClick={() => setForgot(true)}>Forgot your password?</Button>
             </form>
         </AdminAuthShell>
     );

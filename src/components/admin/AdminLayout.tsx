@@ -1,13 +1,15 @@
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import type { AdminUser } from '../../types';
-import { LuMoon, LuLogOut, LuSun } from 'react-icons/lu';
+import { LuKeyRound, LuMoon, LuLogOut, LuSun } from 'react-icons/lu';
 import logo from '../../assets/logos/web/logo_white.webp';
 import { useAdminYear } from './hooks/useAdminYear';
 import { NAV_GROUPS } from './nav';
+import PasswordWindow from './PasswordWindow';
 import { hasRole } from './roles';
 import Avatar from './ui/Avatar';
 import { LoadingOverlay } from './ui/Feedback';
+import Notice from './ui/Notice';
 import type { AdminShell } from './useAdminShell';
 import './admin.css';
 import './ui/ui.css';
@@ -24,6 +26,9 @@ const PageLoading = () => <div className="ad-panel-rel" style={{ minHeight: 240 
 export default function AdminLayout({ admin, onLogout }: AdminLayoutProps) {
     const [dark, setDark] = useState(() => localStorage.getItem('adminTheme') === 'dark');
     const [menuOpen, setMenuOpen] = useState(false);
+    const [changing, setChanging] = useState(false);
+    const [notice, setNotice] = useState<string | null>(null);
+    const closeNotice = useCallback(() => setNotice(null), []);
 
     useEffect(() => { localStorage.setItem('adminTheme', dark ? 'dark' : 'light'); }, [dark]);
 
@@ -68,6 +73,7 @@ export default function AdminLayout({ admin, onLogout }: AdminLayoutProps) {
                         <Avatar name={admin?.name} />
                         <span>{admin?.name}</span>
                         <button aria-label={dark ? 'Light theme' : 'Dark theme'} title={dark ? 'Light theme' : 'Dark theme'} onClick={() => setDark(!dark)}>{dark ? <LuSun /> : <LuMoon />}</button>
+                        <button aria-label="Change your password" title="Change your password" onClick={() => setChanging(true)}><LuKeyRound /></button>
                         <button aria-label="Sign out" title="Sign out" onClick={onLogout}><LuLogOut /></button>
                     </div>
                 </div>
@@ -80,6 +86,8 @@ export default function AdminLayout({ admin, onLogout }: AdminLayoutProps) {
                     </Suspense>
                 </main>
             </div>
+            {changing && <PasswordWindow onClose={() => setChanging(false)} onDone={() => { setChanging(false); setNotice('Password changed.'); }} />}
+            <Notice message={notice} onClose={closeNotice} />
         </div>
     );
 }

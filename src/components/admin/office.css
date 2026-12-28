@@ -149,6 +149,12 @@
 .ev-parts .is-open { color: var(--ad-pl); }
 .ev-parts small { font-size: 13px; color: var(--ad-t3); }
 .ev-parts .ad-link { justify-self: start; }
+.ev-ready { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px 20px; margin: 0; padding: 0; list-style: none; }
+.ev-ready li { display: flex; gap: 9px; line-height: 1.45; color: var(--ad-t2); }
+.ev-ready svg { flex: none; margin-top: 2px; font-size: 18px; color: var(--ad-pl); }
+.ev-ready .is-missing { font-weight: 600; color: var(--ad-t1); }
+.ev-ready .is-missing svg { color: var(--ad-warn, #a85b00); }
+.ev-missing { display: block; margin-top: 12px; }
 .ev-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 16px; }
 .ev-form > :is(.is-wide, .ad-error, .ui-win-end) { grid-column: 1 / -1; }
 .ev-phone { display: none; }

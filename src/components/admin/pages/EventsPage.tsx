@@ -19,6 +19,7 @@ import Window from '../ui/Window';
 import { useAdminShell } from '../useAdminShell';
 import EventEditor from './EventEditor';
 import { eventFacts, isOpen } from './eventForm';
+import ReadyList from './ReadyList';
 
 const WORDS: Record<LifecycleState, string> = { upcoming: 'Not open yet', open: 'Open', closed: 'Closed', finished: 'Finished' };
 
@@ -81,6 +82,9 @@ export default function EventsPage() {
     const events = (list.data?.events ?? []).map(e => changed[e.year] ?? e);
     const now = events.find(e => e.current) ?? events[0];
     const others = events.filter(e => e !== now);
+    // Asked again after each save. Once registration is open there is nothing left to get ready.
+    const waiting = !!now && !isOpen(now, 'registration');
+    const ready = useLoad(() => (waiting ? adminApi.events.readiness(now.year) : Promise.resolve(null)), `${waiting && now.year}|${saves}`, 'Could not check what is still missing');
     const close = () => setActing(null);
     const keep = (event: AdminEvent) => { setChanged(old => ({ ...old, [event.year]: event })); reloadEvents(); };
     const saved = (event: AdminEvent, message: string) => { keep(event); if (event.year === now?.year) setSaves(n => n + 1); setNotice(message); };
@@ -110,6 +114,13 @@ export default function EventsPage() {
                             );
                         })}
                     </ul>
+                </section>
+            )}
+
+            {waiting && (ready.data || ready.error) && (
+                <section className="ov-panel" aria-labelledby="ev-ready">
+                    <div className="ov-head"><h2 id="ev-ready">Ready to open registration?</h2>{ready.data && <span>{ready.data.ready ? 'Yes, everything is in place' : `${ready.data.checks.filter(c => !c.ok).length} still to do`}</span>}</div>
+                    {ready.error ? <ErrorBanner message={ready.error} onAction={ready.reload} /> : <ReadyList checks={ready.data!.checks} />}
                 </section>
             )}
 
@@ -176,6 +187,9 @@ function FeedbackIcon({ event, onClick }: { event: AdminEvent; onClick: () => vo
 function SwitchWindow({ event: e, part, onSaved, onClose, onDone }: { event: AdminEvent; part: Part; onSaved: (event: AdminEvent) => void; onClose: () => void; onDone: (message: string) => void }) {
     const open = isOpen(e, part.what);
     const closes = timesOf(e, part.what)[1];
+    const asks = !open && part.what === 'registration';
+    const ready = useLoad(() => (asks ? adminApi.events.readiness(e.year) : Promise.resolve(null)), `${asks && e.year}`, 'Could not check what is still missing');
+    const missing = ready.data?.checks.filter(c => !c.ok) ?? [];
     const facts: Record<EventWindow, Fact[]> = {
         registration: [['Ride day', e.date ? formatDay(e.date) : 'Not set'], ['Rider limit', e.riderCap?.toLocaleString() ?? 'No limit'], ['Hire bike', `${kes(e.bikeHirePrice)}, ${e.bikeStock == null ? 'no limit' : `${e.bikeStock.toLocaleString()} bikes`}`]],
         raffle: [['Ticket price', kes(e.rafflePrice)]],
@@ -184,7 +198,9 @@ function SwitchWindow({ event: e, part, onSaved, onClose, onDone }: { event: Adm
     return (
         <ConfirmWindow
             title={`${open ? 'Close' : 'Open'} ${part.name} for ${e.year}?`}
-            body={open ? part.closes : <>{part.opens}{closes && ` The closing time of ${dayTime(closes)} is removed: set a new one afterwards if you need it.`}</>}
+            body={open ? part.closes : <>{part.opens}{closes && ` The closing time of ${dayTime(closes)} is removed: set a new one afterwards if you need it.`}
+                {ready.error && <span className="cm-warn ev-missing">{ready.error}. Look at the list on the Events page first.</span>}
+                {missing.length > 0 && <span className="cm-warn ev-missing"><b>Not ready yet.</b> {missing.map(c => c.message).join(' ')}</span>}</>}
             facts={open ? undefined : facts[part.what]}
             confirmLabel={`${open ? 'Close' : 'Open'} ${part.name}`}
             keepLabel="Leave it"
