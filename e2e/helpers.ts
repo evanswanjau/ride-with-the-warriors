@@ -1,7 +1,8 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 
-const MAILPIT = 'http://localhost:8025/api/v1';
-const MOCK_DTB = 'http://localhost:4110';
+// Settable, so that two stacks can run side by side.
+const MAILPIT = process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025/api/v1';
+const MOCK_DTB = process.env.E2E_DTB_URL ?? 'http://localhost:4110';
 const API = process.env.E2E_API_URL ?? 'http://localhost:4100/api/v1';
 
 type MailSummary = { ID: string; To: { Address: string }[]; Subject: string; Created: string };
@@ -51,7 +52,7 @@ export async function login(page: Page, identifier: string, inbox: string) {
 }
 
 /** Sets what the mock DTB does with the next STK push. */
-export async function dtbNext(mode: 'success' | 'fail' | 'timeout' | 'duplicate' | 'fail_after_success' | 'reject', delayMs = 500) {
+export async function dtbNext(mode: 'success' | 'fail' | 'timeout' | 'duplicate' | 'fail_after_success' | 'reject' | 'wrong_amount' | 'lost_callback', delayMs = 500) {
     const res = await fetch(`${MOCK_DTB}/__control`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -64,6 +65,8 @@ const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 
 /** The logged-in rider's session token, for API calls made on their behalf. */
 export async function sessionToken(page: Page): Promise<string> {
+    // Right after the code is typed the login is still being saved.
+    await page.waitForFunction(() => localStorage.getItem('rwtwSession'));
     const token = await page.evaluate(() => localStorage.getItem('rwtwSession'));
     expect(token, 'logged in').toBeTruthy();
     return token!;
@@ -186,6 +189,12 @@ export async function paidRiders2027(request: APIRequestContext): Promise<number
 /** An admin cancels the entry of rider row `riderId`. */
 export async function cancelEntry(request: APIRequestContext, riderId: string) {
     const res = await request.post(`${API}/admin/registrations/${riderId}/cancel`, { headers: await adminHeaders(request), data: { reason: 'Browser test' } });
+    expect(res.ok(), await res.text()).toBe(true);
+}
+
+/** An admin cancels one rider of a paid team; the entry and the other riders stay. */
+export async function cancelRider(request: APIRequestContext, riderId: string) {
+    const res = await request.post(`${API}/admin/registrations/${riderId}/cancel-rider`, { headers: await adminHeaders(request), data: { reason: 'Browser test' } });
     expect(res.ok(), await res.text()).toBe(true);
 }
 

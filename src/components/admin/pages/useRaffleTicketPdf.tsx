@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { AdminRaffleTicket } from '../../../adminTypes';
+import type { AdminEvent, AdminRaffleTicket } from '../../../adminTypes';
 import AdminRaffleTicketsPrint from '../AdminRaffleTicketsPrint';
 import { adminApi } from '../api/adminApi';
 import { errorMessage } from '../api/http';
@@ -11,8 +11,9 @@ const RENDER_WAIT_MS = 2000;
 /**
  * "Print tickets": renders every paid ticket off screen, captures each A4
  * page as an image and saves one PDF. `printArea` must be rendered by the page.
+ * `event`: the chosen year's; its ride day is the draw date on the tickets.
  */
-export function useRaffleTicketPdf(year: number | undefined) {
+export function useRaffleTicketPdf(year: number | undefined, event: AdminEvent | undefined) {
     const [tickets, setTickets] = useState<AdminRaffleTicket[]>([]);
     const [printing, setPrinting] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -48,7 +49,7 @@ export function useRaffleTicketPdf(year: number | undefined) {
 
     const printArea = (
         <div style={{ position: 'fixed', left: '-10000mm', top: 0, pointerEvents: 'none', zIndex: -1000 }}>
-            {printing && <AdminRaffleTicketsPrint tickets={tickets.filter(t => t.ticketNumber).map(t => ({ ...t, id: t.ticketNumber ?? '' }))} />}
+            {printing && <AdminRaffleTicketsPrint year={year} drawDate={event?.date} tickets={tickets.filter(t => t.ticketNumber).map(t => ({ ...t, id: t.ticketNumber ?? '' }))} />}
         </div>
     );
 

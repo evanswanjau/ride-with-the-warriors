@@ -17,8 +17,7 @@ async function toPayment(page: Page, firstName: string, n: number) {
     const email = `paystate-${n}-${run}@test.local`;
     await signUp(page, email, email, { firstName, lastName: 'Payer' }, '/register');
     await chooseCircuit(page, 'RECON CIRCUIT', 'Individual Entry');
-    await page.getByRole('button', { name: '+ Add the rider' }).click();
-    const form = page.getByRole('region', { name: 'Add the rider' });
+    const form = page.getByRole('region', { name: 'Your details' });
     await fillRider(form, { firstName, lastName: 'Payer', idNumber: `${run}${n}`, dob: '1992-02-02', gender: 'female', email, phone: `0719${run.slice(-5)}${n}` });
     await form.getByRole('button', { name: 'Add rider' }).click();
     await page.getByRole('button', { name: 'Review', exact: true }).click();
@@ -29,6 +28,28 @@ async function toPayment(page: Page, firstName: string, n: number) {
 
 test.beforeAll(async ({ request }) => {
     await ensure2027Event(request);
+});
+
+// First, because the unanswered prompt of the next test holds a place for half an hour.
+test('when the places left are held by other prompts the rider is told to try again, not sent to the waitlist', async ({ page, browser, request }) => {
+    const other = await browser.newContext();
+    const first = await other.newPage();
+    try {
+        await setRiderCap(request, await paidRiders2027(request) + 1);
+        await toPayment(first, 'Kerubo', 5);
+        await dtbNext('timeout');
+        await first.getByRole('button', { name: 'Send M-Pesa Prompt' }).click();
+        await expect(first.getByText('Prompt Sent!')).toBeVisible();
+
+        await toPayment(page, 'Akinyi', 6);
+        await page.getByRole('button', { name: 'Send M-Pesa Prompt' }).click();
+        await expect(page.getByText(/All the places left are being paid for right now/)).toBeVisible();
+        await expect(page.getByRole('button', { name: /Try again in \d+:\d\d/ })).toBeDisabled();
+        await expect(page.getByRole('button', { name: 'Join the waitlist' })).toHaveCount(0);
+    } finally {
+        await setRiderCap(request, null);
+        await other.close();
+    }
 });
 
 test('a prompt already on the phone is waited for, not sent twice, and the entry stays as it is', async ({ page }) => {
@@ -92,25 +113,4 @@ test('leaving the payment page stops its checks: a late payment does not pull th
     await expect(page).toHaveURL(/\/account$/);
     await page.waitForTimeout(8000);
     await expect(page).toHaveURL(/\/account$/);
-});
-
-test('when the places left are held by other prompts the rider is told to try again, not sent to the waitlist', async ({ page, browser, request }) => {
-    const other = await browser.newContext();
-    const first = await other.newPage();
-    try {
-        await setRiderCap(request, await paidRiders2027(request) + 1);
-        await toPayment(first, 'Kerubo', 5);
-        await dtbNext('timeout');
-        await first.getByRole('button', { name: 'Send M-Pesa Prompt' }).click();
-        await expect(first.getByText('Prompt Sent!')).toBeVisible();
-
-        await toPayment(page, 'Akinyi', 6);
-        await page.getByRole('button', { name: 'Send M-Pesa Prompt' }).click();
-        await expect(page.getByText(/All the places left are being paid for right now/)).toBeVisible();
-        await expect(page.getByRole('button', { name: /Try again in \d+:\d\d/ })).toBeDisabled();
-        await expect(page.getByRole('button', { name: 'Join the waitlist' })).toHaveCount(0);
-    } finally {
-        await setRiderCap(request, null);
-        await other.close();
-    }
 });

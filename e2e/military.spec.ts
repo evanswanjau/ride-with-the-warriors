@@ -18,19 +18,18 @@ async function militaryEntry(page: Page, firstName: string, n: number) {
     await expect(page).toHaveURL(/\/military\/register\/circuit$/);
     await expect(page.getByRole('radio', { name: 'FAMILY FUN RIDE' })).toHaveCount(0);
     await chooseCircuit(page, 'RECON CIRCUIT', 'Individual Entry');
-    await page.getByRole('button', { name: '+ Add the rider' }).click();
-    const form = page.getByRole('region', { name: 'Add the rider' });
+    const form = page.getByRole('region', { name: 'Your details' });
     await fillRider(form, { firstName, lastName: 'Soldier', idNumber: `${run}${n}`, dob: '1990-09-09', gender: 'male', email, phone: `0717${run.slice(-5)}${n}` }, { military: true });
     await form.getByRole('button', { name: 'Add rider' }).click();
     await page.getByRole('button', { name: 'Review', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Review Registration' })).toBeVisible();
 }
 
-/** An admin on a laptop, on the 2027 Registrations page. */
+/** An admin on a laptop, on the 2027 Registrations page, showing military riders only. */
 async function adminPage(browser: Browser) {
     const ctx = await browser.newContext({ ...devices['Desktop Chrome'] });
     const admin = await ctx.newPage();
-    await admin.goto('/admin/registrations?year=2027&search=Kiprono');
+    await admin.goto('/admin/registrations?year=2027&search=Kiprono&military=true');
     await admin.getByPlaceholder('Enter email address').fill('admin@ridewithwarriors.com');
     await admin.getByPlaceholder('••••••••').fill('Password@123');
     await admin.locator('button[type="submit"]').click();
@@ -59,7 +58,8 @@ test('a military entry is free with no approval; the admin sees it as a free ent
     await expect(page.locator('.sx-subtitle')).toContainText('Ride With The Warriors 2027');
 
     const { row, close } = await adminPage(browser);
-    await expect(row).toContainText('Free entry', { timeout: 20_000 });
+    await expect(row).toContainText('Military', { timeout: 20_000 });
+    await expect(row).toContainText('KES 0Paid');
     await close();
 });
 

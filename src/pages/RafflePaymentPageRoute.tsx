@@ -10,7 +10,6 @@ interface RafflePaymentState {
     ticketIds?: string[];
     firstName?: string;
     lastName?: string;
-    email?: string;
     phoneNumber?: string;
     amount?: number;
 }
@@ -60,7 +59,7 @@ const RafflePaymentPageRoute = () => {
         ticketIdsToUse = [id];
     }
 
-    const { firstName = '', lastName = '', email = '', phoneNumber = '', amount } = state;
+    const { firstName = '', lastName = '', phoneNumber = '', amount } = state;
     
     // Amount: Priority 1: the order's own, from the server, Priority 2: the event's ticket price
     const amountDue = amount || ticketIdsToUse.length * (event?.rafflePrice ?? 0);
@@ -68,11 +67,9 @@ const RafflePaymentPageRoute = () => {
 
     return (
         <RafflePaymentPage
-            ticketId={id === 'bulk' ? ticketIdsToUse[0] : id}
             ticketIds={ticketIdsToUse}
             firstName={firstName}
             lastName={lastName}
-            email={email}
             phoneNumber={phoneNumber || account?.phone || ''}
             amount={amountDue}
             onBack={() => navigate('/raffle/step/1', { state: location.state })}

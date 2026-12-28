@@ -31,7 +31,7 @@ const LIMIT = 25;
 const COLUMNS = 7;
 
 export default function RafflePage() {
-    const { admin, year } = useAdminShell();
+    const { admin, year, event } = useAdminShell();
     const url = useUrlFilters();
     const here = useLocation();
     const state = { back: { to: `/admin/raffle${here.search}`, label: 'the raffle', state: here.state } };
@@ -39,7 +39,7 @@ export default function RafflePage() {
     const [notice, setNotice] = useState<string | null>(null);
     const closeNotice = useCallback(() => setNotice(null), []);
     const file = useExport();
-    const pdf = useRaffleTicketPdf(year);
+    const pdf = useRaffleTicketPdf(year, event);
     const canChange = hasRole(admin, 'admin');
 
     const status = url.get('status').toUpperCase();

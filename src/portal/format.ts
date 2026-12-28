@@ -3,8 +3,15 @@ import type { Entry, Rider } from './types';
 const PAID = ['PAID', 'CONFIRMED', 'COMPLEMENTARY'];
 export const isPaid = (status: string) => PAID.includes(status);
 
-/** A rider's payment status: their own in a team paying rider by rider, else the entry's. */
-export const riderStatus = (e: Pick<Entry, 'status' | 'splitStartedAt'>, r: Pick<Rider, 'status'>) => (e.splitStartedAt ? r.status : e.status);
+/** A rider's status: their own once cancelled or in a team paying rider by rider, else the entry's. */
+export const riderStatus = (e: Pick<Entry, 'status' | 'splitStartedAt'>, r: Pick<Rider, 'status'>) =>
+    (e.splitStartedAt || r.status === 'CANCELLED' ? r.status : e.status);
+
+/** The riders still on the entry. One who was cancelled stays in the history with their old bib, which is no longer theirs. */
+export const liveRiders = (e: Pick<Entry, 'riders'>) => e.riders.filter(r => r.status !== 'CANCELLED');
+
+/** The entry's status as this account sees it: cancelled when every rider it shows is (a member taken off a team). */
+export const entryStatus = (e: Pick<Entry, 'status' | 'riders'>) => (e.riders.length > 0 && liveRiders(e).length === 0 ? 'CANCELLED' : e.status);
 
 export const fmtKes = (n: number) => `KES ${n.toLocaleString('en-KE')}`;
 
@@ -42,7 +49,7 @@ export function entryTitle(e: Entry): string {
 }
 
 export function entrySubtitle(e: Entry): string {
-    const n = e.riders.length;
+    const n = liveRiders(e).length || e.riders.length;
     const parts = [
         e.type === 'team' ? `${circuitName(e.circuitId)} circuit · Team` : e.type === 'family' ? 'Family' : 'Individual',
         `${n} ${n === 1 ? 'rider' : 'riders'}`,

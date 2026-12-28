@@ -3,10 +3,16 @@ import { useParams } from 'react-router-dom';
 import { QRCodeCanvas } from 'qrcode.react';
 import { ErrorNote, TagButton, TagLink } from '../../kit';
 import { mpesaPhone, mpesaPhoneProblem } from '../../register/fields';
+import { bikePayment } from '../../register/pay/itemPayments';
+import { isOut } from '../../register/pay/promptMachine';
+import { PromptNote, PromptWait } from '../../register/pay/PromptWait';
+import { usePrompt } from '../../register/pay/usePrompt';
 import { useAuth } from '../../context/AuthContext';
 import { usePortalData } from '../PortalData';
 import type { Entry, Rider } from '../types';
-import { checkInPayload, circuitName, entrySubtitle, entryTitle, fmtDate, fmtKes, fullName, isPaid, riderStatus } from '../format';
+import { checkInPayload, circuitName, entryStatus, entrySubtitle, entryTitle, fmtDate, fmtKes, fullName, isPaid, liveRiders, riderStatus } from '../format';
+import { LeaveTeam } from '../LeaveTeam';
+import { leaveKind } from '../leaveKind';
 import { SplitPayments } from '../SplitPayments';
 import { downloadConfirmation } from '../confirmation';
 import { hasNextYear, registerAgainPath, reviewAction } from '../EntryCard';
@@ -15,14 +21,15 @@ import { Callout, Empty, LoadState, ScreenHeader, StatusChip, errorMessage } fro
 
 function BibCard({ entry, rider }: { entry: Entry; rider: Rider }) {
     const year = entry.eventYear;
-    const ready = isPaid(riderStatus(entry, rider)) && !!rider.bibNumber;
+    const status = riderStatus(entry, rider);
+    const ready = isPaid(status) && !!rider.bibNumber;
     if (!ready) {
         return (
             <div className="k-card k-card--hole rp-bib rp-bib--pending">
                 <div className="rp-bib-text">
                     <p className="rp-bib-event">{circuitName(entry.circuitId)}{rider.category ? ` · ${rider.category}` : ''}</p>
                     <p className="rp-bib-blank" aria-hidden>- - - -</p>
-                    <p className="rp-bib-pending">{entry.status === 'CANCELLED' ? 'Entry cancelled' : isPastYear(year) ? 'No bib was assigned' : 'Bib assigned after payment'}</p>
+                    <p className="rp-bib-pending">{status === 'CANCELLED' ? 'Cancelled' : isPastYear(year) ? 'No bib was assigned' : 'Bib assigned after payment'}</p>
                     <p className="rp-bib-name">{fullName(rider)}</p>
                 </div>
             </div>
@@ -50,50 +57,29 @@ function BibCard({ entry, rider }: { entry: Entry; rider: Rider }) {
 
 /** M-Pesa payment for a bike booked after the entry was paid. */
 function BikeHirePay({ bikeHireId, amount, onPaid }: { bikeHireId: string; amount: number; onPaid: () => void }) {
-    const { apiFetch, account } = useAuth();
+    const { account } = useAuth();
     const [phone, setPhone] = useState(account?.phone ? `0${account.phone.slice(3)}` : '');
-    const [msg, setMsg] = useState(phone ? mpesaPhoneProblem(phone) : '');
-    const [state, setState] = useState<'idle' | 'sending' | 'waiting' | 'error'>(msg ? 'error' : 'idle');
+    const [problem, setProblem] = useState(phone ? mpesaPhoneProblem(phone) : '');
+    const prompt = usePrompt({ ...bikePayment(bikeHireId), onPaid });
+    const { status } = prompt;
 
-    const type = (value: string) => {
-        setPhone(value);
-        if (state === 'error') { setState('idle'); setMsg(''); }
+    const pay = () => {
+        const wrong = mpesaPhoneProblem(phone);
+        setProblem(wrong);
+        if (wrong) prompt.edit();
+        else void prompt.start(mpesaPhone(phone));
     };
 
-    const pay = async (e: React.FormEvent) => {
-        e.preventDefault();
-        const problem = mpesaPhoneProblem(phone);
-        if (problem) { setState('error'); setMsg(problem); return; }
-        setState('sending');
-        setMsg('');
-        const res = await apiFetch(`/me/bike-hire/${bikeHireId}/pay`, { method: 'POST', body: JSON.stringify({ phoneNumber: mpesaPhone(phone) }) });
-        if (!res.ok) {
-            setState('error');
-            setMsg(await errorMessage(res, 'Could not start the payment.'));
-            return;
-        }
-        setState('waiting');
-        setMsg('Check your phone and enter your M-Pesa PIN.');
-        for (let i = 0; i < 20; i++) {
-            await new Promise(r => setTimeout(r, 3000));
-            const s = await apiFetch(`/me/bike-hire/${bikeHireId}`);
-            if (s.ok && (await s.json()).bikeHire.status === 'PAID') {
-                onPaid();
-                return;
-            }
-        }
-        setState('error');
-        setMsg("We haven't received the payment yet. Pull down to refresh in a minute.");
-    };
+    if (isOut(status)) return <div className="rp-stack rp-bikepay"><PromptWait prompt={prompt} onSend={pay} compact /></div>;
 
     return (
-        <form className="k-field rp-bikepay" onSubmit={pay}>
+        <form className="k-field rp-bikepay" onSubmit={e => { e.preventDefault(); pay(); }}>
             <label htmlFor={`mpesa-${bikeHireId}`}>M-Pesa number</label>
             <div className="rp-inline">
-                <input id={`mpesa-${bikeHireId}`} className="k-input" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e => type(e.target.value)} required />
-                <TagButton type="submit" waiting={state === 'sending' || state === 'waiting'}>Pay {fmtKes(amount)}</TagButton>
+                <input id={`mpesa-${bikeHireId}`} className="k-input" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={e => { setPhone(e.target.value); setProblem(''); }} required />
+                <TagButton type="submit" waiting={status === 'sending'}>Pay {fmtKes(amount)}</TagButton>
             </div>
-            {msg && <p className={state === 'error' ? 'k-error' : 'rp-sub'} role="status">{msg}</p>}
+            {problem ? <p className="k-error" role="status">{problem}</p> : <PromptNote prompt={prompt} />}
         </form>
     );
 }
@@ -171,21 +157,25 @@ const EntryScreen = () => {
 
     const past = isPastYear(entry.eventYear);
     // While there is something to pay, the payment comes before the bibs it unlocks.
-    const payable = entry.status === 'UNPAID' && !past;
+    const status = entryStatus(entry);
+    const cancelled = status === 'CANCELLED';
+    const payable = status === 'UNPAID' && !past;
+    const riders = liveRiders(entry);
     const owner = entry.role === 'owner';
     const review = reviewAction(entry, draft);
+    const leaving = leaveKind(entry, draft);
 
     const bibs = (
         <section className="rp-stack" aria-labelledby="rp-bibs">
-            <h2 id="rp-bibs" className="rp-h2">{entry.riders.length > 1 ? 'Bibs' : 'Bib'} &amp; check-in</h2>
+            <h2 id="rp-bibs" className="rp-h2">{riders.length > 1 ? 'Bibs' : 'Bib'} &amp; check-in</h2>
             {entry.riders.map(r => <BibCard key={r.id} entry={entry} rider={r} />)}
         </section>
     );
-    const bikes = (
+    const bikes = riders.length > 0 && (
         <section className="rp-stack" aria-labelledby="rp-bikes">
             <h2 id="rp-bikes" className="rp-h2">Bike hire</h2>
             <ul className="rp-list">
-                {entry.riders.map(r => <BikeRow key={r.id} entry={entry} rider={r} onChange={reload} />)}
+                {riders.map(r => <BikeRow key={r.id} entry={entry} rider={r} onChange={reload} />)}
             </ul>
         </section>
     );
@@ -202,12 +192,12 @@ const EntryScreen = () => {
                             </Callout>
                             <TagLink to={review.to} full>{review.label}</TagLink>
                         </>
-                    ) : owner && entry.splitStartedAt ? (
+                    ) : owner && entry.splitStartedAt && !cancelled ? (
                         <SplitPayments entry={entry} past={past} />
                     ) : payable && entry.splitStartedAt ? (
                         <>
                             <Callout kind="warn">Each rider of this team pays their own share. Pay yours to get your bib.</Callout>
-                            <TagLink to={`/payment/${entry.riders[0]?.id}`} full>Pay your share</TagLink>
+                            <TagLink to={`/payment/${riders[0]?.id}`} full>Pay your share</TagLink>
                         </>
                     ) : payable && owner && entry.paymentRegistrationId ? (
                         <>
@@ -222,8 +212,10 @@ const EntryScreen = () => {
                                 <p className="rp-amount">{entry.totalAmount != null ? fmtKes(entry.totalAmount) : '—'}</p>
                                 <p className="rp-sub">Entry fee{entry.riders.some(r => r.bikeHire) ? ' incl. bike hire booked before payment' : ''}</p>
                             </div>
-                            <StatusChip status={entry.status} />
+                            <StatusChip status={status} />
                         </div>
+                    ) : cancelled ? (
+                        <p className="rp-sub">Your place on this entry is cancelled.</p>
                     ) : (
                         <p className="rp-sub">{entry.splitStartedAt ? 'Your share is paid.' : 'Paid by the person who registered you. Ask them for the receipt.'}</p>
                     )}
@@ -231,9 +223,10 @@ const EntryScreen = () => {
             </section>
             {payable && bikes}
 
-            {isPaid(entry.status) && (
+            {isPaid(status) && (
                 <TagButton variant="outline" full onClick={() => downloadConfirmation(entry)}>Download confirmation (PDF)</TagButton>
             )}
+            {leaving && <LeaveTeam entry={entry} kind={leaving} onLeft={() => void reload()} />}
             {past && !hasNextYear(history.years) && (
                 <TagLink to={registerAgainPath(entry)} full>Register for {NEXT_EVENT.year}</TagLink>
             )}
@@ -244,7 +237,7 @@ const EntryScreen = () => {
         <>
             <ScreenHeader title={entryTitle(entry)} back="/account/entries">
                 <p>{entrySubtitle(entry)} · Registered {fmtDate(entry.createdAt)}</p>
-                <StatusChip status={entry.status} />
+                <StatusChip status={status} />
             </ScreenHeader>
             <div className="rp-page">
                 {past && (

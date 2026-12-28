@@ -10,9 +10,20 @@ interface RaffleTicket {
 
 interface AdminRaffleTicketsPrintProps {
     tickets: RaffleTicket[];
+    /** The event the tickets are for. */
+    year?: number;
+    /** Its ride day, when the winners are drawn. Left out of the ticket when not set. */
+    drawDate?: string | null;
 }
 
-const AdminRaffleTicketsPrint = ({ tickets }: AdminRaffleTicketsPrintProps) => {
+/** "2027-05-09T00:00:00Z" -> "09 May 2027", the same in every time zone; '' without a real date. */
+function drawDay(date?: string | null): string {
+    const day = new Date(`${(date ?? '').slice(0, 10)}T12:00:00Z`);
+    return Number.isNaN(day.getTime()) ? '' : day.toLocaleDateString('en-GB', { timeZone: 'UTC', day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+const AdminRaffleTicketsPrint = ({ tickets, year, drawDate }: AdminRaffleTicketsPrintProps) => {
+    const day = drawDay(drawDate);
     return (
         <div id="raffle-print-container" style={{ background: '#fff', width: '210mm' }}>
             <style>
@@ -157,8 +168,8 @@ const AdminRaffleTicketsPrint = ({ tickets }: AdminRaffleTicketsPrintProps) => {
                             </div>
 
                             <div className="ticket-footer-strip">
-                                <div className="ticket-event-tag">Official Entry 2026</div>
-                                <div className="ticket-date-tag">Draw Date: 05 JUL 2026</div>
+                                <div className="ticket-event-tag">{`Official Entry${year ? ` ${year}` : ''}`}</div>
+                                {day && <div className="ticket-date-tag">{`Draw Date: ${day}`}</div>}
                             </div>
                         </div>
                     ))}

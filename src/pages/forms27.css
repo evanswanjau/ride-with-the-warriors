@@ -45,4 +45,4 @@
     .f27-grid { grid-template-columns: 1fr 1fr; }
     .f27-amounts { grid-template-columns: repeat(4, 1fr); }
 }
-@media (min-width: 768px) { .f27-form { padding: 36px; } .f27-wait { padding: 30px 12px; } }
+@media (min-width: 768px) { .f27-form { padding: 36px; } .f27-wait { padding: 30px 0; } }

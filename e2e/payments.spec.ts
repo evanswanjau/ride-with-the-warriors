@@ -40,7 +40,7 @@ test('retry after a cancelled prompt reaches the success page', async ({ page, r
     await page.getByRole('link', { name: /^Pay/ }).first().click();
     await dtbNext('fail');
     await page.getByRole('button', { name: 'Send M-Pesa Prompt' }).click();
-    await expect(page.getByText(/cancelled by user/i)).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText(/cancelled on the phone/i)).toBeVisible({ timeout: 20_000 });
     await dtbNext('success');
     await page.getByRole('button', { name: 'Retry Send Prompt' }).click();
     await expect(page.getByRole('heading', { name: /You're In!/ })).toBeVisible({ timeout: 20_000 });
