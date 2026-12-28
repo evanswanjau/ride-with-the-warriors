@@ -15,6 +15,7 @@ import ConfirmWindow from '../ui/ConfirmWindow';
 import { ErrorBanner, TableMessage } from '../ui/Feedback';
 import Notice from '../ui/Notice';
 import PageHeader from '../ui/PageHeader';
+import { StatusPill } from '../ui/StatusPill';
 import Pagination from '../ui/Pagination';
 import SearchBox from '../ui/SearchBox';
 import SortHead, { type Sort } from '../ui/SortHead';
@@ -136,7 +137,7 @@ export default function ReferralsPage() {
                                     <td className="ad-td rf-n" data-label="Clicks">{r.clicks.toLocaleString()}</td>
                                     <td className="ad-td rf-n" data-label="Tickets">{r.totalTickets ? <Link className="ad-link" to={tickets(r.code)} state={state} aria-label={`${r.totalTickets} tickets with ${r.code}`}>{r.totalTickets.toLocaleString()}</Link> : 0}</td>
                                     <td className="ad-td rf-n" data-label="Paid">{r.paidTickets ? <Link className="ad-link" to={tickets(r.code, true)} state={state} aria-label={`${r.paidTickets} paid tickets with ${r.code}`}>{r.paidTickets.toLocaleString()}</Link> : 0}</td>
-                                    <td className="ad-td mn-status"><span className={r.isActive ? 'ad-badge ad-badge-paid' : 'ad-badge'}>{r.isActive ? 'Active' : 'Inactive'}</span></td>
+                                    <td className="ad-td mn-status"><StatusPill status={r.isActive ? 'ACTIVE' : 'INACTIVE'} /></td>
                                     <td className="ad-td mn-acts">
                                         <span className="ui-icons">
                                             <IconButton label={`Copy the link of ${r.influencerName}`} tip="Copy link" onClick={() => copyLink(r)}><LuLink aria-hidden /></IconButton>

@@ -1,16 +1,20 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { DashboardData, DayStats } from '../../../adminTypes';
 import { useDashboard } from '../hooks/useDashboard';
 import { useUrlFilters } from '../hooks/useUrlFilters';
 import { linksIn, type LinkTo } from '../links';
 import { useAdminShell } from '../useAdminShell';
 import type { Back } from '../ui/BackLink';
+import AgeLine from '../ui/AgeLine';
+import CircuitRing from '../ui/CircuitRing';
 import Columns from '../ui/Columns';
+import MoneyChart from '../ui/MoneyChart';
 import RangeToggle from '../ui/RangeToggle';
-import { axisTick, dayLabel, sliceRange, thousands, tooltipStyle, type ChartRange } from '../ui/chartRange';
+import Ring from '../ui/Ring';
+import { axisTick, dayLabel, sliceRange, tooltipStyle, type ChartRange } from '../ui/chartRange';
 import { ErrorBanner, TableHead } from '../ui/Feedback';
-import { cap, circuitShort, kes } from '../ui/format';
+import { cap, kes } from '../ui/format';
 import { RAFFLE_TARGET } from './moneyFilters';
 
 const SIZES = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
@@ -32,6 +36,8 @@ const STATUSES = [
     { key: 'cancelled', status: 'CANCELLED', label: 'Cancelled', fill: 'var(--ad-quiet)' },
 ] as const;
 
+const SPLIT = ['var(--ad-slate)', 'var(--ad-slate2)'];
+
 const sum = (days: DayStats[], key: keyof Omit<DayStats, 'day'>) => days.reduce((n, d) => n + d[key], 0);
 const chartBox = { margin: { top: 6, right: 0, left: 0, bottom: 0 }, barCategoryGap: '18%' };
 
@@ -49,7 +55,6 @@ function Num({ n, text, to, state }: { n: number; text?: string; to: string } & 
 
 function DayCharts({ days, range, to, state }: { days: DayStats[]; range: ChartRange } & Links) {
     const during = { from: days[0].day, to: days.at(-1)!.day };
-    const x = <XAxis dataKey="day" tick={axisTick} tickFormatter={dayLabel} axisLine={{ stroke: 'var(--ad-border2)' }} tickLine={false} interval="preserveStart" minTickGap={26} height={24} />;
     return (
         <>
             <section className="ov-panel" aria-labelledby="an-reg">
@@ -63,27 +68,19 @@ function DayCharts({ days, range, to, state }: { days: DayStats[]; range: ChartR
                 <ResponsiveContainer width="100%" height={210}>
                     <BarChart data={days} {...chartBox}>
                         <CartesianGrid vertical={false} stroke="var(--ad-border)" />
-                        {x}
+                        <XAxis dataKey="day" tick={axisTick} tickFormatter={dayLabel} axisLine={{ stroke: 'var(--ad-border2)' }} tickLine={false} interval="preserveStart" minTickGap={26} height={24} />
                         <YAxis width={36} axisLine={false} tickLine={false} tick={axisTick} allowDecimals={false} tickCount={5} />
                         <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'var(--ad-raised)' }} labelFormatter={dayLabel} itemStyle={{ color: 'var(--ad-t1)' }} />
                         {STATUSES.map(s => <Bar key={s.key} isAnimationActive={false} dataKey={s.key} name={s.label} stackId="day" fill={s.fill} stroke="var(--ad-surface)" strokeWidth={1} maxBarSize={24} />)}
                     </BarChart>
                 </ResponsiveContainer>
             </section>
-            <section className="ov-panel" aria-labelledby="an-money">
+            <section className="ov-panel ov-moneybox" aria-labelledby="an-money">
                 <div className="ov-head">
                     <h2 id="an-money">Money by day</h2>
                     <span><Num n={sum(days, 'revenue')} text={kes(sum(days, 'revenue'))} to={to('payments', { status: 'PAID', ...during })} state={state} /> {RANGE_WORDS[range]}</span>
                 </div>
-                <ResponsiveContainer width="100%" height={200}>
-                    <BarChart data={days} {...chartBox}>
-                        <CartesianGrid vertical={false} stroke="var(--ad-border)" />
-                        {x}
-                        <YAxis width={36} axisLine={false} tickLine={false} tick={axisTick} allowDecimals={false} tickCount={4} tickFormatter={thousands} />
-                        <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'var(--ad-raised)' }} labelFormatter={dayLabel} formatter={v => [kes(Number(v)), 'Received']} />
-                        <Bar isAnimationActive={false} dataKey="revenue" fill="var(--ad-mark)" radius={[4, 4, 0, 0]} maxBarSize={24} />
-                    </BarChart>
-                </ResponsiveContainer>
+                <div className="ov-chart"><MoneyChart days={days} height="100%" /></div>
             </section>
         </>
     );
@@ -114,22 +111,10 @@ function DayTable({ days, to, state }: { days: DayStats[] } & Links) {
 }
 
 function Circuits({ d, to, state }: { d: DashboardData } & Links) {
-    const rows = d.circuits ?? [];
-    const most = Math.max(1, ...rows.map(c => c.riders));
     return (
         <section className="ov-panel" aria-labelledby="an-circuits">
             <div className="ov-head"><h2 id="an-circuits">Circuits</h2><span>Paid riders and entry money</span></div>
-            {rows.length === 0 && <p className="ov-none">No paid riders yet.</p>}
-            <ul className="an-rows">
-                {rows.map(c => (
-                    <li key={c.id}>
-                        <span><Link className="an-go" to={to('registrations', { ...PLACE, circuit: c.id })} state={state}>{circuitShort(c.title)}</Link>{c.distanceKm !== null && ` ${c.distanceKm} km`}</span>
-                        <b>{c.riders.toLocaleString()}</b>
-                        <span>{kes(c.revenue)}</span>
-                        <i style={{ width: `${(c.riders / most) * 100}%` }} />
-                    </li>
-                ))}
-            </ul>
+            <CircuitRing circuits={d.circuits} to={to} state={state} />
         </section>
     );
 }
@@ -159,13 +144,13 @@ function Sources({ d, to, state }: { d: DashboardData } & Links) {
     );
 }
 
-/** Two groups that make up all paid riders, as one line. */
+/** The groups that make up all paid riders, as one ring. */
 function Split({ parts, state }: { parts: { label: string; count: number; to: string }[]; state: Links['state'] }) {
     const all = Math.max(1, parts.reduce((n, p) => n + p.count, 0));
     return (
         <div className="an-pair">
-            <div className="an-split">{parts.map((p, i) => <i key={p.label} className={i ? 'second' : ''} style={{ width: `${(p.count / all) * 100}%` }} />)}</div>
-            {parts.map(p => <span key={p.label}>{p.label} <b><Num n={p.count} to={p.to} state={state} /></b> ({Math.round((p.count / all) * 100)}%)</span>)}
+            <Ring size={116} middle={`${Math.round(((parts[0]?.count ?? 0) / all) * 100)}%`} under={parts[0]?.label.toLowerCase()} parts={parts.map((p, i) => ({ label: p.label, count: p.count, fill: SPLIT[i] ?? 'var(--ad-quiet)' }))} />
+            <ul>{parts.map((p, i) => <li key={p.label}><i style={{ background: SPLIT[i] ?? 'var(--ad-quiet)' }} aria-hidden />{p.label} <b><Num n={p.count} to={p.to} state={state} /></b></li>)}</ul>
         </div>
     );
 }
@@ -183,12 +168,14 @@ function Riders({ d, to, state }: { d: DashboardData } & Links) {
             </section>
             <section className="ov-panel" aria-labelledby="an-age">
                 <div className="ov-head"><h2 id="an-age">Ages</h2></div>
-                <Columns state={state} rows={(d.ageDistribution ?? []).map(a => ({ label: AGES[a.band] ?? a.band.replace('-', ' to '), count: a.count, to: riders({ age: a.band }) }))} />
+                <AgeLine state={state} rows={(d.ageDistribution ?? []).map(a => ({ label: AGES[a.band] ?? a.band.replace('-', '–'), count: a.count, to: riders({ age: a.band }) }))} />
             </section>
             <section className="ov-panel" aria-labelledby="an-who">
                 <div className="ov-head"><h2 id="an-who">Who is riding</h2></div>
-                <Split state={state} parts={[{ label: 'Men', count: count('Male'), to: riders({ gender: 'male' }) }, { label: 'Women', count: count('Female'), to: riders({ gender: 'female' }) }, ...others.map(o => ({ label: cap(o.label), count: o.count ?? 0, to: riders({ gender: o.label.toLowerCase() }) }))]} />
-                <Split state={state} parts={(d.demographics?.militaryBreakdown ?? []).map(m => ({ label: m.label, count: m.count ?? 0, to: riders({ military: String(m.label === 'Military') }) })).reverse()} />
+                <div className="an-pairs">
+                    <Split state={state} parts={[{ label: 'Men', count: count('Male'), to: riders({ gender: 'male' }) }, { label: 'Women', count: count('Female'), to: riders({ gender: 'female' }) }, ...others.map(o => ({ label: cap(o.label), count: o.count ?? 0, to: riders({ gender: o.label.toLowerCase() }) }))]} />
+                    <Split state={state} parts={(d.demographics?.militaryBreakdown ?? []).map(m => ({ label: m.label, count: m.count ?? 0, to: riders({ military: String(m.label === 'Military') }) })).reverse()} />
+                </div>
             </section>
         </div>
     );
@@ -201,13 +188,13 @@ function Hours({ d }: { d: DashboardData }) {
         <section className="ov-panel" aria-labelledby="an-hours">
             <div className="ov-head"><h2 id="an-hours">Time of day people register</h2><span>All registrations this year, Kenyan time</span></div>
             <ResponsiveContainer width="100%" height={140}>
-                <BarChart data={hours} {...chartBox}>
+                <AreaChart data={hours} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
                     <CartesianGrid vertical={false} stroke="var(--ad-border)" />
                     <XAxis dataKey="hour" tick={axisTick} tickFormatter={clock} axisLine={{ stroke: 'var(--ad-border2)' }} tickLine={false} interval={2} height={24} />
                     <YAxis width={36} axisLine={false} tickLine={false} tick={axisTick} allowDecimals={false} tickCount={4} />
-                    <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'var(--ad-raised)' }} labelFormatter={clock} />
-                    <Bar isAnimationActive={false} dataKey="registrations" name="Registrations" fill="var(--ad-mark)" radius={[4, 4, 0, 0]} maxBarSize={24} />
-                </BarChart>
+                    <Tooltip contentStyle={tooltipStyle} cursor={{ stroke: 'var(--ad-border2)' }} itemStyle={{ color: 'var(--ad-t1)' }} labelFormatter={clock} />
+                    <Area isAnimationActive={false} type="linear" dataKey="registrations" name="Registrations" stroke="var(--ad-slate)" strokeWidth={2} strokeLinejoin="round" fill="var(--ad-slate)" fillOpacity={0.1} activeDot={{ r: 5, stroke: 'var(--ad-surface)', strokeWidth: 2 }} />
+                </AreaChart>
             </ResponsiveContainer>
         </section>
     );

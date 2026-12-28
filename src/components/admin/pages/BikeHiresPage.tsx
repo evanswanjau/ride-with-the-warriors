@@ -135,7 +135,7 @@ export default function BikeHiresPage() {
                                             <Link className="mn-name" title={name} to={riderPage} state={state}>{name}</Link>
                                             {r.phoneNumber && <a className="mn-sub" href={`tel:${r.phoneNumber}`}>{r.phoneNumber}</a>}
                                         </td>
-                                        <td className="ad-td mn-for">{r.bibNumber ? <Link className="mn-link" to={searchLink('bibs', r.bibNumber, year)} state={state}>{r.bibNumber}</Link> : 'No bib yet'}</td>
+                                        <td className="ad-td mn-for">{r.bibNumber ? <Link className="mn-link ad-bib-no" to={searchLink('bibs', r.bibNumber, year)} state={state}>{r.bibNumber}</Link> : 'No bib yet'}</td>
                                         <td className="ad-td mn-mail" title={r.email ?? undefined}>{r.email && <a className="mn-link" href={`mailto:${r.email}`}>{r.email}</a>}</td>
                                         <td className="ad-td mn-amount">{h.hasPayment ? <Link className="mn-link" title="See the payment" to={`${searchLink('payments', h.registrationId, year)}&purpose=bike`} state={state}>{kes(h.amount)}</Link> : kes(h.amount)}</td>
                                         <td className="ad-td mn-status">

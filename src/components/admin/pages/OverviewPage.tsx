@@ -2,7 +2,6 @@ import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import type { IconType } from 'react-icons';
 import { LuScale, LuChevronRight, LuWallet, LuHourglass, LuHeartHandshake, LuSearch, LuTicket, LuCircleX } from 'react-icons/lu';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import riders from '../../../assets/admin-riders.webp';
 import type { AdminEvent, DashboardData, LatestItem, ProblemKind } from '../../../adminTypes';
 import { adminApi } from '../api/adminApi';
@@ -12,10 +11,13 @@ import { linksIn, type LinkTo } from '../links';
 import { useAdminShell } from '../useAdminShell';
 import Avatar from '../ui/Avatar';
 import type { Back } from '../ui/BackLink';
+import CircuitName from '../ui/CircuitName';
+import CircuitRing from '../ui/CircuitRing';
+import MoneyChart from '../ui/MoneyChart';
 import RangeToggle from '../ui/RangeToggle';
-import { axisTick, dayLabel, sliceRange, thousands, tooltipStyle, type ChartRange } from '../ui/chartRange';
+import { sliceRange, type ChartRange } from '../ui/chartRange';
 import { ErrorBanner } from '../ui/Feedback';
-import { cap, circuitShort, kes as plainKes, rideDay, timeOrDay } from '../ui/format';
+import { cap, kes as plainKes, rideDay, timeOrDay } from '../ui/format';
 
 /** Kept on one line inside a sentence. */
 const kes = (n: number | null | undefined) => plainKes(n).replace(' ', '\u00a0');
@@ -94,15 +96,7 @@ function Money({ d, to, state }: { d: DashboardData } & Links) {
                 <span>{today?.revenue ? <Link to={to('payments', { status: 'PAID', from: today.day, to: today.day })} state={state}>{kes(today.revenue)} today</Link> : 'Nothing yet today'}</span>
             </p>
             <div className="ov-chart">
-                <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={days} margin={{ top: 6, right: 0, left: 0, bottom: 0 }} barCategoryGap="22%">
-                        <CartesianGrid vertical={false} stroke="var(--ad-border)" />
-                        <XAxis dataKey="day" tick={axisTick} tickFormatter={dayLabel} axisLine={{ stroke: 'var(--ad-border2)' }} tickLine={false} interval="preserveStartEnd" minTickGap={40} height={24} />
-                        <YAxis width={38} tick={axisTick} axisLine={false} tickLine={false} tickCount={4} tickFormatter={thousands} />
-                        <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'var(--ad-raised)' }} labelFormatter={dayLabel} formatter={v => [kes(Number(v)), 'Received']} />
-                        <Bar isAnimationActive={false} dataKey="revenue" fill="var(--ad-mark)" radius={[4, 4, 0, 0]} maxBarSize={34} />
-                    </BarChart>
-                </ResponsiveContainer>
+                <MoneyChart days={days} height="100%" />
             </div>
         </section>
     );
@@ -128,6 +122,16 @@ function RideDay({ date: day, places, paid, to, state }: { date: string; places:
     );
 }
 
+/** Where the riders with a place are, in the circuits' own colours. */
+function Circuits({ d, to, state }: { d: DashboardData } & Links) {
+    return (
+        <section className="ov-panel ov-circuits" aria-labelledby="ov-circuits">
+            <div className="ov-head"><h2 id="ov-circuits">Circuits</h2><Link className="ad-link" to={to('analytics')} state={state}>Analytics</Link></div>
+            <CircuitRing circuits={d.circuits} to={to} state={state} />
+        </section>
+    );
+}
+
 /** How many, and where to fix them: each row opens Payments already filtered. */
 function Problems({ d, to, state }: { d: DashboardData } & Links) {
     const groups = (d.paymentProblems ?? []).filter(g => g.count > 0);
@@ -147,14 +151,14 @@ function Problems({ d, to, state }: { d: DashboardData } & Links) {
 }
 
 /** What happened, after the name. The amount has its own column. */
-function happened(item: LatestItem): string {
+function happened(item: LatestItem) {
     if (item.kind === 'PAYMENT') {
         if (item.purpose === 'DONATION') return 'Gave a donation';
         const forWhat = item.purpose === 'REGISTRATION' ? 'an entry' : item.purpose && PAID_FOR[item.purpose];
         return forWhat ? `Paid for ${forWhat}` : 'Paid';
     }
     const who = (item.riders ?? 1) > 1 ? ` with ${item.riders} riders` : '';
-    return `Registered for ${circuitShort(item.circuit)}${who}`;
+    return <>Registered for <CircuitName circuit={item.circuit} />{who}</>;
 }
 
 /** An entry paid within the hour arrives as two items and reads as one row; a later payment is news of its own. */
@@ -169,7 +173,7 @@ function joined(items: LatestItem[]) {
         paid.set(entry, { amount: (before?.amount ?? 0) + (i.amount ?? 0), payment: before ? i.registrationId : i.payment });
         return false;
     });
-    return rest.map(item => ({ item, ...(item.kind === 'PAYMENT' ? { amount: item.amount, payment: item.payment } : paid.get(item)) }));
+    return rest.map((item): { item: LatestItem; amount?: number | null; payment?: string | null } => ({ item, ...(item.kind === 'PAYMENT' ? { amount: item.amount, payment: item.payment } : paid.get(item)) }));
 }
 
 /** The rider, the raffle tickets or the donation behind a line. */
@@ -229,6 +233,7 @@ export default function OverviewPage() {
                     <div className="ov-col"><Registrations d={d} {...links} /><Money d={d} {...links} /></div>
                     <div className="ov-col">{event?.date && <RideDay date={event.date} places={event.riderCap} paid={d.summary?.registrations?.paid ?? 0} {...links} />}<Problems d={d} {...links} /></div>
                     <Latest key={year} first={d.latest ?? []} year={year} {...links} />
+                    <Circuits d={d} {...links} />
                 </div>
             )}
         </>

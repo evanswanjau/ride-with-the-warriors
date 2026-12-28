@@ -12,7 +12,8 @@ import Avatar from '../ui/Avatar';
 import BackLink from '../ui/BackLink';
 import { Button, ButtonLink, IconButton, IconLink } from '../ui/Button';
 import { ErrorBanner, TableMessage } from '../ui/Feedback';
-import { circuitShort, dayTime, kes } from '../ui/format';
+import CircuitName from '../ui/CircuitName';
+import { dayTime, kes } from '../ui/format';
 import Notice from '../ui/Notice';
 import PageHeader from '../ui/PageHeader';
 import Pagination from '../ui/Pagination';
@@ -123,7 +124,7 @@ export default function RegistrationsPage() {
                                 <tr key={reg.id} className="ad-tr" onClick={() => navigate(riderPage(reg), { state })}>
                                     <td className="ad-td rg-name"><Avatar name={fullName(reg)} /><Link to={riderPage(reg)} state={state} onClick={e => e.stopPropagation()}>{fullName(reg)}</Link>{reg.isMilitary && <small>Military</small>}</td>
                                     <td className="ad-td rg-team" title={reg.teamName ?? undefined}>{reg.teamName}</td>
-                                    <td className="ad-td rg-circuit">{circuitShort(reg.circuitId)} <small>{reg.category}</small></td>
+                                    <td className="ad-td rg-circuit"><CircuitName circuit={reg.circuitId} /> <small>{reg.category}</small></td>
                                     <td className="ad-td rg-phone">{reg.phoneNumber}</td>
                                     <td className={`ad-td rg-amount${reg.totalAmount ? '' : ' is-none'}`}>{amountOf(reg)}</td>
                                     <td className="ad-td rg-status"><StatusPill status={reg.status} /></td>

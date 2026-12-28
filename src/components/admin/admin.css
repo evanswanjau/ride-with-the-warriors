@@ -5,9 +5,13 @@
 /* Figtree, self-hosted latin subset (SIL Open Font License, assets/fonts/OFL-figtree.txt). Admin only. */
 @font-face { font-family: 'Figtree'; font-weight: 400; font-display: swap; src: url('../../assets/fonts/figtree-400.woff2') format('woff2'); }
 @font-face { font-family: 'Figtree'; font-weight: 600; font-display: swap; src: url('../../assets/fonts/figtree-600.woff2') format('woff2'); }
+/* Bib numbers only: the heaviest cut of the family the printed bibs use (Barlow). */
+@font-face { font-family: 'Bib'; font-weight: 800; font-display: swap; src: url('../../assets/fonts/barlowcondensed-normal-800.woff2') format('woff2'); }
+@font-face { font-family: 'Bib'; font-weight: 900; font-display: swap; src: url('../../assets/fonts/barlowcondensed-normal-900.woff2') format('woff2'); }
 
 .ad-root, .al-root {
     --font-sans: 'Figtree', system-ui, sans-serif;
+    --font-bib: 'Bib', 'Arial Narrow', Impact, sans-serif;
     --ad-bg: #f6f7f4;
     --ad-surface: #ffffff;
     --ad-raised: #f3f6f0;
@@ -31,6 +35,22 @@
     --ad-red: #b3261e;
     --ad-red-soft: #fbeceb;
     --ad-line: #c6cfc1;
+    /* Circuits: always the same four, told apart by colour-blind readers in this order round a ring. */
+    --ad-blitz: #cf4f1f;
+    --ad-recon: #2456a8;
+    --ad-corporate: #14a08f;
+    --ad-family: #a03468;
+    /* Counts that are neither money nor a circuit. */
+    --ad-slate: #4d6478;
+    --ad-slate2: #b9c5cf;
+    --ad-good: #23602c;
+    --ad-good-soft: #e3f1df;
+    --ad-bad: #a3211a;
+    --ad-bad-soft: #fbe6e4;
+    --ad-info: #1f4b86;
+    --ad-info-soft: #e4edf9;
+    --ad-over: #4d5a52;
+    --ad-over-soft: #eceeea;
     --ad-lift: 0 1px 2px rgba(16, 40, 26, 0.1);
     color-scheme: light;
     font-family: var(--font-sans);
@@ -64,6 +84,20 @@
     --ad-red: #ff9d94;
     --ad-red-soft: #3a1c1a;
     --ad-line: #40564a;
+    --ad-blitz: #dd6a35;
+    --ad-recon: #4a80d8;
+    --ad-corporate: #2bb0a0;
+    --ad-family: #b8477f;
+    --ad-slate: #8fa6b8;
+    --ad-slate2: #41566a;
+    --ad-good: #a5dc8f;
+    --ad-good-soft: #1d3b26;
+    --ad-bad: #ffaaa2;
+    --ad-bad-soft: #431f1c;
+    --ad-info: #a9c9f7;
+    --ad-info-soft: #1b3150;
+    --ad-over: #b3c0b5;
+    --ad-over-soft: #26352c;
     --ad-lift: 0 1px 2px rgba(0, 0, 0, 0.4);
     color-scheme: dark;
 }
@@ -99,9 +133,9 @@
 .ad-side-foot > span:not(.ad-avatar) { flex: 1; min-width: 0; margin-left: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ad-side-foot button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: none; color: #b9cbb8; font-size: 18px; cursor: pointer; }
 .ad-side-foot button:hover { background: #1a3524; color: #ffffff; }
-.ad-avatar { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--ad-soft); color: var(--ad-pl); font-size: 13px; font-weight: 600; text-transform: uppercase; }
+.ad-avatar { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--ad-over-soft); color: var(--ad-over); font-size: 13px; font-weight: 600; text-transform: uppercase; }
 .ad-side .ad-avatar { width: 32px; height: 32px; background: #2b5036; color: #ffffff; font-size: 12px; }
-.ad-main { display: flex; flex-direction: column; gap: 16px; padding: 22px 32px 48px; min-width: 0; max-width: 1480px; }
+.ad-main { display: flex; flex-direction: column; gap: 16px; padding: 22px 32px 48px; min-width: 0; }
 
 /* ── Page title ─────────────────────────────────────────────────────── */
 .ad-page-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; min-height: 44px; margin-bottom: 4px; }
@@ -145,11 +179,22 @@ textarea.ad-input { padding: 10px 12px; line-height: 1.5; }
 .ad-link { color: var(--ad-pl); font-weight: 600; text-decoration: none; }
 .ad-link:hover { text-decoration: underline; }
 
-/* Settled is plain text; the ones someone still has to act on carry the amber block. */
-.ad-badge { color: var(--ad-t2); white-space: nowrap; }
-.ad-badge-paid, .ad-badge-confirmed, .ad-badge-complementary, .ad-badge-completed { color: var(--ad-pl); font-weight: 600; }
-.ad-badge-unpaid, .ad-badge-pending, .ad-badge-failed, .ad-badge-expired, .ad-badge-flagged { padding: 2px 7px 3px; border-radius: 3px; background: var(--ad-todo-soft); box-shadow: inset 0 0 0 1px var(--ad-todo-line); color: var(--ad-accent); font-weight: 600; }
-.ad-badge-cancelled { color: var(--ad-t3); text-decoration: line-through; }
+/* Every status: a mark, a word and a soft colour. What each colour means is in StatusPill.tsx. */
+.ad-badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px 2px 7px; border-radius: 6px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.ad-badge svg { flex: none; font-size: 14px; }
+.ad-badge.is-good { background: var(--ad-good-soft); color: var(--ad-good); }
+.ad-badge.is-todo { background: var(--ad-todo-soft); box-shadow: inset 0 0 0 1px var(--ad-todo-line); color: var(--ad-accent); }
+.ad-badge.is-bad { background: var(--ad-bad-soft); color: var(--ad-bad); }
+.ad-badge.is-info { background: var(--ad-info-soft); color: var(--ad-info); }
+.ad-badge.is-quiet { background: var(--ad-over-soft); color: var(--ad-over); }
+
+.ad-circuit { white-space: nowrap; }
+.ad-circuit i { display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; }
+.ad-bib-no { font-family: var(--font-bib); font-size: 20px; font-weight: 800; }
+.ad-ring { position: relative; flex: none; }
+.ad-ring p { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; text-align: center; line-height: 1.15; }
+.ad-ring b { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; color: var(--ad-t1); }
+.ad-ring span { font-size: 13px; color: var(--ad-t3); }
 
 .ad-pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 12px 22px; border-top: 1px solid var(--ad-border); }
 .ad-page-info, .ad-page-cur { font-size: 13px; color: var(--ad-t3); }

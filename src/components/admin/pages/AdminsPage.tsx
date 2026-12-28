@@ -10,6 +10,7 @@ import { ErrorBanner, TableMessage } from '../ui/Feedback';
 import { dayTime } from '../ui/format';
 import Notice from '../ui/Notice';
 import PageHeader from '../ui/PageHeader';
+import { StatusPill } from '../ui/StatusPill';
 import { useAdminShell } from '../useAdminShell';
 import { InviteWindow, RoleWindow } from './AdminWindows';
 
@@ -63,7 +64,7 @@ function Accounts({ myId }: { myId: string | undefined }) {
                                     <td className="ad-td mn-for" title={a.email}><a className="mn-link" href={`mailto:${a.email}`}>{a.email}</a></td>
                                     <td className="ad-td mn-code">{roleWord(a.role)}</td>
                                     <td className="ad-td mn-date">{a.lastLogin ? dayTime(a.lastLogin) : 'Never'}</td>
-                                    <td className="ad-td mn-status"><span className={a.disabledAt ? 'ad-badge' : 'ad-badge ad-badge-paid'}>{a.disabledAt ? 'Disabled' : 'Active'}</span></td>
+                                    <td className="ad-td mn-status"><StatusPill status={a.disabledAt ? 'DISABLED' : 'ACTIVE'} /></td>
                                     <td className="ad-td mn-acts">
                                         <span className="ui-icons">
                                             {!a.disabledAt && <IconButton label={`Change the role of ${a.name}`} tip="Change role" onClick={() => setActing({ kind: 'role', account: a })}><LuPencil aria-hidden /></IconButton>}

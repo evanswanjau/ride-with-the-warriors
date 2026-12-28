@@ -12,6 +12,12 @@ export function sliceRange(rows: DayStats[] | undefined, range: ChartRange): Day
     return first < 0 ? [] : days.slice(first);
 }
 
+/** The days for a money line: today joins once money has come in, so an early morning does not look like a crash. */
+export function finishedDays(days: DayStats[], now = new Date()): DayStats[] {
+    const last = days.at(-1);
+    return last && last.revenue === 0 && last.day === now.toLocaleDateString('en-CA', { timeZone: 'Africa/Nairobi' }) ? days.slice(0, -1) : days;
+}
+
 export const dayLabel = (day: unknown) => shortDay(`${String(day)}T12:00:00Z`);
 
 export const axisTick = { fontSize: 12, fontFamily: 'var(--font-sans)', fill: 'var(--ad-t3)' };
