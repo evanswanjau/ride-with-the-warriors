@@ -2,15 +2,12 @@
  * Admin workspace, second 2027 pass. Forest menu, a faintly green page, white panels on the Overview. Green marks what is settled, amber only what is unpaid or still to do.
  * Colours come only from the --ad-* variables below, so light and dark stay in step.
  */
-/* Figtree, self-hosted latin subset (SIL Open Font License, assets/fonts/OFL-figtree.txt). Admin only. */
-@font-face { font-family: 'Figtree'; font-weight: 400; font-display: swap; src: url('../../assets/fonts/figtree-400.woff2') format('woff2'); }
-@font-face { font-family: 'Figtree'; font-weight: 600; font-display: swap; src: url('../../assets/fonts/figtree-600.woff2') format('woff2'); }
+/* Text: the same Public Sans file as the website (kit/fonts27.css). */
 /* Bib numbers only: the heaviest cut of the family the printed bibs use (Barlow). */
 @font-face { font-family: 'Bib'; font-weight: 800; font-display: swap; src: url('../../assets/fonts/barlowcondensed-normal-800.woff2') format('woff2'); }
 @font-face { font-family: 'Bib'; font-weight: 900; font-display: swap; src: url('../../assets/fonts/barlowcondensed-normal-900.woff2') format('woff2'); }
-
 .ad-root, .al-root {
-    --font-sans: 'Figtree', system-ui, sans-serif;
+    --font-sans: 'Public Sans', 'Public Sans Fallback', system-ui, sans-serif;
     --font-bib: 'Bib', 'Arial Narrow', Impact, sans-serif;
     --ad-bg: #f6f7f4;
     --ad-surface: #ffffff;

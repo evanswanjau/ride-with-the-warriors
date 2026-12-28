@@ -23,7 +23,7 @@ test('kit fonts load from this site, not Google', async ({ page }) => {
     await page.evaluate(() => document.fonts.ready);
     const loaded = await page.evaluate(() => [
         document.fonts.check('900 56px Unbounded'),
-        document.fonts.check('400 19px "Bricolage Grotesque"'),
+        document.fonts.check('400 19px "Public Sans"'),
         document.fonts.check('600 14px "IBM Plex Mono"'),
     ]);
     expect(loaded).toEqual([true, true, true]);

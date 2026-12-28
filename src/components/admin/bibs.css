@@ -1,4 +1,6 @@
 /* The bibs on the Bibs page, drawn as they are printed: black on white with the category's colour, in the dark theme too. */
+/* The website's Public Sans stops at 600; the small text on a bib is heavier. */
+@font-face { font-family: 'Bib Text'; font-weight: 700 800; font-display: swap; src: url('../../assets/fonts/public-sans-var.woff2') format('woff2'); }
 .ad-bib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 18px; margin: 0; padding: 4px; list-style: none; }
 /* A5 on its side. */
 .ad-bib-card { display: flex; flex-direction: column; aspect-ratio: 210 / 148.5; overflow: hidden; container-type: inline-size; border: 1px solid var(--ui-line); border-radius: 10px; background: #ffffff; box-shadow: var(--ui-lift); color: #000000; text-decoration: none; }
@@ -8,8 +10,8 @@
 .ad-bib-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 30%; padding: 0 14px; color: #ffffff; text-transform: uppercase; }
 .ad-bib-foot > span { display: grid; gap: 2px; min-width: 0; line-height: 1.2; }
 .ad-bib-foot :is(b, strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: 0.04em; }
-.ad-bib-foot > span { font-family: var(--font-bib); font-weight: 800; }
-.ad-bib-foot b { font-size: 12px; font-weight: 800; }
-.ad-bib-foot strong { font-size: 18px; font-weight: 900; line-height: 1.05; }
-.ad-bib-foot small { font-size: 12px; font-weight: 800; }
+.ad-bib-foot > span { font-family: 'Bib Text', var(--font-sans); font-weight: 800; }
+.ad-bib-foot b { font-size: 12px; font-weight: 800; font-style: italic; }
+.ad-bib-foot strong { font-size: 18px; font-weight: 800; line-height: 1.05; }
+.ad-bib-foot small { font-size: 12px; font-weight: 700; }
 .ad-bib-foot i { flex: none; padding: 4px; border-radius: 4px; background: #ffffff; }
