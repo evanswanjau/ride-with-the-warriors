@@ -86,6 +86,32 @@ describe('what saving the event form says about announcements', () => {
         // Registration closes before the morning.
         expect(turn(event({ registrationClosesAt: '2027-01-12T00:00:00+03:00' }), 'on', NONE, NIGHT)).toBeNull();
     });
+    it('never says that "thank you" is held back', () => {
+        expect(turn(event({ announcementsOn: true, date: '2027-01-09' }), 'off')).toBe('This does not stop “Thank you”.');
+    });
+    it('looks ahead when registration opens by itself later', () => {
+        const day = '2027-01-20T10:00:00+03:00';
+        const night = '2027-01-20T00:00:00+03:00';
+        const NOTE = ' Messages only go out between 08:00 and 19:00, so it waits until 08:00.';
+        const LATER = 'The opening-day message goes out to everyone 15 minutes after registration opens.';
+        const HELD_LATER = 'If some messages were held back, they go out when registration opens.';
+        const on = event({ announcementsOn: true, registrationOpensAt: null });
+        const opens = (at: string, sent: Sent) => switchWords(on, { ...formValues(on), registrationOpensAt: toLocalInput(at) }, sent, NOW);
+        expect(opens(day, NONE)).toBe(LATER);
+        expect(opens(night, NONE)).toBe(LATER + NOTE);
+        expect(opens(day, UNKNOWN)).toBe(`If it has not gone out yet, the opening-day message goes out to everyone 15 minutes after registration opens. ${HELD_LATER}`);
+        expect(opens(day, { opening: ago(20), fewPlaces: ago(15) })).toBeNull();
+        expect(opens('2027-01-12T00:00:00+03:00', { opening: ago(1), fewPlaces: false })).toBe('If some messages were held back, they wait until 08:00 after registration opens.');
+        expect(turn(event({ registrationOpensAt: night }), 'on')).toMatch(/Each goes out only once\. Messages only go out between 08:00 and 19:00, so it waits until 08:00\.$/);
+    });
+    it('names only what "few places left" can wait for', () => {
+        const sent = { opening: ago(20), fewPlaces: false } as const;
+        const few = (over: Partial<AdminEvent>) => turn(event({ registrationOpensAt: ago(21), ...over }), 'on', sent);
+        expect(few({})).toMatch(/without a place once 80% of the places are taken\. If/);
+        expect(few({ riderCap: null, registrationClosesAt: ago(-30) })).toMatch(/without a place a week before registration closes\. If/);
+        expect(few({ registrationClosesAt: ago(-30) })).toContain('once 80% of the places are taken, or a week before registration closes. If');
+        expect(few({ riderCap: null })).toBeNull();
+    });
     it('says what off means, and nothing when nothing changed or for another year', () => {
         expect(turn(event({ announcementsOn: true }), 'off')).toMatch(/^Nobody is told/);
         expect(turn(event(), 'off')).toBeNull();
@@ -120,7 +146,24 @@ describe('the Close registration window', () => {
 });
 
 describe('the rows of the panel', () => {
-    const on = event({ announcementsOn: true });
+    const on = event({ announcementsOn: true, registrationClosesAt: ago(-60) });
+    it('say 08:00 when the opening message waits for the morning', () => {
+        const opened = (registrationOpensAt: string, over: Partial<AdminEvent> = {}) => event({ announcementsOn: true, registrationOpensAt, ...over });
+        expect(whenWords('opening', null, opened('2027-01-11T20:30:00+03:00'), NIGHT)).toBe('At 08:00');
+        expect(whenWords('opening', null, opened('2027-01-11T18:50:00+03:00'), new Date('2027-01-11T18:55:00+03:00'))).toBe('At 08:00');
+        // Any change starts the 15 minutes again.
+        expect(whenWords('opening', null, opened('2027-01-11T10:00:00+03:00', { updatedAt: '2027-01-11T18:50:00+03:00' }), new Date('2027-01-11T18:55:00+03:00'))).toBe('At 08:00');
+        expect(whenWords('opening', null, opened('2027-01-20T00:00:00+03:00'), NOW)).toBe('At 08:00 after registration opens');
+        expect(whenWords('opening', null, opened(NOW.toISOString()), NOW)).toBe('15 minutes after registration opens');
+    });
+    it('leave out a rider limit or closing time that is not set', () => {
+        const few = (over: Partial<AdminEvent>) => whenWords('fewPlaces', null, event(over), NOW);
+        expect(few({ announcementsOn: true })).toBe('At 80% of the rider limit');
+        expect(few({ announcementsOn: true, riderCap: null, registrationClosesAt: ago(-60) })).toBe('7 days before closing');
+        expect(few({ announcementsOn: true, riderCap: null })).toBe('Cannot go out: there is no rider limit and no closing time');
+        expect(few({})).toBe('Off. If you switch it on: at 80% of the rider limit');
+        expect(few({ riderCap: null })).toBe('Off, and it cannot go out without a rider limit or a closing time');
+    });
     it('say when each goes out, clearly off when off', () => {
         expect(whenWords('opening', null, on, NOW)).toBe('15 minutes after registration opens');
         expect(whenWords('fewPlaces', null, on, NOW)).toBe('At 80% of the rider limit, or 7 days before closing');
@@ -128,7 +171,7 @@ describe('the rows of the panel', () => {
         expect(whenWords('opening', null, event({ registrationOpensAt: null }), NOW)).toBe('Off. If you switch it on: 15 minutes after registration opens');
         expect(whenWords('opening', null, event(), NOW)).toBe('Off. If you switch it on: in about 15 minutes');
         expect(whenWords('opening', null, event(), NIGHT)).toBe('Off. If you switch it on: at 08:00');
-        expect(whenWords('fewPlaces', null, event({ announcementsOn: undefined }), NOW)).toBe('Off. If you switch it on: at 80% of the rider limit, or 7 days before closing');
+        expect(whenWords('fewPlaces', null, event({ announcementsOn: undefined, registrationClosesAt: ago(-60) }), NOW)).toBe('Off. If you switch it on: at 80% of the rider limit, or 7 days before closing');
     });
     it('say when it went, or that it did not', () => {
         expect(whenWords('opening', '2027-01-11T07:00:00.000Z', on, NOW)).toMatch(/^Started going out 11 Jan.*10:00 AM$/);

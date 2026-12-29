@@ -11,7 +11,7 @@ import { ErrorBanner } from '../ui/Feedback';
 import { ChoiceField } from '../ui/Field';
 import Window from '../ui/Window';
 import { useAdminShell } from '../useAdminShell';
-import { amounts, peopleWords, thanksBlocked, whenWords } from './announcementWords';
+import { amounts, peopleWords, rideOver, thanksBlocked, whenWords } from './announcementWords';
 import { ANNOUNCEMENT_YEAR } from './eventForm';
 
 const NAMES: Record<AnnouncementItem['kind'], string> = { opening: 'Registration is open', fewPlaces: 'Few places left', thanks: 'Thank you' };
@@ -30,7 +30,7 @@ export default function Announcements({ event, list }: Props) {
 
     return (
         <section className="ov-panel" aria-labelledby="ev-news">
-            <div className="ov-head"><h2 id="ev-news">Announcements</h2><span>{event.announcementsOn ? 'Automatic announcements are on' : `Automatic announcements are off.${canChange(admin, 'events') ? ' Turn them on under Dates, prices and limits.' : ''}`}</span></div>
+            <div className="ov-head"><h2 id="ev-news">Announcements</h2><span>{event.announcementsOn ? 'Automatic announcements are on' : `Automatic announcements are off.${canChange(admin, 'events') && !rideOver(event.date, new Date()) ? ' Turn them on under Dates, prices and limits.' : ''}`}</span></div>
             {list.error && <ErrorBanner message={list.error} onAction={list.reload} />}
             {!list.data && !list.error && <p className="ov-none">Loading…</p>}
             {list.data && (

@@ -409,6 +409,8 @@ export interface AdminEvent {
     remindersOn?: boolean;
     /** Automatic announcements. Not there: off. */
     announcementsOn?: boolean;
+    /** The last change to the event, by anyone. */
+    updatedAt?: string;
     pricingCategories?: number;
 }
 

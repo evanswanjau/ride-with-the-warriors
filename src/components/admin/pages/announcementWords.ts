@@ -44,7 +44,7 @@ const isNight = (now: Date) => afterWait(now).getTime() !== now.getTime() + WAIT
 const nightNote = (now: Date) => (isNight(now) ? ' Messages only go out between 08:00 and 19:00, so it waits until 08:00.' : '');
 
 /** The server counts the ride day in UTC. */
-const rideOver = (date: string | null | undefined, now: Date) => !!date && now.getTime() >= Date.parse(`${date}T00:00:00Z`) + DAY;
+export const rideOver = (date: string | null | undefined, now: Date) => !!date && now.getTime() >= Date.parse(`${date}T00:00:00Z`) + DAY;
 
 const closedAt = (v: EventFormValues, now: Date) => !!v.registrationClosesAt && Date.parse(v.registrationClosesAt) <= now.getTime();
 /** Open by these dates. */
@@ -88,15 +88,19 @@ function heldWords(v: EventFormValues, sent: Sent, closingDay: boolean, now: Dat
 const The = (sent: Sent['opening']) => (sent === null ? 'If it has not gone out yet, the' : 'The');
 const join = (...parts: (string | null)[]) => parts.filter(Boolean).join(' ') || null;
 
-/** `open`: registration is open, so it may be its turn already. */
-const fewPlacesWords = (sent: Sent, now: Date, open = true) =>
-    `${The(sent.fewPlaces)} “few places left” message goes out to everyone without a place once 80% of the places are taken, or a week before registration closes.${open ? ` If it is that far already, it goes out in about 15 minutes.${nightNote(now)}` : ''}`;
+/** Null without a rider limit and a closing time: then it never goes. `open`: registration is open, so it may be its turn already. */
+function fewPlacesWords(v: EventFormValues, sent: Sent, now: Date, open = true): string | null {
+    const when = [v.riderCap && 'once 80% of the places are taken', v.registrationClosesAt && 'a week before registration closes'].filter(Boolean).join(', or ');
+    return when && `${The(sent.fewPlaces)} “few places left” message goes out to everyone without a place ${when}.${open ? ` If it is that far already, it goes out in about 15 minutes.${nightNote(now)}` : ''}` || null;
+}
 
 /** Under the event form: what saving it does to the announcements. Null when nothing changes for them. */
 export function switchWords(e: AdminEvent, will: EventFormValues, sent: Sent, now = new Date()): string | null {
     if (e.year !== ANNOUNCEMENT_YEAR) return null;
     const was = formValues(e);
     const [wasOn, on] = [was.announcements === 'on', will.announcements === 'on'];
+    // The server never holds "thank you".
+    if (wasOn && !on && rideOver(will.date, now)) return 'This does not stop “Thank you”.';
     if (!on) return wasOn ? 'Nobody is told that registration is open, or that few places are left, until you turn this on again. Messages still waiting are held back.' : null;
     if (!wasOn && rideOver(will.date, now)) return 'The ride is over, so nothing goes out by itself.';
     return join(comingWords(e, was, will, sent, now), releaseWords(was, will, sent, now));
@@ -106,10 +110,14 @@ export function switchWords(e: AdminEvent, will: EventFormValues, sent: Sent, no
 function comingWords(e: AdminEvent, was: EventFormValues, will: EventFormValues, sent: Sent, now: Date): string | null {
     const [before, next] = [nextUp(e, was, sent, now), nextUp(e, will, sent, now)];
     if (next === 'opening' && before !== 'opening') return `${The(sent.opening)} opening-day message goes out to everyone in about 15 minutes.${nightNote(now)}`;
-    if (next === 'fewPlaces' && (before !== 'fewPlaces' || placesRunOut(was, will, now))) return fewPlacesWords(sent, now);
+    if (next === 'fewPlaces' && (before !== 'fewPlaces' || placesRunOut(was, will, now))) return fewPlacesWords(will, sent, now);
+    // Registration opens by itself later, perhaps at night.
+    const opens = new Date(will.registrationOpensAt || NaN);
+    const later = opens > now;
+    if (was.announcements === 'on' && later && was.registrationOpensAt !== will.registrationOpensAt && !sent.opening && isOpenAt(e, will, afterWait(opens))) return `${The(sent.opening)} opening-day message goes out to everyone 15 minutes after registration opens.${nightNote(opens)}`;
     if (was.announcements === 'on' || isOpenAt(e, will, now)) return null;
-    if (sent.opening) return sent.fewPlaces ? null : fewPlacesWords(sent, now, false);
-    return 'The site sends the opening-day message to everyone 15 minutes after registration opens, and the “few places left” message to people without a place. Each goes out only once.';
+    if (sent.opening) return sent.fewPlaces ? null : fewPlacesWords(will, sent, now, false);
+    return `The site sends the opening-day message to everyone 15 minutes after registration opens, and the “few places left” message to people without a place. Each goes out only once.${later ? nightNote(opens) : ''}`;
 }
 
 /** What was held back and may go again: announcements are switched on, or the dates open registration. */
@@ -120,9 +128,10 @@ function releaseWords(was: EventFormValues, will: EventFormValues, sent: Sent, n
     // Registration opens by itself later.
     const opens = Date.parse(will.registrationOpensAt);
     const changed = was.announcements !== 'on' || was.registrationOpensAt !== will.registrationOpensAt;
-    if (!changed || !(opens > now.getTime()) || !(sent.opening || sent.fewPlaces)) return null;
+    if (!changed || !(opens > now.getTime())) return null;
     const at = goesAt(opens);
-    return datesOpen(will, at) && mayWait(sent, closingDay, at) ? 'If some messages were held back, they go out when registration opens.' : null;
+    if (!datesOpen(will, at) || !mayWait(sent, closingDay, at)) return null;
+    return `If some messages were held back, they ${at.getTime() > opens ? 'wait until 08:00 after registration opens' : 'go out when registration opens'}.`;
 }
 
 /** In the window that opens registration: who is told. */
@@ -134,7 +143,7 @@ export function openWords(e: AdminEvent, sent: Sent, now = new Date()): string |
     // Opening keeps a closing time that is still ahead and removes one that has passed.
     const opened = { ...v, registrationOpensAt: now.toISOString(), registrationClosesAt: closedAt(v, now) ? '' : v.registrationClosesAt };
     const held = heldWords(opened, sent, !!v.registrationClosesAt, now);
-    if (sent.opening) return join('The opening-day message has already gone out.', held, sent.fewPlaces ? null : fewPlacesWords(sent, now));
+    if (sent.opening) return join('The opening-day message has already gone out.', held, sent.fewPlaces ? null : fewPlacesWords(opened, sent, now));
     // Until this message has gone, opening registration starts its 3 days again.
     return join(`The opening-day message goes out after 15 minutes${sent.opening === null ? ', if it has not gone out yet' : ''}.${nightNote(now)}`, held);
 }
@@ -143,15 +152,36 @@ export function openWords(e: AdminEvent, sent: Sent, now = new Date()): string |
 export const closeWords = (e: AdminEvent, now = new Date()): string | null =>
     e.year === ANNOUNCEMENT_YEAR && e.announcementsOn && !rideOver(e.date, now) ? 'Announcements that are still waiting are held back too.' : null;
 
+/** When the server may start the opening message, night left aside: 15 minutes after registration opened and after the last change. */
+const openingReady = (e: AdminEvent, now: Date) =>
+    Math.max(now.getTime(), Date.parse(e.registrationOpensAt!) + WAIT, (Date.parse(e.updatedAt ?? '') || 0) + WAIT);
+
 /** Why an automatic one that has not gone cannot go now; null when it can. */
 function stopped(kind: AnnouncementItem['kind'], e: AdminEvent, now: Date): string | null {
     if (kind === 'thanks') return null;
     if (rideOver(e.date, now)) return 'Did not go out: the ride is over';
     const v = formValues(e);
-    if (kind === 'fewPlaces') return !closedAt(v, now) ? null : e.announcementsOn ? 'Cannot go out while registration is closed' : 'Off, and it cannot go out while registration is closed';
-    // Switching it on starts the 15 minutes; when it is on they may be over.
-    const at = e.announcementsOn ? goesAt(now.getTime()) : afterWait(now);
-    return isOpenAt(e, v, now) && openedLongAgo(v, at) ? 'Did not go out: it can only go within 3 days after registration opens' : null;
+    if (kind === 'fewPlaces') {
+        if (closedAt(v, now)) return e.announcementsOn ? 'Cannot go out while registration is closed' : 'Off, and it cannot go out while registration is closed';
+        if (v.riderCap || v.registrationClosesAt) return null;
+        return e.announcementsOn ? 'Cannot go out: there is no rider limit and no closing time' : 'Off, and it cannot go out without a rider limit or a closing time';
+    }
+    if (!isOpenAt(e, v, now)) return null;
+    // Switching it on starts the 15 minutes again.
+    const at = e.announcementsOn ? goesAt(openingReady(e, now)) : afterWait(now);
+    return openedLongAgo(v, at) ? 'Did not go out: it can only go within 3 days after registration opens' : null;
+}
+
+/** When an automatic one goes, as the end of a sentence. */
+function comesAt(kind: AnnouncementItem['kind'], e: AdminEvent, now: Date): string {
+    if (kind === 'fewPlaces') return [e.riderCap && 'at 80% of the rider limit', e.registrationClosesAt && '7 days before closing'].filter(Boolean).join(', or ');
+    const usual = '15 minutes after registration opens';
+    if (isOpenAt(e, formValues(e), now)) {
+        const ready = e.announcementsOn ? openingReady(e, now) : now.getTime() + WAIT;
+        return goesAt(ready).getTime() > ready ? 'at 08:00' : e.announcementsOn ? usual : 'in about 15 minutes';
+    }
+    const opens = new Date(e.registrationOpensAt ?? NaN);
+    return opens > now && isNight(opens) ? 'at 08:00 after registration opens' : usual;
 }
 
 /** A row's line: when it goes out, or when it went. */
@@ -161,9 +191,8 @@ export function whenWords(kind: AnnouncementItem['kind'], sentAt: string | null,
     if (kind === 'thanks') return 'When you press Send, after the ride';
     const why = stopped(kind, e, now);
     if (why) return why;
-    if (kind === 'fewPlaces') return e.announcementsOn ? 'At 80% of the rider limit, or 7 days before closing' : 'Off. If you switch it on: at 80% of the rider limit, or 7 days before closing';
-    if (e.announcementsOn) return '15 minutes after registration opens';
-    return `Off. If you switch it on: ${!isOpenAt(e, formValues(e), now) ? '15 minutes after registration opens' : isNight(now) ? 'at 08:00' : 'in about 15 minutes'}`;
+    const when = comesAt(kind, e, now);
+    return e.announcementsOn ? when[0].toUpperCase() + when.slice(1) : `Off. If you switch it on: ${when}`;
 }
 
 /** "4 emails and 3 SMS" */

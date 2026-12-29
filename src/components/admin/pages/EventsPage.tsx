@@ -88,10 +88,11 @@ export default function EventsPage() {
     const ready = useLoad(() => (waiting ? adminApi.events.readiness(now.year) : Promise.resolve(null)), `${waiting && now.year}|${saves}`, 'Could not check what is still missing');
     // Only for who may see messages: the server refuses the others, and other years.
     const newsYear = can(admin, 'messages') ? events.find(e => e.year === ANNOUNCEMENT_YEAR) : undefined;
-    const news = useLoad(() => (newsYear ? adminApi.announcements.list(ANNOUNCEMENT_YEAR) : Promise.resolve(null)), `${!!newsYear}|${saves}`, 'Could not load the announcements');
-    const sent = sentOf(news.data);
+    const news = useLoad(() => (newsYear ? adminApi.announcements.list(ANNOUNCEMENT_YEAR) : Promise.resolve(null)), `${!!newsYear}`, 'Could not load the announcements');
+    // Old answers do not count: messages go out while this page is open.
+    const sent = sentOf(news.loading || news.error ? null : news.data);
     const close = () => setActing(null);
-    const keep = (event: AdminEvent) => { setChanged(old => ({ ...old, [event.year]: event })); reloadEvents(); };
+    const keep = (event: AdminEvent) => { setChanged(old => ({ ...old, [event.year]: event })); reloadEvents(); if (event.year === ANNOUNCEMENT_YEAR) news.reload(); };
     const saved = (event: AdminEvent, message: string) => { keep(event); if (event.year === now?.year) setSaves(n => n + 1); notify(message); };
     const started = (year: number) => { close(); setChanged({}); list.reload(); reloadEvents(); notify(`${year} started. Set its dates, then open registration when ready.`); };
 
@@ -114,7 +115,7 @@ export default function EventsPage() {
                                     <h3><Icon aria-hidden />{part.label}</h3>
                                     <p><b className={open ? 'is-open' : undefined}>{stateWord(now, part.what)}</b><small>{whenLine(now, part.what)}</small></p>
                                     <Link action className="ad-link" to={inYear(`/admin/${part.page}`, now.year)} state={state}>{part.see}</Link>
-                                    {canEdit && <Button kind={open ? 'plain' : 'main'} onClick={() => setActing({ kind: 'switch', event: now, part })}>{open ? <LuLock aria-hidden /> : <LuLockOpen aria-hidden />} {open ? 'Close' : 'Open'} {part.name}</Button>}
+                                    {canEdit && <Button kind={open ? 'plain' : 'main'} onClick={() => { if (part.what === 'registration') news.reload(); setActing({ kind: 'switch', event: now, part }); }}>{open ? <LuLock aria-hidden /> : <LuLockOpen aria-hidden />} {open ? 'Close' : 'Open'} {part.name}</Button>}
                                 </li>
                             );
                         })}
@@ -134,7 +135,7 @@ export default function EventsPage() {
             {now && (
                 <section className="ov-panel" aria-labelledby="ev-set">
                     <div className="ov-head"><h2 id="ev-set">Dates, prices and limits</h2><Link className="ad-link" to={inYear('/admin/pricing', now.year)} state={state}>Entry prices and categories</Link></div>
-                    {canEdit ? <EventEditor key={`${now.year}|${saves}`} event={now} sent={sent} onSaved={saved} /> : <><Facts facts={eventFacts(now)} /><p className="cm-note">You can only look, so you cannot change events.</p></>}
+                    {canEdit ? <EventEditor key={`${now.year}|${saves}`} event={now} sent={sent} onAskSent={news.reload} onSaved={saved} /> : <><Facts facts={eventFacts(now)} /><p className="cm-note">You can only look, so you cannot change events.</p></>}
                 </section>
             )}
 
@@ -175,7 +176,7 @@ export default function EventsPage() {
 
             {acting?.kind === 'edit' && (
                 <Window title={canEdit ? `Edit ${acting.event.year}` : String(acting.event.year)} sub={acting.event.name} onClose={close}>
-                    {canEdit ? <EventEditor event={acting.event} sent={sent} onSaved={saved} onClose={close} /> : <Facts facts={eventFacts(acting.event)} />}
+                    {canEdit ? <EventEditor event={acting.event} sent={sent} onAskSent={news.reload} onSaved={saved} onClose={close} /> : <Facts facts={eventFacts(acting.event)} />}
                 </Window>
             )}
             {acting?.kind === 'switch' && <SwitchWindow event={acting.event} part={acting.part} sent={sent} onSaved={keep} onClose={close} onDone={message => { close(); notify(message); }} />}

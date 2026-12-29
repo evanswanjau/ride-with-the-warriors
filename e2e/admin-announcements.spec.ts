@@ -5,21 +5,13 @@
  */
 import type { Page, Request } from '@playwright/test';
 import { test, expect } from './fixtures';
-import { ensureTeaser2027Event } from './helpers';
+import { ensureTeaser2027Event, patch2027, rideDayAhead } from './helpers';
 
 const API = process.env.E2E_API_URL ?? 'http://localhost:4100/api/v1';
 const OPENING = 'The opening-day message goes out to everyone in about 15 minutes.';
 const DAY = 86_400_000;
 
 type Event = Record<string, unknown> & { year: number };
-
-async function patch2027(data: Record<string, unknown>) {
-    const login = await fetch(`${API}/admin/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'admin@ridewithwarriors.com', password: 'Password@123' }) });
-    const { token } = await login.json() as { token: string };
-    const res = await fetch(`${API}/admin/events/2027`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(data) });
-    expect(res.ok, await res.clone().text()).toBe(true);
-    return (await res.json() as { event: Event }).event;
-}
 
 async function logIn(page: Page, path = '/admin/events?year=2027') {
     await page.goto(path);
@@ -58,10 +50,10 @@ const wrote = (page: Page) => panel(page).getByText('if it went out now').first(
 test.describe.configure({ mode: 'serial' });
 test.beforeAll(async ({ request }) => {
     await ensureTeaser2027Event(request, API);
-    await patch2027({ announcementsOn: false, registrationOpensAt: null, registrationClosesAt: null, date: new Date(Date.now() + 90 * DAY).toISOString().slice(0, 10) });
+    await patch2027(request, { announcementsOn: false, registrationOpensAt: null, registrationClosesAt: new Date(Date.now() + 60 * DAY).toISOString(), date: rideDayAhead() });
 });
 test.afterAll(async ({ request }) => {
-    await patch2027({ announcementsOn: false });
+    await patch2027(request, { announcementsOn: false });
     await ensureTeaser2027Event(request, API);
 });
 
@@ -167,9 +159,59 @@ test('the Open registration window says who is told', async ({ page }) => {
     await expect(page.getByRole('dialog')).toContainText('Announcements that are still waiting are held back too.');
 });
 
+test('what was sent is asked again while the page stays open', async ({ page }) => {
+    const values: Record<string, unknown> = { announcementsOn: true, registrationOpen: true, registrationOpensAt: new Date(Date.now() - DAY).toISOString(), registrationClosesAt: null };
+    let event: Event | undefined;
+    await page.route('**/api/v1/admin/events', async route => {
+        const answer = await route.fetch();
+        const { events } = await answer.json() as { events: Event[] };
+        event = { ...events.find(e => e.year === 2027)!, current: true, ...values };
+        await route.fulfill({ response: answer, json: { events: [event] } });
+    });
+    await page.route('**/api/v1/admin/events/2027/registration/close', route => {
+        Object.assign(values, { registrationOpen: false, registrationClosesAt: new Date().toISOString() });
+        return route.fulfill({ json: { event: { ...event, ...values } } });
+    });
+    const items = await showList(page);
+    await logIn(page);
+    await expect(wrote(page)).toBeVisible();
+
+    // Sent while the page was open: closing asks again.
+    items[0].sentAt = new Date(Date.now() - DAY / 2).toISOString();
+    await page.getByRole('main').getByRole('button', { name: 'Close registration' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Close registration' }).click();
+    await expect(row(page, 'Registration is open')).toContainText('Started going out');
+
+    // And so does the window that opens registration.
+    const button = page.getByRole('main').getByRole('button', { name: 'Open registration' });
+    const window = page.getByRole('dialog', { name: 'Open registration for 2027?' });
+    items[0].sentAt = null;
+    await button.click();
+    await expect(window).toContainText('The opening-day message goes out after 15 minutes.');
+    await window.getByRole('button', { name: 'Leave it' }).click();
+    items[0].sentAt = new Date(Date.now() - DAY / 2).toISOString();
+    await button.click();
+    await expect(window).toContainText('The opening-day message has already gone out.');
+    await expect(window).toContainText('If some messages were held back');
+    await window.getByRole('button', { name: 'Leave it' }).click();
+
+    // No answer: it does not go on with the old one.
+    await page.route('**/api/v1/admin/announcements?*', route => route.fulfill({ status: 500, json: { error: { code: 'X', message: 'No answer' } } }));
+    await button.click();
+    await expect(panel(page)).toContainText('No answer');
+    await expect(window).toContainText('The opening-day message goes out after 15 minutes, if it has not gone out yet.');
+    await window.getByRole('button', { name: 'Leave it' }).click();
+
+    // The switch in the form asks again too.
+    const asked = page.waitForRequest(/\/admin\/announcements\?/);
+    await choice(page, 'Off').check();
+    await asked;
+    await expect(form(page).getByRole('status')).toContainText('Nobody is told');
+});
+
 test('"thank you" asks first, goes once, and a refusal is shown', async ({ page }) => {
     const made = calls(page);
-    await show2027(page, { date: new Date(Date.now() - 3 * DAY).toISOString().slice(0, 10) });
+    await show2027(page, { announcementsOn: false, date: new Date(Date.now() - 3 * DAY).toISOString().slice(0, 10) });
     const items = await showList(page);
     let release = () => {};
     const held = new Promise<void>(done => { release = done; });
@@ -181,6 +223,8 @@ test('"thank you" asks first, goes once, and a refusal is shown', async ({ page 
         return route.fulfill({ json: { emails: 4, sms: 3 } });
     });
     await logIn(page);
+    await expect(panel(page)).toContainText('Automatic announcements are off.');
+    await expect(panel(page)).not.toContainText('Turn them on');
     const send = row(page, 'Thank you').getByRole('button', { name: 'Send: Thank you' });
     await send.click();
     const window = page.getByRole('dialog', { name: 'Send “Thank you”?' });

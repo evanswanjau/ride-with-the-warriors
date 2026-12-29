@@ -170,6 +170,8 @@
 .ev-preview iframe { width: 100%; height: clamp(240px, calc(100dvh - 540px), 460px); border: 1px solid var(--ui-line); border-radius: 10px; background: #ffffff; }
 .ev-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 16px; }
 .ev-form > :is(.is-wide, .ad-error, .ui-win-end) { grid-column: 1 / -1; }
+/* No row of its own while there is nothing to say. */
+.ev-form > [role="status"]:empty { position: absolute; }
 .ev-phone { display: none; }
 .pr-colour { display: inline-block; width: 14px; height: 14px; margin-right: 10px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(127, 140, 130, 0.5); vertical-align: -2px; }
 .pr-table { table-layout: fixed; }

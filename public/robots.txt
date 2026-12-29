@@ -4,3 +4,4 @@ Disallow: /account
 Disallow: /payment/
 Disallow: /pay/
 Disallow: /join/
+Disallow: /unsubscribe/

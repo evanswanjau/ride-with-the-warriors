@@ -2,13 +2,15 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 import { test, expect } from './fixtures';
 import { expectContrast, expectNoSideScroll } from './checks27';
-import { ensure2027Event, linkFrom } from './helpers';
+import { ensure2027Event, linkFrom, patch2027, rideDayAhead } from './helpers';
 
 const API = process.env.E2E_API_URL ?? 'http://localhost:4100/api/v1';
 
 /** Sends a real news email (to the people who asked to be told) and returns the new reader's link. */
 async function newsLink(request: APIRequestContext) {
     await ensure2027Event(request);
+    // After the ride, people who ask to be told are kept under another year.
+    await patch2027(request, { date: rideDayAhead() });
     const email = `stop-${Date.now()}@example.com`;
     const asked = await request.post(`${API}/notify`, { data: { email, firstName: 'Stop' } });
     expect(asked.ok(), await asked.text()).toBe(true);
@@ -46,6 +48,7 @@ const heading = (page: Page, name: string) => page.getByRole('heading', { level:
 
 let link: { id: string; url: string };
 test.beforeAll(async ({ request }) => { link = await newsLink(request); });
+test.afterAll(async ({ request }) => { await patch2027(request, { date: '2027-05-09' }); });
 
 test('opening the link changes nothing; Unsubscribe stops the news and Undo starts it again', async ({ page, request }) => {
     const made = writes(page);
@@ -69,6 +72,8 @@ test('opening the link changes nothing; Unsubscribe stops the news and Undo star
     await expectContrast(page);
 
     // Opened again, it shows where things stand.
+    await page.reload();
+    await expect(heading(page, 'You are unsubscribed')).toBeVisible();
     await expectNoSideScroll(page);
     await expect(heading(page, 'You are unsubscribed')).toBeVisible();
 
@@ -114,6 +119,16 @@ test('a failure never says unsubscribed, and the button can be pressed again', a
     release();
     await expect(heading(page, 'You are unsubscribed')).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(0);
+
+    // An Undo that fails changes nothing.
+    await page.unroute(api);
+    await page.route(api, route => route.request().method() === 'DELETE' ? route.fulfill(failures[0]) : route.fallback());
+    const undo = page.getByRole('button', { name: 'Undo' });
+    await undo.click();
+    await expect(page.getByRole('alert')).toContainText('Please try again.');
+    await expect(undo).toBeEnabled();
+    await expect(heading(page, 'You are unsubscribed')).toBeVisible();
+    expect(await serverSaysStopped(request, link.id)).toBe(true);
 });
 
 test('an unknown link says how to get off the list', async ({ page }) => {
