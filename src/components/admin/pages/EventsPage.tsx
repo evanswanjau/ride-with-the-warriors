@@ -3,6 +3,7 @@ import type { IconType } from 'react-icons';
 import { LuCalendarPlus, LuEye, LuLock, LuLockOpen, LuMessageSquareText, LuPencil, LuTicket, LuUsers } from 'react-icons/lu';
 import { useLocation } from 'react-router-dom';
 import type { AdminEvent, EventWindow, LifecycleState } from '../../../adminTypes';
+import { can } from '../access';
 import { adminApi } from '../api/adminApi';
 import { useLoad } from '../hooks/useLoad';
 import { inYear } from '../links';
@@ -16,8 +17,10 @@ import { dayTime, formatDay, kes } from '../ui/format';
 import PageHeader from '../ui/PageHeader';
 import Window from '../ui/Window';
 import { useAdminShell } from '../useAdminShell';
+import { openWords, sentOf, type Sent } from './announcementWords';
+import Announcements from './Announcements';
 import EventEditor from './EventEditor';
-import { eventFacts, isOpen } from './eventForm';
+import { ANNOUNCEMENT_YEAR, eventFacts, isOpen } from './eventForm';
 import ReadyList from './ReadyList';
 import Link from '../ui/Link';
 
@@ -83,6 +86,10 @@ export default function EventsPage() {
     // Asked again after each save. Once registration is open there is nothing left to get ready.
     const waiting = !!now && !isOpen(now, 'registration');
     const ready = useLoad(() => (waiting ? adminApi.events.readiness(now.year) : Promise.resolve(null)), `${waiting && now.year}|${saves}`, 'Could not check what is still missing');
+    // Only for who may see messages: the server refuses the others, and other years.
+    const newsYear = can(admin, 'messages') ? events.find(e => e.year === ANNOUNCEMENT_YEAR) : undefined;
+    const news = useLoad(() => (newsYear ? adminApi.announcements.list(ANNOUNCEMENT_YEAR) : Promise.resolve(null)), `${!!newsYear}|${saves}`, 'Could not load the announcements');
+    const sent = sentOf(news.data);
     const close = () => setActing(null);
     const keep = (event: AdminEvent) => { setChanged(old => ({ ...old, [event.year]: event })); reloadEvents(); };
     const saved = (event: AdminEvent, message: string) => { keep(event); if (event.year === now?.year) setSaves(n => n + 1); notify(message); };
@@ -122,10 +129,12 @@ export default function EventsPage() {
                 </section>
             )}
 
+            {newsYear && <Announcements event={newsYear} list={news} />}
+
             {now && (
                 <section className="ov-panel" aria-labelledby="ev-set">
                     <div className="ov-head"><h2 id="ev-set">Dates, prices and limits</h2><Link className="ad-link" to={inYear('/admin/pricing', now.year)} state={state}>Entry prices and categories</Link></div>
-                    {canEdit ? <EventEditor key={`${now.year}|${saves}`} event={now} onSaved={saved} /> : <><Facts facts={eventFacts(now)} /><p className="cm-note">You can only look, so you cannot change events.</p></>}
+                    {canEdit ? <EventEditor key={`${now.year}|${saves}`} event={now} sent={sent} onSaved={saved} /> : <><Facts facts={eventFacts(now)} /><p className="cm-note">You can only look, so you cannot change events.</p></>}
                 </section>
             )}
 
@@ -166,10 +175,10 @@ export default function EventsPage() {
 
             {acting?.kind === 'edit' && (
                 <Window title={canEdit ? `Edit ${acting.event.year}` : String(acting.event.year)} sub={acting.event.name} onClose={close}>
-                    {canEdit ? <EventEditor event={acting.event} onSaved={saved} onClose={close} /> : <Facts facts={eventFacts(acting.event)} />}
+                    {canEdit ? <EventEditor event={acting.event} sent={sent} onSaved={saved} onClose={close} /> : <Facts facts={eventFacts(acting.event)} />}
                 </Window>
             )}
-            {acting?.kind === 'switch' && <SwitchWindow event={acting.event} part={acting.part} onSaved={keep} onClose={close} onDone={message => { close(); notify(message); }} />}
+            {acting?.kind === 'switch' && <SwitchWindow event={acting.event} part={acting.part} sent={sent} onSaved={keep} onClose={close} onDone={message => { close(); notify(message); }} />}
             {acting?.kind === 'start' && now && <StartWindow now={now} onClose={close} onDone={started} />}
         </>
     );
@@ -180,13 +189,21 @@ function FeedbackIcon({ event, onClick }: { event: AdminEvent; onClick: () => vo
     return <IconButton label={`${open ? 'Close' : 'Open'} feedback for ${event.year}`} tip={open ? 'Close feedback' : 'Open feedback'} onClick={onClick}>{open ? <LuLock aria-hidden /> : <LuLockOpen aria-hidden />}</IconButton>;
 }
 
+/** Registration keeps a closing time that is still ahead; the raffle and feedback lose theirs. */
+function closingWords(what: EventWindow, closes: string): string {
+    if (what === 'registration' && new Date(closes) > new Date()) return `It closes by itself on ${dayTime(closes)}.`;
+    return `The closing time of ${dayTime(closes)} is removed: set a new one afterwards if you need it.`;
+}
+
 /** Opens or closes one part now. Shows what visitors will meet, so a missing date or a wrong price is seen first. */
-function SwitchWindow({ event: e, part, onSaved, onClose, onDone }: { event: AdminEvent; part: Part; onSaved: (event: AdminEvent) => void; onClose: () => void; onDone: (message: string) => void }) {
+function SwitchWindow({ event: e, part, sent, onSaved, onClose, onDone }: { event: AdminEvent; part: Part; sent: Sent; onSaved: (event: AdminEvent) => void; onClose: () => void; onDone: (message: string) => void }) {
     const open = isOpen(e, part.what);
     const closes = timesOf(e, part.what)[1];
     const asks = !open && part.what === 'registration';
     const ready = useLoad(() => (asks ? adminApi.events.readiness(e.year) : Promise.resolve(null)), `${asks && e.year}`, 'Could not check what is still missing');
-    const missing = ready.data?.checks.filter(c => !c.ok) ?? [];
+    // The announcements have their own sentence here: opening registration changes what the list says about them.
+    const missing = ready.data?.checks.filter(c => !c.ok && c.key !== 'announcements') ?? [];
+    const news = asks ? openWords(e, sent) : null;
     const facts: Record<EventWindow, Fact[]> = {
         registration: [['Ride day', e.date ? formatDay(e.date) : 'Not set'], ['Rider limit', e.riderCap?.toLocaleString() ?? 'No limit'], ['Hire bike', `${kes(e.bikeHirePrice)}, ${e.bikeStock == null ? 'no limit' : `${e.bikeStock.toLocaleString()} bikes`}`]],
         raffle: [['Ticket price', kes(e.rafflePrice)]],
@@ -195,7 +212,8 @@ function SwitchWindow({ event: e, part, onSaved, onClose, onDone }: { event: Adm
     return (
         <ConfirmWindow
             title={`${open ? 'Close' : 'Open'} ${part.name} for ${e.year}?`}
-            body={open ? part.closes : <>{part.opens}{closes && ` The closing time of ${dayTime(closes)} is removed: set a new one afterwards if you need it.`}
+            body={open ? part.closes : <>{part.opens}{closes && ` ${closingWords(part.what, closes)}`}
+                {news && <span className="ev-missing">{news}</span>}
                 {ready.error && <span className="cm-warn ev-missing">{ready.error}. Look at the list on the Events page first.</span>}
                 {missing.length > 0 && <span className="cm-warn ev-missing"><b>Not ready yet.</b> {missing.map(c => c.message).join(' ')}</span>}</>}
             facts={open ? undefined : facts[part.what]}

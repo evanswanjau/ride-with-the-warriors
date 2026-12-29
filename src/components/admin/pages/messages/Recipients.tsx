@@ -14,7 +14,7 @@ import { CLEARED, listQuery } from '../registrationFilters';
 import RegistrationTools from '../RegistrationTools';
 import RiderTabs from '../RiderTabs';
 import { GROUPS, groupOf, listLink, personLink, type PeopleFile } from './audience';
-import { CONTACT, people } from './messageText';
+import { CONTACT, leftOutWords, people } from './messageText';
 import type { Draft } from './useDraft';
 import Link from '../../ui/Link';
 
@@ -53,7 +53,7 @@ export default function Recipients({ url, search, state, year, draft, change, fi
                 <Tabs label="Status" value={url.get('status')} onPick={v => url.set({ status: v })} tabs={[{ value: '', label: 'All' }, { value: 'PAID', label: 'Paid' }, { value: 'UNPAID', label: 'Not paid' }]} />
             )}
             {group === 'notify' && <p className="cm-note">People who left their email on the website to hear when registration opens. They gave no phone number, so choose email in step 2.</p>}
-            {group === 'opening' && <p className="cm-note">Last year’s riders who have not entered this year, and the people who asked to be told. Each phone and email gets it once. Nothing is sent by itself: you send it here on opening day.</p>}
+            {group === 'opening' && <p className="cm-note">Every email and phone number we have, once each, without admins and people who unsubscribed.{draft.mode === 'both' && ' Someone with both counts as two people below.'}</p>}
             {group === 'typed' && (
                 <div className="cm-pair">
                     {draft.mode !== 'email' && <TextAreaField label="Phone numbers" rows={3} inputMode="tel" value={draft.phones} onChange={e => change({ phones: e.target.value })} placeholder="0722 000 000, 0733 000 000" error={mistake} />}
@@ -66,9 +66,10 @@ export default function Recipients({ url, search, state, year, draft, change, fi
             {reachError && <ErrorBanner message={reachError} onAction={onRetry} />}
             <div className={`cm-reach${counting ? ' is-loading' : ''}`}>
                 <p aria-live="polite">
-                    {reach ? <><b>{people(reach.recipientsCount)}</b> {reach.recipientsCount === 1 ? 'gets' : 'get'} this message{year && group !== 'typed' && group !== 'file' ? ` (${year})` : ''}</> : counting ? 'Counting…' : reachError ? '' : 'Nobody chosen yet'}
+                    {reach ? <><b>{people(reach.recipientsCount)}</b> {reach.recipientsCount === 1 ? 'gets' : 'get'} this message{year && group !== 'opening' && group !== 'typed' && group !== 'file' ? ` (${year})` : ''}</> : counting ? 'Counting…' : reachError ? '' : 'Nobody chosen yet'}
                 </p>
                 {link && <Link action className="ad-link" to={link.to} state={state}>{link.label}</Link>}
+                {reach && !!reach.optedOutCount && <small>{leftOutWords(reach.optedOutCount, draft.mode)}</small>}
                 {reach && !!reach.repeatedCount && <small>{reach.repeatedCount.toLocaleString()} more {reach.repeatedCount === 1 ? 'shares' : 'share'} a {CONTACT[draft.mode]} with someone in the list. The same message goes there once.</small>}
                 {reach && !!reach.unreachableCount && (
                     <small>

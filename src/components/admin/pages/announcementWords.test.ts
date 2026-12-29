@@ -1,0 +1,115 @@
+import { describe, expect, it } from 'vitest';
+import type { AdminEvent } from '../../../adminTypes';
+import { amounts, openWords, peopleWords, sentOf, switchWords, thanksBlocked, tooLate, whenWords, type Sent } from './announcementWords';
+import { formValues, toLocalInput } from './eventForm';
+
+const NOW = new Date('2027-01-11T10:00:00+03:00');
+const NIGHT = new Date('2027-01-11T21:00:00+03:00');
+const ago = (days: number) => new Date(NOW.getTime() - days * 86_400_000).toISOString();
+const NONE: Sent = { opening: false, fewPlaces: false };
+const UNKNOWN: Sent = { opening: null, fewPlaces: null };
+
+const event = (over: Partial<AdminEvent> = {}): AdminEvent => ({
+    year: 2027, name: 'RWTW 2027', current: true, date: '2027-05-09', location: null, registrationOpensAt: ago(1), registrationClosesAt: null,
+    raffleOpensAt: null, raffleClosesAt: null, feedbackOpensAt: null, feedbackClosesAt: null, rafflePrice: 1000, bikeHirePrice: 1500, bikeStock: null, riderCap: 2000,
+    announcementsOn: false, ...over,
+});
+const turn = (e: AdminEvent, announcements: string, sent = NONE, now = NOW) => switchWords(e, { ...formValues(e), announcements }, sent, now);
+const OPENING = 'The opening-day message goes out to everyone in about 15 minutes.';
+
+describe('what saving the event form says about announcements', () => {
+    it('warns when turning them on sends the opening-day message', () => {
+        expect(turn(event(), 'on')).toBe(OPENING);
+        expect(turn(event({ registrationOpensAt: ago(2.9) }), 'on')).toBe(OPENING);
+        expect(turn(event(), 'on', UNKNOWN)).toBe('If it has not gone out yet, the opening-day message goes out to everyone in about 15 minutes.');
+        expect(turn(event(), 'on', NONE, NIGHT)).toBe(`${OPENING} Messages only go out between 08:00 and 19:00, so it waits until 08:00.`);
+    });
+    it('does not promise the opening-day message when it will not go', () => {
+        for (const text of [
+            turn(event({ registrationOpensAt: ago(3.1) }), 'on'),
+            turn(event(), 'on', { opening: true, fewPlaces: false }),
+        ]) {
+            expect(text).toMatch(/^The “few places left” message goes out to everyone without a place once 80%/);
+            expect(text).toContain('it goes out in about 15 minutes');
+            expect(text).not.toContain('opening-day');
+        }
+        expect(turn(event(), 'on', { opening: true, fewPlaces: true })).toBeNull();
+        for (const e of [event({ registrationOpensAt: null }), event({ registrationClosesAt: ago(0.5) }), event({ current: false })]) expect(turn(e, 'on')).toMatch(/^The site sends the opening-day message to everyone 15 minutes after registration opens/);
+        expect(turn(event({ date: '2027-01-09' }), 'on')).toBe('The ride is over, so nothing goes out by itself.');
+    });
+    it('warns too when they are on already and new dates or a lower limit set one off', () => {
+        const on = event({ announcementsOn: true, registrationOpensAt: null });
+        expect(switchWords(on, { ...formValues(on), registrationOpensAt: toLocalInput(ago(0.1)) }, NONE, NOW)).toBe(OPENING);
+        const later = event({ announcementsOn: true, registrationOpensAt: ago(20) });
+        const v = formValues(later);
+        expect(switchWords(later, { ...v, riderCap: '200' }, NONE, NOW)).toContain('few places left');
+        expect(switchWords(later, { ...v, registrationClosesAt: toLocalInput(ago(-5)) }, NONE, NOW)).toContain('few places left');
+        expect(switchWords(later, { ...v, riderCap: '2500', name: 'New' }, NONE, NOW)).toBeNull();
+        expect(switchWords(later, { ...v, registrationClosesAt: toLocalInput(ago(-30)) }, NONE, NOW)).toBeNull();
+    });
+    it('says what off means, and nothing when nothing changed or for another year', () => {
+        expect(turn(event({ announcementsOn: true }), 'off')).toMatch(/^Nobody is told/);
+        expect(turn(event(), 'off')).toBeNull();
+        expect(turn(event({ announcementsOn: true }), 'on')).toBeNull();
+        expect(turn(event({ year: 2028 }), 'on')).toBeNull();
+    });
+});
+
+describe('the Open registration window', () => {
+    it('says who is told', () => {
+        const on = event({ announcementsOn: true, registrationOpensAt: null });
+        expect(openWords(on, NONE, NOW)).toBe('The opening-day message goes out after 15 minutes.');
+        expect(openWords(on, NONE, NIGHT)).toBe('The opening-day message goes out after 15 minutes. Messages only go out between 08:00 and 19:00, so it waits until 08:00.');
+        expect(openWords(on, UNKNOWN, NOW)).toBe('The opening-day message goes out after 15 minutes, if it has not gone out yet.');
+        expect(openWords(on, { opening: true, fewPlaces: true }, NOW)).toBe('The opening-day message has already gone out.');
+        expect(openWords(on, { opening: true, fewPlaces: false }, NOW)).toMatch(/^The opening-day message has already gone out\. The “few places left” message/);
+        expect(openWords(event({ announcementsOn: undefined }), NONE, NOW)).toBe('Announcements are off, so nobody is told.');
+        expect(openWords(event({ year: 2028, announcementsOn: true }), NONE, NOW)).toBeNull();
+    });
+});
+
+describe('the rows of the panel', () => {
+    const on = event({ announcementsOn: true });
+    it('say when each goes out, clearly off when off', () => {
+        expect(whenWords('opening', null, on, NOW)).toBe('15 minutes after registration opens');
+        expect(whenWords('fewPlaces', null, on, NOW)).toBe('At 80% of the rider limit, or 7 days before closing');
+        expect(whenWords('thanks', null, event(), NOW)).toBe('When you press Send, after the ride');
+        expect(whenWords('opening', null, event({ registrationOpensAt: null }), NOW)).toBe('Off. If you switch it on: 15 minutes after registration opens');
+        expect(whenWords('opening', null, event(), NOW)).toBe('Off. If you switch it on: in about 15 minutes');
+        expect(whenWords('fewPlaces', null, event({ announcementsOn: undefined }), NOW)).toBe('Off. If you switch it on: at 80% of the rider limit, or 7 days before closing');
+    });
+    it('say when it went, or that it did not', () => {
+        expect(whenWords('opening', '2027-01-11T07:00:00.000Z', on, NOW)).toMatch(/^Started going out 11 Jan.*10:00 AM$/);
+        expect(whenWords('thanks', '2027-05-10T18:05:00.000Z', on, NOW)).toMatch(/^Queued 10 May.*9:05 PM$/);
+        expect(whenWords('opening', null, event({ announcementsOn: true, registrationOpensAt: ago(4) }), NOW)).toBe('Did not go out: registration opened more than 3 days ago');
+        expect(whenWords('fewPlaces', null, event({ announcementsOn: true, date: '2027-01-09' }), NOW)).toBe('Did not go out: the ride is over');
+        expect(tooLate('opening', on, NOW)).toBeNull();
+        expect(tooLate('thanks', event({ date: '2027-01-09' }), NOW)).toBeNull();
+    });
+    it('count emails and SMS', () => {
+        expect(amounts(1, 1)).toBe('1 email and 1 SMS');
+        expect(amounts(1200, 0)).toBe('1,200 emails');
+        expect(amounts(0, 0)).toBe('nobody');
+        expect(peopleWords({ sentAt: null, emails: 0, sms: 0 })).toBe('Nobody would get it now');
+        expect(peopleWords({ sentAt: null, emails: 4, sms: 3 })).toBe('4 emails and 3 SMS if it went out now');
+        // The server's numbers are about now, not about who got it.
+        expect(peopleWords({ sentAt: '2027-01-11T07:00:00.000Z', emails: 4, sms: 3 })).toBeNull();
+    });
+    it('knows what has gone, also when it could not be asked', () => {
+        expect(sentOf(null)).toEqual(UNKNOWN);
+        expect(sentOf({ on: true, items: [{ kind: 'opening', sentAt: ago(1), emails: 1, sms: 1 }, { kind: 'fewPlaces', sentAt: null, emails: 1, sms: 1 }] })).toEqual({ opening: true, fewPlaces: false });
+    });
+});
+
+describe('sending "thank you"', () => {
+    const item = { kind: 'thanks' as const, sentAt: null, emails: 2, sms: 1 };
+    it('waits until the ride day is over, as the server counts it', () => {
+        expect(thanksBlocked(event(), item, NOW)).toBe('You can send it after the ride day, 9 May 2027.');
+        expect(thanksBlocked(event(), item, new Date('2027-05-09T23:59:59Z'))).not.toBeNull();
+        expect(thanksBlocked(event(), item, new Date('2027-05-10T00:00:00Z'))).toBeNull();
+        expect(thanksBlocked(event({ date: null }), item, NOW)).toBe('Set the ride day first.');
+    });
+    it('is not possible with nobody to send to: it would count as sent', () => {
+        expect(thanksBlocked(event(), { ...item, emails: 0, sms: 0 }, new Date('2027-05-11T00:00:00Z'))).toBe('There is nobody to send it to.');
+    });
+});
