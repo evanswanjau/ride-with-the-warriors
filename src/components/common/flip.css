@@ -1,0 +1,31 @@
+/* Flip-clock card. Set --flip-h (card height) and --flip-pad (side space) on a parent; the font is inherited. */
+.flip {
+    position: relative; display: block; height: var(--flip-h, 48px); padding: 0 var(--flip-pad, 6px);
+    line-height: var(--flip-h, 48px); text-align: center; font-variant-numeric: tabular-nums;
+    color: var(--color-ink); perspective: 220px;
+}
+.flip-size { visibility: hidden; }
+.flip-half {
+    position: absolute; left: 0; right: 0; height: 50%; overflow: hidden;
+    background: var(--color-paper); backface-visibility: hidden;
+}
+.flip-half::before { content: attr(data-n); position: absolute; left: 0; right: 0; height: var(--flip-h, 48px); }
+.flip-top { top: 0; border-radius: 9px 9px 0 0; transform-origin: 50% 100%; }
+.flip-top::before { top: 0; }
+.flip-bottom { bottom: 0; background: color-mix(in srgb, var(--color-paper) 92%, var(--color-ink)); border-radius: 0 0 9px 9px; transform-origin: 50% 0; }
+.flip-bottom::before { bottom: 0; }
+/* The hinge across the middle: lighter than the digits, so the number does not look crossed out. */
+.flip::after {
+    content: ""; position: absolute; z-index: 2; left: 0; right: 0; top: calc(50% - 1px); height: 2px;
+    background: color-mix(in srgb, var(--color-paper) 76%, var(--color-ink));
+}
+
+.flip-drop { z-index: 1; animation: flip-drop .28s ease-in forwards; }
+.flip-land { z-index: 1; animation: flip-land .3s .28s cubic-bezier(.3, 1.5, .6, 1) both; }
+@keyframes flip-drop { to { transform: rotateX(-90deg); filter: brightness(.6); } }
+@keyframes flip-land { from { transform: rotateX(90deg); filter: brightness(.6); } to { transform: rotateX(0); filter: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+    .flip-drop { display: none; }
+    .flip-land { animation: none; }
+}

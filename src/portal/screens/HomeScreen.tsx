@@ -4,6 +4,7 @@ import { LuPlus, LuTicket, LuHeart, LuTrophy } from 'react-icons/lu';
 import { useAuth } from '../../context/AuthContext';
 import { usePortalData } from '../PortalData';
 import { highlightImgProps, PAGES27 } from '../../data/highlights';
+import FlipNumber from '../../components/common/FlipNumber';
 import { BibTag, TagLink } from '../../kit';
 import { RankStripes } from '../../pages/page27/parts';
 import '../../pages/home27/hero.css';
@@ -32,9 +33,9 @@ function Countdown() {
             <p className="rp-next-when"><b>{when}</b>{NEXT_EVENT.venue && <span>{NEXT_EVENT.venue}</span>}</p>
             {c && !c.done && (
                 <div className="rp-count" role="timer" aria-label={`${c.days} days, ${c.hours} hours and ${c.minutes} minutes to go`}>
-                    <div><b>{c.days}</b><span>days</span></div>
-                    <div><b>{c.hours}</b><span>hrs</span></div>
-                    <div><b>{c.minutes}</b><span>min</span></div>
+                    <div className="rp-count-cell"><b className="rp-count-num"><FlipNumber value={c.days} /></b><span className="rp-count-unit">days</span></div>
+                    <div className="rp-count-cell"><b className="rp-count-num"><FlipNumber value={c.hours} /></b><span className="rp-count-unit">hrs</span></div>
+                    <div className="rp-count-cell"><b className="rp-count-num"><FlipNumber value={c.minutes} /></b><span className="rp-count-unit">min</span></div>
                 </div>
             )}
         </section>

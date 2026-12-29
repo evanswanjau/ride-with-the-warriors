@@ -44,13 +44,12 @@
 }
 :is(.h27, .p27-next) .rwtw-countdown-row { gap: 8px; }
 :is(.h27, .p27-next) .rwtw-countdown-cell {
-    flex: 1; min-width: 0; height: 68px; padding: 0;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-    background: var(--color-paper); color: var(--color-ink); border: 0; border-radius: 10px;
+    --flip-h: 48px; --flip-pad: 0px;
+    flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px;
 }
-:is(.h27, .p27-next) .rwtw-countdown-num { font-family: var(--font-display); font-weight: 900; font-size: 24px; }
+:is(.h27, .p27-next) .rwtw-countdown-num { font-family: var(--font-display); font-weight: 900; font-size: 25px; }
 :is(.h27, .p27-next) .rwtw-countdown-unit {
-    margin: 0; font-family: var(--font-mono); font-size: 13px; letter-spacing: 0; color: var(--color-muted); opacity: 1;
+    margin: 0; font-family: var(--font-mono); font-size: 13px; letter-spacing: 0; line-height: 1.2; color: var(--color-paper); opacity: 1;
 }
 
 .h27-tape {
@@ -92,8 +91,8 @@
 
     .h27 .rwtw-countdown { position: absolute; right: var(--side); bottom: 86px; margin: 0; }
     .h27 .rwtw-countdown-row { gap: 10px; }
-    .h27 .rwtw-countdown-cell { flex: none; width: 76px; height: 72px; }
-    .h27 .rwtw-countdown-num { font-size: 26px; }
+    .h27 .rwtw-countdown-cell { --flip-h: 56px; flex: none; width: 80px; }
+    .h27 .rwtw-countdown-num { font-size: 30px; }
 
     .h27-tape { --w: clamp(48px, 40vw - 362px, 150px); padding-block: 0; height: 56px; flex: none; flex-wrap: nowrap; gap: 26px; font-size: clamp(13px, 1.33vw, 20px); white-space: nowrap; }
     .h27-slash { display: inline; }
