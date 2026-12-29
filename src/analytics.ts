@@ -7,7 +7,7 @@
  * - gtag.js is fetched on the first interaction or 5 s after load, whichever comes first, so it
  *   stays off the critical path.
  * - Automatic page views are off: PageViews (App.tsx) sends one per page, also on in-app navigation.
- * - The /join/<token> and /pay/<token> links are keys to an entry, so their token never leaves the
+ * - The /join/<token>, /pay/<token> and /unsubscribe/<id> links are keys, so their token never leaves the
  *   browser (as in sentryScrub.ts); of the query only campaign tags stay.
  */
 import { useEffect } from 'react';

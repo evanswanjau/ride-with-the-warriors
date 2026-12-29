@@ -29,6 +29,7 @@ describe('the address Google is given', () => {
     it('never has the token of a pay or join link', () => {
         expect(gaPageLocation('https://x.test/ride-with-the-warriors/pay/abc123XYZ')).toBe('https://x.test/ride-with-the-warriors/pay/[token]');
         expect(gaPageLocation('https://x.test/join/Zx-9_q?ref=k')).toBe('https://x.test/join/[token]');
+        expect(gaPageLocation('https://x.test/unsubscribe/Zx-9_q')).toBe('https://x.test/unsubscribe/[token]');
     });
 
     it('keeps campaign tags and drops every other query and the hash', () => {

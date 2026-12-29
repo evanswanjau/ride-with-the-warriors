@@ -55,3 +55,4 @@ export const publicApi = {
 };
 export { entriesApi, invitesApi, meApi, payLinksApi, registrationsApi } from './entries';
 export type * from './entryTypes';
+export { unsubscribeApi, type Unsubscribe } from './unsubscribe';
