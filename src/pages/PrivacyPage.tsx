@@ -14,7 +14,7 @@ const CLAUSES: Clause[] = [
         number: '02',
         id: 'use',
         title: 'How We Use Your Data',
-        body: 'Your personal data is used to manage your entry into the Event, communicate essential event information, ensure participant safety on the course, and provide timing and results services. We may also use anonymised aggregate data to improve future editions of Ride With The Warriors.',
+        body: 'Your personal data is used to manage your entry into the Event, communicate essential event information, ensure participant safety on the course, and provide timing and results services. We may also use anonymised aggregate data to improve future editions of Ride With The Warriors. We may send you news about the ride. Every news message has a link to stop them.',
     },
     {
         number: '03',

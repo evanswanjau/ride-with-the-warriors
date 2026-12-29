@@ -16,14 +16,14 @@ export const ROUTE_PATHS = [
     '/2026', '/raffle-winners', '/login', '/account/*', '/register/notify', '/register/*', '/military/register/*',
     '/join/:token', '/payment/:regId', '/success/:regId', '/pay/:token', '/search', '/profile/:id', '/raffle',
     '/raffle/step/*', '/raffle/payment/:id', '/raffle/success/:id', '/raffle/profile/*', '/terms-and-conditions',
-    '/privacy-policy', '/admin/*', '/__kit',
+    '/privacy-policy', '/unsubscribe/:id', '/admin/*', '/__kit',
 ];
 
 /** False for an address the site has no page for: it shows Page Not Found. */
 export const isKnownPath = (path: string) => ROUTE_PATHS.some(p => matchPath(p, path) !== null);
 
-/** Private pages (a rider's account, payments, invite and pay links, admin): kept out of search. */
-const PRIVATE = ['/account', '/payment', '/pay', '/join', '/success', '/admin', '/military', '/raffle/payment', '/raffle/success'];
+/** Private pages (a rider's account, payments, invite, pay and unsubscribe links, admin): kept out of search. */
+const PRIVATE = ['/account', '/payment', '/pay', '/join', '/success', '/admin', '/military', '/raffle/payment', '/raffle/success', '/unsubscribe'];
 
 export const isPrivatePath = (path: string) => PRIVATE.some(p => path === p || path.startsWith(`${p}/`));
 
@@ -81,6 +81,7 @@ function titleOf(path: string, name: string): { title: string; description: stri
         ['/success/', 'Registration Successful'],
         ['/raffle/payment/', 'Raffle Payment'],
         ['/raffle/success/', 'Raffle Success'],
+        ['/unsubscribe/', 'Unsubscribe'],
         ['/military', 'Register', `Register for ${name}.`],
     ];
     for (const [start, title, description = DEFAULT_DESCRIPTION] of prefixed) {
@@ -95,7 +96,7 @@ function titleOf(path: string, name: string): { title: string; description: stri
 export function pageMeta(path: string, year: number | null): PageMeta {
     const siteName = year ? `Ride With The Warriors ${year}` : 'Ride With The Warriors';
     if (!isKnownPath(path)) return { title: 'Page Not Found', description: DEFAULT_DESCRIPTION, canonical: null, noindex: true, siteName };
-    // A private page gets no canonical: its address may hold a pay or join token.
+    // A private page gets no canonical: its address may hold a pay, join or unsubscribe token.
     const noindex = isPrivatePath(path);
     return { ...titleOf(path, siteName), canonical: noindex ? null : publicUrl(path), noindex, siteName };
 }

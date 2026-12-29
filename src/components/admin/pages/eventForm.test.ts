@@ -14,7 +14,7 @@ describe('event form', () => {
         const v = formValues(event);
         expect(v).toMatchObject({ riderCap: '2000', bikeStock: '', location: '' });
         expect(changesFrom(v)).toEqual({
-            name: event.name, date: '2027-05-09', location: null, rafflePrice: 1000, bikeHirePrice: 1500, bikeStock: null, riderCap: 2000, remindersOn: true,
+            name: event.name, date: '2027-05-09', location: null, rafflePrice: 1000, bikeHirePrice: 1500, bikeStock: null, riderCap: 2000, remindersOn: true, announcementsOn: false,
             registrationOpensAt: '2027-02-10T06:00:00.000Z', registrationClosesAt: null, raffleOpensAt: null, raffleClosesAt: null,
             feedbackOpensAt: null, feedbackClosesAt: null,
         });
@@ -25,6 +25,16 @@ describe('event form', () => {
         expect(editsFrom(v, { ...v, reminders: 'off' })).toEqual({ remindersOn: false });
         expect(editsFrom(v, v)).toEqual({});
         expect(eventFacts({ ...event, remindersOn: false })).toContainEqual(['Automatic reminders', 'Off']);
+    });
+
+    it('sends the announcements switch only when it was changed; a server without it means off', () => {
+        const v = formValues(event);
+        expect(v.announcements).toBe('off');
+        expect(editsFrom(v, { ...v, announcements: 'on' })).toEqual({ announcementsOn: true });
+        expect(editsFrom(v, { ...v, name: 'New' })).toEqual({ name: 'New' });
+        expect(formValues({ ...event, announcementsOn: true }).announcements).toBe('on');
+        expect(eventFacts(event)).toContainEqual(['Automatic announcements', 'Off']);
+        expect(eventFacts({ ...event, year: 2026 }).map(([label]) => label)).not.toContain('Automatic announcements');
     });
 
     it('keeps local date-times exact', () => {

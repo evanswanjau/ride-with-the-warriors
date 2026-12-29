@@ -8,7 +8,7 @@
 import type { AdminUser, PricingCategory } from '../../../types';
 import type {
     AdminAccount, DeskEntryRider, RiderCounts, RiderToPay, AdminBikeHire, BikeHireList, AdminInviteRow, AdminEvent, FeedbackList, AdminRaffleTicket, AdminReferral, DonationList, PaymentList, RaffleList,
-    AdminRegistration, BulkMessage, CheckInItem, LatestItem, CheckInMarks, RegistrationHistory, RegistrationList, OptionCounts, RiderDetail, RiderDetailsEdit, EventChanges, EventWindow, MessagePreview, ReachNumbers, SendResult, DashboardData, ReferralList, SmsBalance, SummaryStats, CheckInFound, EnquiryList, AdminEnquiry, EntryGiven, EventReadiness, PaidItem, PaymentReport, SentList, SentStatus, UnmatchedMoney, Waitlist,
+    AdminRegistration, BulkMessage, CheckInItem, LatestItem, CheckInMarks, RegistrationHistory, RegistrationList, OptionCounts, RiderDetail, RiderDetailsEdit, EventChanges, EventWindow, MessagePreview, ReachNumbers, SendResult, DashboardData, ReferralList, SmsBalance, SummaryStats, CheckInFound, EnquiryList, AdminEnquiry, EntryGiven, EventReadiness, PaidItem, PaymentReport, AnnouncementKind, AnnouncementList, AnnouncementPreview, SentList, SentStatus, UnmatchedMoney, Waitlist,
 } from '../../../adminTypes';
 import { requestBlob, requestJson, send, type Query } from './http';
 import type { Area } from '../access';
@@ -161,6 +161,15 @@ export const adminApi = {
         /** Sends to real people. Refused unless it is exactly what the preview showed; the same preview never sends twice. */
         send: (message: BulkMessage, preview: MessagePreview) =>
             requestJson<SendResult>('/admin/email/bulk-send', { method: 'POST', body: { ...message, testMode: false, check: preview.check, sendId: preview.sendId } }),
+    },
+
+    announcements: {
+        /** The server counts everyone for this: do not ask again and again. */
+        list: (year: number) => requestJson<AnnouncementList>('/admin/announcements', { query: { year } }),
+        /** Sends nothing. */
+        preview: (kind: AnnouncementKind, year: number) => requestJson<AnnouncementPreview>(`/admin/announcements/${kind}/preview`, { query: { year } }),
+        /** Sends to real people, once. The others go by themselves. */
+        sendThanks: (year: number) => requestJson<{ emails: number; sms: number }>('/admin/announcements/thanks/send', { method: 'POST', query: { year } }),
     },
 
     bibs: {

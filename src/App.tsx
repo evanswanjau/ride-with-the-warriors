@@ -24,6 +24,7 @@ const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
 const RegisterFlow = lazy(() => import('./register/RegisterFlow'));
 const JoinPage = lazy(() => import('./register/JoinPage'));
 const PayLinkPage = lazy(() => import('./register/pay/PayLinkPage'));
+const UnsubscribePage = lazy(() => import('./pages/UnsubscribePage'));
 const RafflePage = lazy(() => import('./pages/RafflePage'));
 const NotifyPage = lazy(() => import('./pages/NotifyPage'));
 const FeedbackPage = lazy(() => import('./pages/FeedbackPage'));
@@ -125,6 +126,8 @@ const App = () => {
         <Route path="/success/:regId" element={<RequireAuth><SuccessPage /></RequireAuth>} />
         {/* Pay-later link from an SMS: no login, the link is the key */}
         <Route path="/pay/:token" element={<PayLinkPage />} />
+        {/* The unsubscribe link of a news message: no login, the link is the key */}
+        <Route path="/unsubscribe/:id" element={<UnsubscribePage />} />
 
         {/* Old public profile links now live in the participant's account */}
         <Route path="/search" element={<Navigate to="/account" replace />} />

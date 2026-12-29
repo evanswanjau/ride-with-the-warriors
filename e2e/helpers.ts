@@ -161,6 +161,15 @@ async function adminHeaders(request: APIRequestContext) {
     return bearer((await login.json()).token);
 }
 
+/** An admin changes the 2027 event. */
+export async function patch2027(request: APIRequestContext, data: Record<string, unknown>) {
+    const res = await request.patch(`${API}/admin/events/2027`, { headers: await adminHeaders(request), data });
+    expect(res.ok(), await res.text()).toBe(true);
+}
+
+/** A ride day that is always ahead, so a test still works after 9 May 2027. */
+export const rideDayAhead = () => new Date(Date.now() + 90 * 86_400_000).toISOString().slice(0, 10);
+
 /** Riders who hold a 2027 place: paid, confirmed or complimentary (what the rider cap counts). */
 export async function paidRiders2027(request: APIRequestContext): Promise<number> {
     const headers = await adminHeaders(request);

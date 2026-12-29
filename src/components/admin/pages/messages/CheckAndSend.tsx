@@ -50,7 +50,7 @@ export default function CheckAndSend({ group, year, state, preview, stale, busy,
                         ...(preview.emailCount ? [['Emails', preview.emailCount.toLocaleString()] as const] : []),
                     ]} />
                     {!!preview.noNumberCount && <div className="cm-warn">{people(preview.noNumberCount)} {preview.noNumberCount === 1 ? 'has' : 'have'} no {group === 'raffle' ? 'ticket' : 'bib'} number, so that part stays empty.</div>}
-                    {preview.sampleRecipients.length > 0 && <h3>{preview.recipientsCount > preview.sampleRecipients.length ? `The first ${preview.sampleRecipients.length}` : 'Everyone'}</h3>}
+                    {preview.sampleRecipients.length > 0 && <h3>{preview.recipientsCount > preview.sampleRecipients.length ? `The first ${preview.sampleRecipients.length}` : 'All of them'}</h3>}
                     <ul className="cm-samples">
                         {preview.sampleRecipients.map(p => {
                             const to = personLink(group, p.id, year);

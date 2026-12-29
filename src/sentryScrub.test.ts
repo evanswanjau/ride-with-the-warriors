@@ -5,6 +5,7 @@ describe('sentry scrub', () => {
     it('drops query strings and one-time tokens from addresses', () => {
         expect(scrubUrl('https://x.test/pay/abc123?phone=0712345678#top')).toBe('https://x.test/pay/[token]');
         expect(scrubUrl('/join/Zx-9_q/extra')).toBe('/join/[token]/extra');
+        expect(scrubUrl('http://api.test/api/v1/unsubscribe/Ab_9-x')).toBe('http://api.test/api/v1/unsubscribe/[token]');
         expect(scrubUrl('/register/riders')).toBe('/register/riders');
     });
 

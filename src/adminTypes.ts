@@ -360,6 +360,8 @@ export interface ReachNumbers {
     /** The first five. */
     unreachable: { id: string; name: string }[];
     noNumberCount: number;
+    /** Emails and phone numbers left out because they unsubscribed. */
+    optedOutCount?: number;
 }
 
 export interface MessagePreview extends ReachNumbers {
@@ -405,6 +407,10 @@ export interface AdminEvent {
     riderCap?: number | null;
     /** Automatic payment and ride reminders. */
     remindersOn?: boolean;
+    /** Automatic announcements. Not there: off. */
+    announcementsOn?: boolean;
+    /** The last change to the event, by anyone. */
+    updatedAt?: string;
     pricingCategories?: number;
 }
 
@@ -424,7 +430,24 @@ export interface EventChanges {
     bikeStock?: number | null;
     riderCap?: number | null;
     remindersOn?: boolean;
+    announcementsOn?: boolean;
 }
+
+/** "Few places left" and "one week left" are one announcement with two texts. */
+export type AnnouncementKind = 'opening' | 'fewPlaces' | 'lastWeek' | 'thanks';
+
+export interface AnnouncementItem {
+    kind: Exclude<AnnouncementKind, 'lastWeek'>;
+    sentAt: string | null;
+    /** Who would get it now. */
+    emails: number;
+    sms: number;
+}
+
+/** GET /admin/announcements, 2027 only */
+export interface AnnouncementList { on: boolean; items: AnnouncementItem[] }
+
+export interface AnnouncementPreview { subject: string; html: string; sms: string }
 
 /** GET /admin/events/:year/readiness */
 export interface EventReadiness {

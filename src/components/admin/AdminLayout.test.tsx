@@ -18,6 +18,7 @@ vi.mock('./api/adminApi', () => {
                 create: async (year: number) => { server.years = [year, ...server.years]; return { event: event(year) }; },
                 readiness: async () => ({ ready: true, checks: [] }),
             },
+            announcements: { list: async () => ({ on: false, items: [] }) },
             admins: {
                 list: async () => ({ admins: [{ id: 'me', name: 'Wanjiku', email: 'w@test.local', role: 'super_admin', areas: [] }], invites: [] }),
                 update: async () => ({}),

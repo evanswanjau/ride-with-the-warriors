@@ -5,10 +5,15 @@ import { useSave } from '../hooks/useSave';
 import { Button } from '../ui/Button';
 import { ErrorBanner } from '../ui/Feedback';
 import { ChoiceField, TextField } from '../ui/Field';
-import { changesAtOnce, editsFrom, formMistakes, formValues, type EventFormValues } from './eventForm';
+import { switchWords, type Sent } from './announcementWords';
+import { ANNOUNCEMENT_YEAR, changesAtOnce, editsFrom, formMistakes, formValues, type EventFormValues } from './eventForm';
 
 interface Props {
     event: AdminEvent;
+    /** Which announcements have gone out. */
+    sent: Sent;
+    /** Asks for that again: it may have changed since the page opened. */
+    onAskSent: () => void;
     /** Called with the saved event. The page then starts the form afresh (its `key`). */
     onSaved: (event: AdminEvent, message: string) => void;
     /** In a window: closes it. On the page itself there is nothing to close. */
@@ -16,7 +21,7 @@ interface Props {
 }
 
 /** Dates, prices and limits of one year. Only the boxes that were changed are sent. */
-export default function EventEditor({ event, onSaved, onClose }: Props) {
+export default function EventEditor({ event, sent, onAskSent, onSaved, onClose }: Props) {
     const [edits, setEdits] = useState<Partial<EventFormValues>>({});
     const [tried, setTried] = useState(false);
     const { busy, error, save } = useSave('The event could not be saved. Please try again.');
@@ -27,9 +32,14 @@ export default function EventEditor({ event, onSaved, onClose }: Props) {
     const changed = Object.keys(changes).length > 0;
     const mistakes = formMistakes(values);
     const atOnce = changesAtOnce(event, values);
+    const news = switchWords(event, values, sent);
 
+    const edit = (key: keyof EventFormValues, value: string) => {
+        if (event.year === ANNOUNCEMENT_YEAR && (key === 'announcements' || Object.keys(edits).length === 0)) onAskSent();
+        setEdits(old => ({ ...old, [key]: value }));
+    };
     const box = (key: keyof EventFormValues, label: string, input: InputHTMLAttributes<HTMLInputElement> = {}) => (
-        <TextField label={label} value={values[key]} onChange={e => setEdits(old => ({ ...old, [key]: e.target.value }))} error={tried ? mistakes[key] : null} {...input} />
+        <TextField label={label} value={values[key]} onChange={e => edit(key, e.target.value)} error={tried ? mistakes[key] : null} {...input} />
     );
     const time = { type: 'datetime-local' };
     // Text with a number pad: a number box hides a mistyped value and reads as empty, which means "no limit".
@@ -57,9 +67,12 @@ export default function EventEditor({ event, onSaved, onClose }: Props) {
             {box('rafflePrice', 'Raffle ticket, KES', number)}
             {box('bikeHirePrice', 'Hire bike, KES', number)}
             {box('bikeStock', 'Hire bikes available', { ...number, placeholder: 'No limit' })}
-            <ChoiceField label="Automatic reminders" value={values.reminders} options={[['on', 'On'], ['off', 'Off']]} onChange={reminders => setEdits(old => ({ ...old, reminders }))} />
+            <ChoiceField label="Automatic reminders" value={values.reminders} options={[['on', 'On'], ['off', 'Off']]} onChange={v => edit('reminders', v)} />
+            {event.year === ANNOUNCEMENT_YEAR && <ChoiceField label="Automatic announcements" value={values.announcements} options={[['on', 'On'], ['off', 'Off']]} onChange={v => edit('announcements', v)} />}
             {values.reminders !== before.reminders && <div className="cm-warn is-wide">{values.reminders === 'on' ? 'The site will remind people to pay, and remind riders of the ride a week before, the day before and that morning, by SMS and email.' : 'Nobody is reminded to pay, and riders get no message before the ride, until you turn this on again.'}</div>}
             {atOnce.length > 0 && <div className="cm-warn is-wide">Saving these times will {atOnce.join(' and ')} on the website straight away.</div>}
+            {/* Always there, so that a new text is read out. */}
+            <div className="is-wide" role="status">{news && <div className="cm-warn">{news}</div>}</div>
             {error && <ErrorBanner message={error} />}
             <div className="ui-win-end">
                 {onClose ? <Button kind="quiet" disabled={busy} onClick={onClose}>Close</Button>

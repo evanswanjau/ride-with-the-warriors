@@ -19,4 +19,9 @@ export function smsLength(message: string): { length: number; parts: number; pla
 
 export const people = (n: number): string => `${n.toLocaleString()} ${n === 1 ? 'person' : 'people'}`;
 export const BY = { sms: 'SMS', email: 'email', both: 'SMS and email' } as const;
+/** Counted by email and phone number, not by person. */
+export function leftOutWords(n: number, mode: keyof typeof BY): string {
+    const [one, many] = { sms: ['phone number', 'phone numbers'], email: ['email', 'emails'], both: ['email or phone number', 'emails and phone numbers'] }[mode];
+    return `${n.toLocaleString()} ${n === 1 ? one : many} left out: unsubscribed.`;
+}
 export const CONTACT = { sms: 'phone number', email: 'email', both: 'phone number or email' } as const;

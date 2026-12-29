@@ -3,6 +3,9 @@ import type { AdminEvent, EventChanges, EventWindow } from '../../../adminTypes'
 import type { Fact } from '../ui/Facts';
 import { dayTime, formatDay, kes } from '../ui/format';
 
+/** The approved texts are about this year, so no other year has announcements. */
+export const ANNOUNCEMENT_YEAR = 2027;
+
 export interface EventFormValues {
     name: string;
     date: string;
@@ -19,6 +22,8 @@ export interface EventFormValues {
     riderCap: string;
     /** 'on' or 'off': the site reminds people to pay, and riders of the ride, by itself. */
     reminders: string;
+    /** 'on' or 'off': the site tells people by itself that registration is open, and that few places are left. */
+    announcements: string;
 }
 
 const DATE_TIMES = ['registrationOpensAt', 'registrationClosesAt', 'raffleOpensAt', 'raffleClosesAt', 'feedbackOpensAt', 'feedbackClosesAt'] as const;
@@ -55,6 +60,7 @@ export function formValues(e: AdminEvent): EventFormValues {
         bikeStock: e.bikeStock == null ? '' : String(e.bikeStock),
         riderCap: e.riderCap == null ? '' : String(e.riderCap),
         reminders: e.remindersOn === false ? 'off' : 'on',
+        announcements: e.announcementsOn ? 'on' : 'off',
     };
 }
 
@@ -71,6 +77,7 @@ export function changesFrom(v: EventFormValues): EventChanges {
         bikeStock: optionalNumber(v.bikeStock),
         riderCap: optionalNumber(v.riderCap),
         remindersOn: v.reminders === 'on',
+        announcementsOn: v.announcements === 'on',
     };
     for (const key of DATE_TIMES) changes[key] = fromLocalInput(v[key]);
     return changes;
@@ -79,7 +86,7 @@ export function changesFrom(v: EventFormValues): EventChanges {
 /** Only what was typed, so saving never undoes what someone else changed meanwhile. */
 export function editsFrom(before: EventFormValues, after: EventFormValues): EventChanges {
     const changes = changesFrom(after);
-    const box = (key: string) => (key === 'remindersOn' ? 'reminders' : key) as keyof EventFormValues;
+    const box = (key: string) => (key === 'remindersOn' ? 'reminders' : key === 'announcementsOn' ? 'announcements' : key) as keyof EventFormValues;
     return Object.fromEntries(Object.entries(changes).filter(([key]) => before[box(key)] !== after[box(key)]));
 }
 
@@ -139,5 +146,6 @@ export function eventFacts(e: AdminEvent): Fact[] {
         ['Hire bike', kes(e.bikeHirePrice)],
         ['Hire bikes', limit(e.bikeStock)],
         ['Automatic reminders', e.remindersOn === false ? 'Off' : 'On'],
+        ...(e.year === ANNOUNCEMENT_YEAR ? [['Automatic announcements', e.announcementsOn ? 'On' : 'Off'] as const] : []),
     ];
 }

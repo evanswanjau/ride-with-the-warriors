@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { LuPlus } from 'react-icons/lu';
 import { ChoiceField, TextAreaField, TextField } from '../../ui/Field';
-import type { Group } from './audience';
+import { hasStopLink, type Group } from './audience';
 import { smsLength } from './messageText';
 import type { Draft } from './useDraft';
 
@@ -12,7 +12,7 @@ const NAMES: Record<Group, readonly (readonly [string, string])[]> = {
     raffle: [['{firstName}', 'First name'], ['{lastName}', 'Last name'], ['{bibNumber}', 'Ticket number']],
     donors: [['{firstName}', 'First name'], ['{lastName}', 'Last name']],
     notify: [['{firstName}', 'First name']],
-    opening: [['{firstName}', 'First name'], ['{lastName}', 'Last name']],
+    opening: [['{firstName}', 'First name']],
     file: [['{firstName}', 'First name'], ['{lastName}', 'Last name']],
     typed: [],
 };
@@ -53,9 +53,9 @@ export default function Compose({ group, draft, change, mistakes }: Props) {
                 </div>
             )}
             {draft.mode !== 'email' && draft.message.trim() && (
-                <p className="cm-note">About {sms.length.toLocaleString()} characters, {sms.parts} SMS for each person.{sms.plain ? '' : ' An emoji or a special sign (such as a curly quote) makes an SMS hold 70 characters, not 160.'}</p>
+                <p className="cm-note">About {sms.length.toLocaleString()} characters, {sms.parts} SMS for each person.{sms.plain ? '' : ' An emoji or a special sign (such as a curly quote) makes an SMS hold 70 characters, not 160.'}{hasStopLink(group) && ' A stop link is added when it is sent, so it can take one SMS more.'}</p>
             )}
-            {draft.mode !== 'sms' && <p className="cm-note">Links that start with https:// can be clicked in the email.</p>}
+            {draft.mode !== 'sms' && <p className="cm-note">Links that start with https:// can be clicked in the email.{hasStopLink(group) && ' An unsubscribe link is added when it is sent.'}</p>}
         </section>
     );
 }

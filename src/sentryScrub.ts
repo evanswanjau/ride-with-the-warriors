@@ -1,12 +1,12 @@
 /**
  * Keeps rider personal data out of error reports: no user, IP, cookies, headers or request body;
- * addresses lose their query string and the one-time tokens in /join/<token> and /pay/<token>;
+ * addresses lose their query string and the tokens in /join/<token>, /pay/<token> and /unsubscribe/<id>;
  * emails, phone numbers and ID-like numbers in messages and breadcrumbs become [redacted].
  * Kept apart from sentry.ts so it is tested without the SDK.
  */
 const EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/g;
 const NUMBER = /\+?\d[\d\s-]{5,}\d/g;
-const TOKEN_PATH = /\/(join|pay)\/[^/?#\s]+/g;
+const TOKEN_PATH = /\/(join|pay|unsubscribe)\/[^/?#\s]+/g;
 
 export const scrubText = (text: string) => text.replace(EMAIL, '[redacted]').replace(NUMBER, '[redacted]');
 

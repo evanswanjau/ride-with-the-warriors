@@ -35,7 +35,7 @@ describe('page tags', () => {
     });
 
     it('keeps private pages out of search', () => {
-        for (const p of ['/account', '/account/tickets', '/payment/r1', '/pay/tok', '/join/tok', '/success/r1', '/admin', '/admin/bibs']) {
+        for (const p of ['/account', '/account/tickets', '/payment/r1', '/pay/tok', '/join/tok', '/unsubscribe/tok', '/success/r1', '/admin', '/admin/bibs']) {
             expect(pageMeta(p, 2027).noindex, p).toBe(true);
             expect(pageMeta(p, 2027).canonical, p).toBeNull();
         }
