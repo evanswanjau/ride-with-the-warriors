@@ -11,7 +11,7 @@ import { ErrorBanner } from '../ui/Feedback';
 import { ChoiceField } from '../ui/Field';
 import Window from '../ui/Window';
 import { useAdminShell } from '../useAdminShell';
-import { amounts, peopleWords, thanksBlocked, tooLate, whenWords } from './announcementWords';
+import { amounts, peopleWords, thanksBlocked, whenWords } from './announcementWords';
 import { ANNOUNCEMENT_YEAR } from './eventForm';
 
 const NAMES: Record<AnnouncementItem['kind'], string> = { opening: 'Registration is open', fewPlaces: 'Few places left', thanks: 'Thank you' };
@@ -42,7 +42,7 @@ export default function Announcements({ event, list }: Props) {
                                 <div>
                                     <h3>{NAMES[item.kind]}</h3>
                                     <p>{whenWords(item.kind, item.sentAt, event)}</p>
-                                    {[tooLate(item.kind, event) ? null : peopleWords(item), reason].map(line => line && <small key={line}>{line}</small>)}
+                                    {[peopleWords(item, event), reason].map(line => line && <small key={line}>{line}</small>)}
                                 </div>
                                 <div className="cm-acts">
                                     <Button aria-label={`Preview: ${NAMES[item.kind]}`} onClick={() => setOpen({ what: 'preview', kind: item.kind })}><LuEye aria-hidden /> Preview</Button>

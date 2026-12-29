@@ -17,7 +17,7 @@ import { dayTime, formatDay, kes } from '../ui/format';
 import PageHeader from '../ui/PageHeader';
 import Window from '../ui/Window';
 import { useAdminShell } from '../useAdminShell';
-import { openWords, sentOf, type Sent } from './announcementWords';
+import { closeWords, openWords, sentOf, type Sent } from './announcementWords';
 import Announcements from './Announcements';
 import EventEditor from './EventEditor';
 import { ANNOUNCEMENT_YEAR, eventFacts, isOpen } from './eventForm';
@@ -203,7 +203,7 @@ function SwitchWindow({ event: e, part, sent, onSaved, onClose, onDone }: { even
     const ready = useLoad(() => (asks ? adminApi.events.readiness(e.year) : Promise.resolve(null)), `${asks && e.year}`, 'Could not check what is still missing');
     // The announcements have their own sentence here: opening registration changes what the list says about them.
     const missing = ready.data?.checks.filter(c => !c.ok && c.key !== 'announcements') ?? [];
-    const news = asks ? openWords(e, sent) : null;
+    const news = part.what !== 'registration' ? null : open ? closeWords(e) : openWords(e, sent);
     const facts: Record<EventWindow, Fact[]> = {
         registration: [['Ride day', e.date ? formatDay(e.date) : 'Not set'], ['Rider limit', e.riderCap?.toLocaleString() ?? 'No limit'], ['Hire bike', `${kes(e.bikeHirePrice)}, ${e.bikeStock == null ? 'no limit' : `${e.bikeStock.toLocaleString()} bikes`}`]],
         raffle: [['Ticket price', kes(e.rafflePrice)]],
@@ -212,7 +212,7 @@ function SwitchWindow({ event: e, part, sent, onSaved, onClose, onDone }: { even
     return (
         <ConfirmWindow
             title={`${open ? 'Close' : 'Open'} ${part.name} for ${e.year}?`}
-            body={open ? part.closes : <>{part.opens}{closes && ` ${closingWords(part.what, closes)}`}
+            body={open ? <>{part.closes}{news && ` ${news}`}</> : <>{part.opens}{closes && ` ${closingWords(part.what, closes)}`}
                 {news && <span className="ev-missing">{news}</span>}
                 {ready.error && <span className="cm-warn ev-missing">{ready.error}. Look at the list on the Events page first.</span>}
                 {missing.length > 0 && <span className="cm-warn ev-missing"><b>Not ready yet.</b> {missing.map(c => c.message).join(' ')}</span>}</>}

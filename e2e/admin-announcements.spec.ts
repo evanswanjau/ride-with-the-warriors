@@ -86,6 +86,8 @@ test('the panel shows the three announcements, and a preview sends nothing', asy
     await expect(window).toContainText('Hi Jane');
     await expect(window.locator('iframe')).toHaveAttribute('sandbox', '');
     await expect(window.frameLocator('iframe').locator('body')).toContainText('Jane');
+    // Not cut off at the foot of the window.
+    await expect(window.getByRole('button', { name: 'Close' }).last()).toBeInViewport({ ratio: 1 });
     await window.getByRole('button', { name: 'Close' }).last().click();
 
     // Either of the two may go out, so both can be read.
@@ -95,6 +97,7 @@ test('the panel shows the three announcements, and a preview sends nothing', asy
     const first = await few.locator('.ui-facts').innerText();
     await few.getByRole('radio', { name: 'One week left' }).check();
     await expect(few).toContainText('Goes out 7 days before closing.');
+    await expect(few.getByRole('button', { name: 'Close' }).last()).toBeInViewport({ ratio: 1 });
     await expect(few.locator('.ui-facts')).toBeVisible();
     expect(await few.locator('.ui-facts').innerText()).not.toBe(first);
     expect(made.posts()).toBe(0);
@@ -151,6 +154,17 @@ test('the Open registration window says who is told', async ({ page }) => {
     const again = await open({ announcementsOn: true });
     await expect(again).toContainText('The opening-day message has already gone out.');
     await expect(again).not.toContainText('goes out after 15 minutes');
+
+    // Queued yesterday: what was held back goes out again.
+    await page.unroute('**/api/v1/admin/announcements?*');
+    await showList(page, { opening: new Date(Date.now() - DAY / 2).toISOString() });
+    await expect(await open({ announcementsOn: true })).toContainText(/If some messages were held back, they (go out straight away|wait until 08:00)\./);
+
+    await page.unroute('**/api/v1/admin/events');
+    await show2027(page, { announcementsOn: true, registrationOpen: true });
+    await page.reload();
+    await page.getByRole('main').getByRole('button', { name: 'Close registration' }).click();
+    await expect(page.getByRole('dialog')).toContainText('Announcements that are still waiting are held back too.');
 });
 
 test('"thank you" asks first, goes once, and a refusal is shown', async ({ page }) => {
