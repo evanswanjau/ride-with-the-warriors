@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useCurrentEvent } from '../../hooks/useCurrentEvent';
 import { useEdition } from '../../hooks/useEdition';
 import { countdownTarget } from '../../utils/eventDates';
+import FlipNumber from './FlipNumber';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -41,10 +42,7 @@ const Countdown = ({ className = '' }: { className?: string }) => {
                 }
                 .rwtw-countdown-row { display: flex; gap: 10px; }
                 .rwtw-countdown-cell {
-                    min-width: 72px; padding: 10px 8px; text-align: center;
-                    border: 1px solid currentColor;
-                    border-color: color-mix(in srgb, currentColor 25%, transparent);
-                    background: color-mix(in srgb, currentColor 6%, transparent);
+                    min-width: 72px; text-align: center;
                 }
                 .rwtw-countdown-num {
                     display: block;
@@ -59,7 +57,7 @@ const Countdown = ({ className = '' }: { className?: string }) => {
                 }
                 @media (max-width: 480px) {
                     .rwtw-countdown-row { gap: 6px; }
-                    .rwtw-countdown-cell { min-width: 0; flex: 1; padding: 8px 4px; }
+                    .rwtw-countdown-cell { min-width: 0; flex: 1; }
                     .rwtw-countdown-num { font-size: 1.9rem; }
                 }
             `}</style>
@@ -67,7 +65,7 @@ const Countdown = ({ className = '' }: { className?: string }) => {
             <div className="rwtw-countdown-row" role={found ? 'timer' : undefined} aria-label={found ? `${target.label} ${total} seconds` : undefined}>
                 {cells.map((c) => (
                     <div key={c.label} className="rwtw-countdown-cell" data-testid={found ? 'countdown-cell' : undefined}>
-                        <span className="rwtw-countdown-num">{c.value}</span>
+                        <span className="rwtw-countdown-num"><FlipNumber value={c.value} /></span>
                         <span className="rwtw-countdown-unit">{c.label}</span>
                     </div>
                 ))}
