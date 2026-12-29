@@ -67,7 +67,7 @@ export default function EventEditor({ event, sent, onAskSent, onSaved, onClose }
             {box('rafflePrice', 'Raffle ticket, KES', number)}
             {box('bikeHirePrice', 'Hire bike, KES', number)}
             {box('bikeStock', 'Hire bikes available', { ...number, placeholder: 'No limit' })}
-            <ChoiceField label="Automatic reminders" value={values.reminders} options={[['on', 'On'], ['off', 'Off']]} onChange={reminders => setEdits(old => ({ ...old, reminders }))} />
+            <ChoiceField label="Automatic reminders" value={values.reminders} options={[['on', 'On'], ['off', 'Off']]} onChange={v => edit('reminders', v)} />
             {event.year === ANNOUNCEMENT_YEAR && <ChoiceField label="Automatic announcements" value={values.announcements} options={[['on', 'On'], ['off', 'Off']]} onChange={v => edit('announcements', v)} />}
             {values.reminders !== before.reminders && <div className="cm-warn is-wide">{values.reminders === 'on' ? 'The site will remind people to pay, and remind riders of the ride a week before, the day before and that morning, by SMS and email.' : 'Nobody is reminded to pay, and riders get no message before the ride, until you turn this on again.'}</div>}
             {atOnce.length > 0 && <div className="cm-warn is-wide">Saving these times will {atOnce.join(' and ')} on the website straight away.</div>}
